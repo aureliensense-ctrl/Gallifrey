@@ -144,6 +144,12 @@ const { chromium, open } = require('./lib');
       const c = (co2, temp) => cat16798({ co2, temp });
       return (c(900, 22) === 0 && c(1000, 22) === 1 && c(1600, 22) === 2 && c(1800, 22) === 3 && c(700, 19.5) === 2 && c(700, 26) === 3 && c(null, null) === null) || [c(900, 22), c(1000, 22), c(1600, 22), c(1800, 22), c(700, 19.5), c(700, 26)].join(',');
     });
+    t('séisme : zone lue dans Géorisques, vérification parasismique si travaux en zone 2 ou plus', () => {
+      const b = JSON.parse(JSON.stringify(all.find(x => x.site && S.config.travaux.some(t => trig(t, score(x).m, x)))));
+      const z = lvl => { b.site.nat = [{ k: 'seisme', pres: true, adr: 'Risque Existant - ' + lvl }]; return [zoneSismique(b), investig(b, score(b)).some(x => /parasismique/.test(x[0]))]; };
+      const r = [z('très faible'), z('faible'), z('modéré'), z('fort')];
+      return JSON.stringify(r) === JSON.stringify([[1, false], [2, true], [3, true], [5, true]]) || JSON.stringify(r);
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
