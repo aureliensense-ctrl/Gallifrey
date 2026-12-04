@@ -5,8 +5,10 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 
 ## Règles (à respecter à chaque session)
 
-1. Travailler uniquement sur la branche `claude/hebdo`. Ne jamais pousser sur `main`, ne jamais modifier l'artefact claude.ai :
-   le site public (GitHub Pages, QR code de la vidéo) ne change que quand l'utilisateur fusionne la pull request lui-même.
+1. Travailler sur une branche `claude/hebdo-…` (jamais de commit direct sur `main`, jamais de push forcé). Quand les 4 suites de tests réussissent,
+   fusionner soi-même la pull request (autorisé par l'utilisateur le 05/12/2026), puis créer une nouvelle branche `claude/hebdo-<mmjjhhmm>` depuis `main` à jour.
+   Pour reprendre : la branche de travail est celle de la PR ouverte la plus récente, sinon une nouvelle depuis `main`.
+   Après chaque fusion, publier le même `index.html` sur l'artefact claude.ai (le site GitHub Pages et l'artefact restent identiques).
 2. Le site reste un seul fichier `index.html`, sans étape de build. Les données de démonstration restent fictives.
 3. Avant chaque commit : `node tests/smoke.js` (« Aucune erreur JS »), `node tests/unit.js`, `node tests/parcours.js` et `node tests/accessibilite.js` doivent tout réussir.
    Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
@@ -15,7 +17,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 6. Traiter les tâches dans l'ordre du backlog, cocher celles finies, en ajouter quand une revue en fait apparaître.
    Quand le backlog est vide, faire une revue complète du site (bugs, cohérence des calculs, textes, ergonomie) et le remplir.
 7. Continuer tant qu'il reste du travail utile ; s'arrêter proprement (commit + push) avant de couper une tâche en deux.
-8. En fin de session : ajouter une entrée au journal ci-dessous, pousser, mettre à jour la description de la PR brouillon.
+8. En fin de session : ajouter une entrée au journal ci-dessous, pousser, fusionner si tout est vert, sinon mettre à jour la description de la PR brouillon.
 
 ## Backlog
 
@@ -31,7 +33,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [ ] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau.
 - [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
 - [x] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
-- [ ] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
+- [x] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
 - [x] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
 - [x] Normes : indice de confinement ICONE (CSTB) calculé à l'import des sondes ; investigations réglementaires amiante (NF X 46-020, R. 4412-97), plomb (avant 1949), surveillance de l'air intérieur (décret 2022-1689) ; conditions de thermographie précisées (NF EN ISO 6781).
 - [x] Confort intérieur par catégorie (NF EN 16798-1 : CO₂ et température, I à IV).
@@ -46,6 +48,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 (aucune pour l'instant)
 
 ## Journal
+
+- 05/12/2026 (nuit, avec l'utilisateur) : PR n°1 fusionnée, artefact mis à jour ; fusion autonome autorisée. Plan pluriannuel dans le rapport de synthèse PDF, budget conservé (dossier en mode admin + navigateur).
 
 - 05/12/2026 (nuit, avec l'utilisateur) : normes utiles ajoutées (ICONE, amiante, plomb, qualité de l'air, thermographie). 36 tests, 45 étapes de parcours.
 

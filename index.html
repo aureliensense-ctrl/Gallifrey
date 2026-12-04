@@ -1364,6 +1364,9 @@ async function makeSynth(){if(!window.jspdf){toast("Le module PDF n'a pas pu se 
  K.tbl(["Rang","Bâtiment","Type","Indice","Classe","Prochaine inspection","Travaux préconisés (TTC)"],R.map((x,i)=>[String(i+1),x.b.nom+(x.s.alerte?" (alerte)":""),x.b.type,String(Math.round(x.s.G)),cls(x.s.G)[0],nextInsp(x.b,x.s).txt,eur(costs[i])]).concat([["","Total","","","","",eur(tot)]]),{columnStyles:{0:{halign:'right',cellWidth:12},3:{halign:'right'},5:{halign:'right'},6:{halign:'right'}},didParseCell:d=>{if(d.section==='body'&&d.row.index===R.length)d.cell.styles.fontStyle='bold'}});
  K.title("Indicateurs de réussite");K.tbl(["Objectif","Indicateur","Sur ce dossier","Cible"],perfRows(R.map(x=>x.b)),{columnStyles:{0:{fontStyle:'bold',cellWidth:24}}});
  {const v=valStats(R.map(x=>x.b));if(v.n){K.title("Validation sur des diagnostics de référence");K.tbl(["Bâtiment","Outil","Expert","Écart"],v.R.map(x=>[x.b.nom,x.l,x.e,x.d?x.d+" classe(s)":"concordant"]))}}
+ {const B=R.map(x=>x.b);if(B.length>=2){const all=ppiItems(B),cfg=ppiCfg(ui.dossier,all.reduce((a,x)=>a+x.c,0)),P=ppiPlan(B,cfg.budget,cfg.n),E=ppiEffect(B,P),ht=P.hors.reduce((a,x)=>a+x.c,0);
+  K.need(120);K.title("Plan pluriannuel de travaux");K.para(`Budget annuel ${eur(cfg.budget)} TTC sur ${cfg.n} ans (${cfg.an0}-${cfg.an0+cfg.n-1}). Indice moyen du parc : ${fmt(E.e0.g)} aujourd'hui, ${fmt((E.rows[E.rows.length-1]||E.e0).g)} à la fin du plan. Les travaux de sécurité d'un bâtiment en alerte passent en première année ; une opération plus chère qu'une année de budget est découpée en tranches.`,9.5);K.y+=1;
+  K.tbl(["Année","Travaux programmés","Montant TTC","Indice moyen après","Urgents après"],P.Y.map((y,i)=>[String(cfg.an0+i),y.items.length?y.items.map(x=>x.b.nom+" : "+x.t.nom+(x.tranche?" (tranche "+x.tranche+")":"")+(x.secu?" [sécurité]":"")).join("\n"):"rien",eur(y.tot),fmt(E.rows[i].g),String(E.rows[i].urg)]).concat(P.hors.length?[["Après "+(cfg.an0+cfg.n-1),P.hors.map(x=>x.b.nom+" : "+x.t.nom).join("\n"),eur(ht),"",""]]:[]),{columnStyles:{0:{cellWidth:18,fontStyle:'bold'},2:{halign:'right',cellWidth:26},3:{halign:'right',cellWidth:22},4:{halign:'right',cellWidth:20}}})}}
  {const mi=S.missions[ui.dossier]||{},ck=mi.checks||{};K.title("Préparation réglementaire du vol");K.tbl(["Point de contrôle","État"],MCHK.map(([k,l])=>[l,ck[k]?"fait":"à faire"]),{columnStyles:{1:{cellWidth:22}}})}
  R.forEach((x,i)=>{doc.addPage();writeBuilding(K,x.b,{n:i+1})});
  K.footer(ui.dossier);await saveFile(`SYNTHESE_${slug(ui.dossier)}_${stamp()}.pdf`,doc.output('blob'))}
@@ -1586,9 +1589,17 @@ function ppiPlan(B,budget,n){const items=ppiItems(B),Y=Array.from({length:n},()=
 function ppiEffect(B,P){const done={},rows=[];
  const etat=()=>{let g=0,urg=0,mwh=0;B.forEach(b=>{const ids=done[b.id]||[],m=ids.length?simulate(b,ids):meas(b),s=score(b,m);g+=s.G;if(s.G>=70)urg++;mwh+=num(m.con)*num(b.surf)/1000});return{g:B.length?g/B.length:0,urg,mwh}};
  const e0=etat();P.Y.forEach(y=>{y.items.filter(it=>it.fin).forEach(it=>(done[it.b.id]=done[it.b.id]||[]).push(it.t.id));rows.push(etat())});return{e0,rows}}
+/* réglages du plan (budget, durée, première année) : gardés dans le dossier (mode admin) et dans ce navigateur */
+const PPIK="gallifrey_ppi";
+function ppiCfg(D,tot){ui.ppi=ui.ppi||{};if(ui.ppi[D])return ui.ppi[D];
+ let c=(S.missions[D]||{}).ppi;if(!c){try{c=(JSON.parse(localStorage.getItem(PPIK)||"{}"))[D]}catch(_){}}
+ const ok=c&&num(c.budget)>=0&&[3,4,5,6,8,10].includes(+c.n)&&+c.an0>=2020&&+c.an0<=2100;
+ return ui.ppi[D]=ok?{n:+c.n,an0:Math.round(+c.an0),budget:num(c.budget)}:{n:4,an0:new Date().getFullYear()+1,budget:Math.max(50000,Math.ceil(tot/4/50000)*50000)}}
+function ppiSave(D,cfg){const v={n:cfg.n,an0:cfg.an0,budget:cfg.budget};
+ try{const o=JSON.parse(localStorage.getItem(PPIK)||"{}");o[D]=v;localStorage.setItem(PPIK,JSON.stringify(o))}catch(_){}
+ if(ui.admin){(S.missions[D]=S.missions[D]||{}).ppi=v;persist()}}
 function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2){el.innerHTML='';return}
- ui.ppi=ui.ppi||{};const D=ui.dossier,all=ppiItems(B),tot=all.reduce((a,x)=>a+x.c,0);
- const cfg=ui.ppi[D]||(ui.ppi[D]={n:4,an0:new Date().getFullYear()+1,budget:Math.max(50000,Math.ceil(tot/4/50000)*50000)});
+ const D=ui.dossier,all=ppiItems(B),tot=all.reduce((a,x)=>a+x.c,0),cfg=ppiCfg(D,tot);
  const P=ppiPlan(B,cfg.budget,cfg.n),E=ppiEffect(B,P),last=E.rows[E.rows.length-1]||E.e0;
  const over=P.Y[0]&&P.Y[0].tot>cfg.budget+1e-6;
  el.innerHTML=`<h2>Plan pluriannuel de travaux</h2><p class="mute">Les travaux préconisés pour les bâtiments du dossier sont répartis année par année selon le budget disponible, en commençant par les bâtiments les plus prioritaires. Modifiez le budget ou la durée : le plan se recalcule.</p>
@@ -1608,7 +1619,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
  ${P.hors.length?`<tr><td><b>Après ${cfg.an0+cfg.n-1}</b></td><td><details><summary style="cursor:pointer">${P.hors.length} opération${P.hors.length>1?'s':''} reportée${P.hors.length>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${P.hors.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)})</li>`).join('')}</ul></details></td><td class="r">${eur(P.hors.reduce((a,x)=>a+x.c,0))}</td><td></td><td></td><td></td></tr>`:''}
  </tbody></table>
  <div class="bar"><button id="ppix">Exporter le plan en Excel</button><span class="small mute">Estimation indicative : coûts moyens du catalogue, effets simulés. Les travaux de sécurité structurelle d'un bâtiment en alerte passent en première année. Un travail trop cher pour le budget restant d'une année passe à l'année suivante (un travail moins cher peut alors le devancer) ; une opération plus chère qu'une année entière de budget est découpée en tranches, et son effet n'est compté qu'à la dernière. Quand une rénovation globale est préconisée, l'isolation, le chauffage et la ventilation qu'elle comprend ne sont pas comptés en plus.</span></div></div>`;
- const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;cfg.an0=Math.round(num($('ppia').value))||cfg.an0;drawPPI()};
+ const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;const a=Math.round(num($('ppia').value));if(a>=2020&&a<=2100)cfg.an0=a;ppiSave(D,cfg);drawPPI()};
  $('ppib').onchange=upd;$('ppin').onchange=upd;$('ppia').onchange=upd;
  $('ppix').onclick=()=>{if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
   const rows=[];P.Y.forEach((y,i)=>y.items.forEach(x=>rows.push({annee:cfg.an0+i,batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom+(x.tranche?` (tranche ${x.tranche})`:""),montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""})));

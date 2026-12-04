@@ -80,6 +80,10 @@ async function journey(browser, vp, tag) {
     const t0 = await text('#ppi'); await page.fill('#ppib', '300000'); await page.press('#ppib', 'Tab'); await page.waitForTimeout(400);
     return (await text('#ppi')) !== t0 || 'plan inchangé';
   });
+  await step('le budget du plan est conservé après rechargement de la page', async () => {
+    await page.reload(); await page.waitForTimeout(800); await page.click('#nl-ppi'); await page.waitForTimeout(300);
+    const v = await page.inputValue('#ppib'); return v === '300000' || `budget ${v} au lieu de 300000`;
+  });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
   await step('la section Documents s\'affiche', async () => (await text('#docs')).length > 20 || 'section vide');
   await step('la section Méthode explique le calcul', async () => /indice/i.test(await text('#explainw')) || 'pas d\'explication');
