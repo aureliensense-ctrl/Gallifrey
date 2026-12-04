@@ -1,0 +1,107 @@
+// Parcours d'un visiteur qui découvre le site (bureau puis téléphone) :
+// chaque étape fait ce qu'un débutant ferait et vérifie que le site répond de façon visible.
+// Usage : node tests/parcours.js [--shots dossier]   (captures d'écran des étapes en option)
+const { chromium, open } = require('./lib');
+const fs = require('fs');
+
+const shotsDir = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
+
+async function journey(browser, vp, tag) {
+  const { ctx, page, errors } = await open(browser, { viewport: vp });
+  const out = [];
+  let n = 0;
+  const step = async (name, fn) => {
+    n++;
+    try { const r = await fn(); out.push([name, r === undefined || r === true ? true : r]); }
+    catch (e) { out.push([name, 'exception : ' + e.message.split('\n')[0]]); }
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/${tag}_${String(n).padStart(2, '0')}.png` }).catch(() => {});
+  };
+  const download = async (selector) => {
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click(selector)]);
+    const p = await d.path(); const size = fs.statSync(p).size;
+    return size > 1000 || `fichier « ${d.suggestedFilename()} » trop petit (${size} o)`;
+  };
+  const text = sel => page.$eval(sel, e => e.innerText.trim());
+
+  await step('la page affiche un titre et une présentation', async () => (await text('#htitle')).length > 5 && (await text('#htext')).length > 20 || 'titre ou texte vide');
+  await step('le classement du parc liste les bâtiments', async () => { const c = await page.$$eval('#rank > li', l => l.length); return c >= 3 || `${c} bâtiment(s)`; });
+  await step('cliquer un bâtiment du classement ouvre sa fiche', async () => {
+    const li = (await page.$$('#rank > li'))[1]; const nom = (await li.innerText()).split('\n')[1] || (await li.innerText()).split('\n')[0];
+    await li.click(); await page.waitForTimeout(500);
+    const head = await text('#fhead');
+    return head.includes(nom.trim()) || `fiche « ${head.slice(0, 40)} » au lieu de « ${nom} »`;
+  });
+  await step('cliquer un bâtiment sur le plan ouvre sa fiche', async () => {
+    const marks = await page.$$('#map [data-id], #map g[data-id], #map .b, #map rect');
+    if (!marks.length) return 'aucun bâtiment cliquable trouvé sur le plan';
+    const before = await text('#fhead');
+    for (const m of marks) { try { await m.click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
+    return 'la fiche ne change pas en cliquant le plan';
+  });
+  await step('bouger un curseur de pondération recalcule la formule affichée', async () => {
+    const f0 = await text('#wform');
+    await page.$eval('#wp', e => { e.value = String(Math.min(100, +e.value + 20)); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForTimeout(300);
+    return (await text('#wform')) !== f0 || 'formule inchangée';
+  });
+  await step('un préréglage « Sécurité d\'abord » s\'applique', async () => {
+    const f0 = await text('#wform'); await page.click('#presets >> text=Sécurité'); await page.waitForTimeout(300);
+    return (await text('#wform')) !== f0 || 'formule inchangée';
+  });
+  await step('l\'onglet « Travaux et coût » montre des travaux chiffrés', async () => {
+    await page.click('#ftabs >> text=Travaux'); await page.waitForTimeout(400);
+    const t = await text('#fbottom'); return /Travaux préconisés/.test(t) && (await page.locator('#fbottom input[type=checkbox]').count()) > 0 || 'aucun travail proposé';
+  });
+  await step('cocher un travail met à jour le résultat simulé', async () => {
+    const before = await text('#fbottom');
+    await page.locator('#fbottom input[type=checkbox]').first().check(); await page.waitForTimeout(400);
+    const after = await text('#fbottom');
+    return (after !== before && /€/.test(after)) || 'pas de simulation chiffrée après la case cochée';
+  });
+  await step('l\'onglet « Historique et suivi » a du contenu', async () => {
+    await page.click('#ftabs >> text=Historique'); await page.waitForTimeout(400);
+    return (await text('#fhist')).length + (await text('#fsuivi')).length > 30 || 'onglet vide';
+  });
+  await step('retour à la vue d\'ensemble : la maquette 3D est dessinée', async () => {
+    await page.click('#ftabs >> text=Vue d'); await page.waitForTimeout(800);
+    const c = await page.$('#v3d canvas'); if (!c) return 'pas de canvas 3D';
+    const bb = await c.boundingBox(); return bb.width > 150 && bb.height > 150 || `canvas ${bb.width}×${bb.height}`;
+  });
+  await step('les boutons de vue 3D (Sud, Dessus…) fonctionnent', async () => { await page.click('#views >> text=Dessus'); await page.click('#views >> text=Sud'); });
+  await step('télécharger le rapport PDF client', () => download('#fhead >> text=Rapport PDF'));
+  await step('télécharger le rapport de synthèse du dossier', () => download('#synthbtn'));
+  await step('exporter la maquette IFC', () => download('#ifcbtn'));
+  await step('télécharger les plans à jour', () => download('#plansbtn'));
+  await step('la section Documents s\'affiche', async () => (await text('#docs')).length > 20 || 'section vide');
+  await step('la section Méthode explique le calcul', async () => /indice/i.test(await text('#explainw')) || 'pas d\'explication');
+  await step('« Rejouer le relevé drone » ne plante pas', async () => { await page.click('#fly'); await page.waitForTimeout(1500); });
+  await step('changer de dossier met à jour le classement', async () => {
+    const sel = page.locator('#dosbar select'); if (!await sel.count()) return 'pas de sélecteur de dossier';
+    const opts = await sel.locator('option').evaluateAll(o => o.map(x => x.value)); if (opts.length < 2) return true;
+    const r0 = await text('#rank'); await sel.selectOption(opts[1]); await page.waitForTimeout(500);
+    const r1 = await text('#rank'); await page.locator('#dosbar select').selectOption(opts[0]); await page.waitForTimeout(300);
+    return r1 !== r0 || 'classement identique';
+  });
+  await step('aucun élément ne déborde de l\'écran en largeur', async () => {
+    const over = await page.evaluate(() => { const W = document.documentElement.clientWidth; const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; };
+      return [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && getComputedStyle(e).position !== 'fixed' && !scroller(e); }).slice(0, 5).map(e => e.tagName + (e.id ? '#' + e.id : '') + '.' + e.className + ' « ' + e.textContent.trim().slice(0, 25) + ' »'); });
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    return (sw <= 2 && over.length === 0) || `défilement horizontal ${sw}px ; ${over.join(', ')}`;
+  });
+  await ctx.close();
+  out.push(...errors.map(e => ['erreur JavaScript', e]));
+  return out;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  let ko = 0, tot = 0;
+  for (const [tag, vp] of [['bureau', { width: 1366, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+    console.log(`— ${tag} (${vp.width}px)`);
+    for (const [name, r] of await journey(browser, vp, tag)) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
+  }
+  await browser.close();
+  console.log(`${tot - ko}/${tot} étapes réussies`);
+  process.exit(ko ? 1 : 0);
+})();
