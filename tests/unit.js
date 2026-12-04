@@ -170,6 +170,22 @@ const { chromium, open } = require('./lib');
       const r = [z('très faible'), z('faible'), z('modéré'), z('fort')];
       return JSON.stringify(r) === JSON.stringify([[1, false], [2, true], [3, true], [5, true]]) || JSON.stringify(r);
     });
+    // Sécurité et robustesse
+    t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
+      const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
+      const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });
+      return JSON.stringify(r) === JSON.stringify(['0:12:-', '0:12:-', '1:12:0/20']) || JSON.stringify(r);
+    });
+    t('nom de bâtiment piégé : affiché comme du texte, jamais exécuté', () => {
+      const b = S.parc[0], old = [b.nom, b.type, b.note, ui.sel]; b.nom = '<img id=pwn1 src=x>'; b.note = '<b id=pwn2>x</b>'; ui.sel = b.id; render();
+      const bad = !!document.getElementById('pwn1') || !!document.getElementById('pwn2'), vu = document.getElementById('fhead').textContent.includes('<img id=pwn1');
+      [b.nom, b.type, b.note, ui.sel] = old; render(); return (!bad && vu) || (bad ? 'HTML injecté' : 'nom absent de la fiche');
+    });
+    t('lien de contexte du site : seuls les liens https sont affichés', () => {
+      const b = S.parc.find(x => x.site); if (!b) return 'pas de contexte de site';
+      const u = b.site.url; b.site.url = 'javascript:alert(1)'; ui.sel = b.id; render();
+      const bad = [...document.querySelectorAll('a')].some(a => /^javascript:/i.test(a.getAttribute('href') || '')); b.site.url = u; render(); return !bad || 'lien javascript: présent';
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);

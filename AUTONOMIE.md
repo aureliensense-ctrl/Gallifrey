@@ -24,10 +24,10 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Tests unitaires du calcul de l'indice P = α·état + β·performance + γ·enjeux et de la règle de sécurité (`tests/unit.js`, accès `window.__G` avec `?test`).
 - [x] Mobile (les visiteurs du QR code arrivent sur téléphone) : vérifier chaque vue à 390 px, corriger débordements, tableaux, maquette 3D, menus.
 - [ ] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
-- [ ] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.
+- [x] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.
 - [ ] Robustesse hors ligne : comportement si les CDN (jsdelivr, Google Fonts) ou les API (Géorisques, ADEME, BAN, OSM) ne répondent pas ; messages lisibles au lieu d'écrans vides.
 - [ ] Relecture des textes : orthographe, cohérence des termes, unités, explications de « Comment ça marche ».
-- [ ] Mobile, suite : barre d'onglets de la fiche et menu coupés à droite sans indication qu'on peut faire défiler ; espace vide sous la liste des travaux.
+- [x] Mobile, suite : barre d'onglets de la fiche et menu coupés à droite sans indication qu'on peut faire défiler (fondu à droite, lien de la section courante ramené dans le menu).
 - [x] Vérifier la cohérence des chiffrages (ex. « Traitement de l'humidité » à 147 k€ et VMC à 275 k€ pour la Résidence Pasteur : quantités à revoir) (catalogue des travaux, estimations, comparaison méthode classique) et expliciter les hypothèses.
 - [ ] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc.
 - [ ] Performance : temps de chargement, poids des scripts, rendu de la maquette 3D sur téléphone d'entrée de gamme.
@@ -50,7 +50,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 
 ## Journal
 
-- 05/12/2026 (nuit, avec l'utilisateur) : PR n°1 et n°2 fusionnées, artefact mis à jour ; fusion autonome autorisée. Plan pluriannuel dans le rapport de synthèse PDF, budget conservé. Revue mobile 390 px : notes « seuil dépassé », désordres repliés, prix et effet de chaque travail, effets en français, NF EN 16798-1 au lieu d'EN 15251. Chiffrage : humidité au mètre linéaire de pied de mur (180 €/ml), VMC 25 €/m², tableau des prix unitaires visible dans « Comment ça marche ».
+- 05/12/2026 (nuit, avec l'utilisateur) : PR n°1 et n°2 fusionnées, artefact mis à jour ; fusion autonome autorisée. Plan pluriannuel dans le rapport de synthèse PDF, budget conservé. Revue mobile 390 px : notes « seuil dépassé », désordres repliés, prix et effet de chaque travail, effets en français, NF EN 16798-1 au lieu d'EN 15251. Chiffrage : humidité au mètre linéaire de pied de mur (180 €/ml), VMC 25 €/m², tableau des prix unitaires visible dans « Comment ça marche ». Menu et onglets : fondu quand ils débordent. Sécurité : audit de l'échappement (rien à corriger), lien de contexte limité à https, sauvegardes abîmées chargées sans plantage.
 
 - 05/12/2026 (nuit, avec l'utilisateur) : normes utiles ajoutées (ICONE, amiante, plomb, qualité de l'air, thermographie). 36 tests, 45 étapes de parcours.
 
