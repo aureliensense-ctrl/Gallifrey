@@ -57,7 +57,9 @@ async function journey(browser, vp, tag) {
     const before = await text('#fbottom');
     await page.locator('#fbottom input[type=checkbox]').first().check(); await page.waitForTimeout(400);
     const after = await text('#fbottom');
-    return (after !== before && /€/.test(after)) || 'pas de simulation chiffrée après la case cochée';
+    if (!(after !== before && /€/.test(after))) return 'pas de simulation chiffrée après la case cochée';
+    if (vp.width <= 900 && !(await page.locator('.simbar').isVisible())) return 'pas de résumé de simulation visible sur petit écran';
+    return true;
   });
   await step('l\'onglet « Historique et suivi » a du contenu', async () => {
     await page.click('#ftabs >> text=Historique'); await page.waitForTimeout(400);

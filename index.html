@@ -74,7 +74,8 @@ body.isadm .admtag{display:inline-block}
 .flow i{font-style:normal;color:var(--mag);font-weight:700}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
-@media(max-width:900px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+.simbar{display:none}
+@media(max-width:900px){.simbar{display:flex;position:sticky;bottom:10px;z-index:5;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}.simbar b{font-size:20px}.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
 .map{background:var(--ground);border-radius:14px;overflow:hidden}
 .map svg{display:block;width:100%;height:auto}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -113,7 +114,7 @@ input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;paddin
 .blocks{display:grid;gap:12px}
 .blk{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center}
 .blk .meter{height:12px;margin:0}.blk span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-@media(max-width:600px){.blk,.w{grid-template-columns:minmax(0,1fr) 44px}.blk .meter,.w input{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.tabs button{padding:0 9px}.tabs .cnt{margin-left:4px;padding:0 5px}.blk,.w{grid-template-columns:minmax(0,1fr) 44px}.blk .meter,.w input{grid-column:1/-1;grid-row:2}}
 .card{background:var(--bg);border-radius:12px;padding:18px;margin-bottom:16px}
 .ident{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 16px}
 .ident label{font-size:13px;color:var(--mute);display:block}
@@ -472,17 +473,18 @@ function drawBottom(b,s){
  const A=ui.admin,m=s.m,T=S.config.travaux,sel=ui.sim[b.id]||(ui.sim[b.id]=[]);
  const reco=T.filter(t=>trig(t,m,b)),other=T.filter(t=>!trig(t,m,b));
  const li=t=>`<li><input type="checkbox" id="tv-${esc(t.id)}" data-tv="${esc(t.id)}" ${sel.includes(t.id)?'checked':''}><label for="tv-${esc(t.id)}"><b>${esc(t.nom)}</b><small>${esc(t.desc)}</small></label></li>`;
- let res='';
+ let res='',sb='';
  if(sel.length){const m2=simulate(b,sel),s2=score(b,m2),[l1,c1]=cls(s.G),[l2,c2]=cls(s2.G),gain=(m.con-m2.con)*num(b.surf)/1000;
-  res=`<div class="card"><h3>Résultat simulé</h3><div class="warnbox">Ceci est une simulation. Les valeurs après travaux sont estimées à partir d'hypothèses. Seul un nouveau passage du drone (et des sondes) après les travaux donnera les résultats réels.</div>
+  res=`<div class="card" id="simres"><h3>Résultat simulé</h3><div class="warnbox">Ceci est une simulation. Les valeurs après travaux sont estimées à partir d'hypothèses. Seul un nouveau passage du drone (et des sondes) après les travaux donnera les résultats réels.</div>
   <div class="ab"><div><span class="small mute">Avant</span><br><b style="color:${c1}">${fmt(s.G)}</b></div><div style="font-size:26px;color:var(--mute)">→</div><div><span class="small mute">Après (simulé)</span><br><b style="color:${c2}">${fmt(s2.G)}</b></div><div><span class="small mute">Classe simulée</span><br><span class="badge" style="background:${c2}">${l2}</span></div><div><span class="small mute">Énergie économisée</span><br><b style="font-size:24px">${fmt(gain)} MWh/an</b></div></div>
   <table style="margin-top:14px"><thead><tr><th>Bloc</th><th class="r">Avant</th><th class="r">Après (simulé)</th></tr></thead><tbody>${["P","F","E"].map(k=>`<tr><td>${BL[k]}</td><td class="r">${fmt(s[k])}</td><td class="r">${fmt(s2[k])}</td></tr>`).join('')}</tbody></table>
   ${costHTML(b,sel)}
-  <div class="bar">${A?'<button id="planctl">Planifier un contrôle drone après travaux</button>':''}<button id="clrsim">Effacer la simulation</button></div></div>`}
+  <div class="bar">${A?'<button id="planctl">Planifier un contrôle drone après travaux</button>':''}<button id="clrsim">Effacer la simulation</button></div></div>`
+  sb=`<a class="simbar" href="#simres" aria-live="polite"><span>Simulation (${sel.length} travaux)</span><b><span style="color:${c1}">${fmt(s.G)}</span> → <span style="color:${c2}">${fmt(s2.G)}</span></b><span class="badge" style="background:${c2}">${l2}</span><span class="small">${fmt(costTot(costLines(b,sel)).ttc)} € TTC · voir le détail ↓</span></a>`}
  const H=[...b.hist].sort((x,y)=>y.d.localeCompare(x.d));
  $('fbottom').innerHTML=`<div class="grid2" style="margin-top:8px"><div class="card"><h3>Travaux préconisés</h3><p class="small mute">Cochez les travaux à simuler, au cas par cas.</p>
   <ul class="tlist">${reco.map(li).join('')||'<li><span></span><span class="mute">Aucun seuil dépassé : surveillance au prochain relevé.</span></li>'}</ul>
-  ${other.length?`<details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Autres travaux du catalogue (${other.length})</summary><ul class="tlist">${other.map(li).join('')}</ul></details>`:''}</div>
+  ${other.length?`<details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Autres travaux du catalogue (${other.length})</summary><ul class="tlist">${other.map(li).join('')}</ul></details>`:''}${sb}</div>
   <div>${res||'<div class="card"><h3>Simulation</h3><p class="mute" style="margin:0">Cochez un ou plusieurs travaux pour voir l\'effet estimé sur l\'indice.</p></div>'}</div></div>${invHTML(b,s)}`;
  $('fhist').innerHTML=`<div class="card"><h3>Historique des inspections et travaux</h3>
   <ul class="hist">${H.map(h=>`<li class="${h.t==="Contrôle drone prévu"?'prev':''}"><time>${frDate(h.d)}</time> · <b>${esc(h.t)}</b>${A?` <button class="sm del" data-delh="${esc(h.id)}">Supprimer</button>`:''}<br><span>${esc(h.txt)}</span></li>`).join('')||'<li class="mute">Aucun historique.</li>'}</ul>
