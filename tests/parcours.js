@@ -97,6 +97,15 @@ async function journey(browser, vp, tag) {
     const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     return (sw <= 2 && over.length === 0) || `défilement horizontal ${sw}px ; ${over.join(', ')}`;
   });
+  if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
+    await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
+    await page.click('#admbtn'); await page.waitForTimeout(400);
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#sondeex')]);
+    await page.setInputFiles('#sondefile', await d.path()); await page.waitForTimeout(800);
+    if (!/ICONE : \d/.test(await text('#sondeprev'))) return 'pas d\'indice ICONE dans l\'aperçu';
+    await page.click('#sondeok'); await page.waitForTimeout(400); await page.click('#admbtn'); await page.waitForTimeout(300);
+    return /indice ICONE[^\n]*\d \/ 5/.test(await text('#fleft')) || 'ICONE absent de la fiche';
+  });
   await ctx.close();
   out.push(...errors.map(e => ['erreur JavaScript', e]));
   return out;

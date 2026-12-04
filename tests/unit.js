@@ -118,6 +118,27 @@ const { chromium, open } = require('./lib');
       const ca = costTot(costLines(b, ['t11'])).ttc, cc = costTot(costLines(b, ['t11', 't4', 't8'])).ttc;
       return (near(a, c) && near(ca, cc)) || `conso ${a} / ${c}, coût ${ca} / ${cc}`;
     });
+    // Normes : ICONE, amiante, plomb, qualité de l'air
+    t('ICONE : 0 si toujours sous 1000 ppm, 5 si toujours au-dessus de 1700', () => icone([500, 800, 999]).v === 0 && icone([1800, 2500]).v === 5);
+    t('ICONE : formule CSTB 2,5/log10(2)·log10(1+f1+3f2)', () => {
+      const r = icone([500, 1200, 1800, 900]); // f1 = 0,25 ; f2 = 0,25
+      return (near(r.f1, 0.25) && near(r.f2, 0.25) && near(r.raw, 2.5 / Math.log10(2) * Math.log10(2)) && r.v === 3) || JSON.stringify(r);
+    });
+    t('ICONE : seules les heures d\'occupation comptent (lun-ven 8h30-17h)', () => {
+      const rows = [{ d: '2026-11-16 10:00', c: 1800 }, { d: '2026-11-16 22:00', c: 3000 }, { d: '2026-11-15 10:00', c: 3000 }, { d: '2026-11-17 11:00', c: 600 }, { d: '2026-11-17 12:00', c: 600 }];
+      const r = iconeSondes(rows, 'c', 'd');
+      return (r.occ && r.n === 3 && near(r.f2, 1 / 3)) || JSON.stringify(r);
+    });
+    t('investigations : amiante avant 1997 et plomb avant 1949, seulement si des travaux sont préconisés', () => {
+      const b = all.find(x => S.config.travaux.some(t => trig(t, score(x).m, x)));
+      const c = JSON.parse(JSON.stringify(b)); const lab = an => { c.annee = an; return investig(c, score(c)).map(x => x[0]).join(' | '); };
+      return (/amiante/.test(lab(1970)) && /plomb/i.test(lab(1930)) && !/amiante/.test(lab(2005)) && !/plomb/i.test(lab(1970))) || lab(1970);
+    });
+    t('investigations : surveillance de l\'air intérieur pour les écoles et crèches uniquement', () => {
+      const b = JSON.parse(JSON.stringify(all[0]));
+      const has = ty => { b.type = ty; return investig(b, score(b)).some(x => /qualité de l'air/.test(x[0])); };
+      return (has('École') && has('Crèche') && !has('Mairie') && !has('Logement social')) || 'mauvais périmètre';
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);

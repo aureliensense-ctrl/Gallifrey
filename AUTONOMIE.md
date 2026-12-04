@@ -33,6 +33,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
 - [ ] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
 - [x] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
+- [x] Normes : indice de confinement ICONE (CSTB) calculé à l'import des sondes ; investigations réglementaires amiante (NF X 46-020, R. 4412-97), plomb (avant 1949), surveillance de l'air intérieur (décret 2022-1689) ; conditions de thermographie précisées (NF EN ISO 6781).
+- [ ] Normes à étudier : confort intérieur par catégorie (NF EN 16798-1), accessibilité du site lui-même (RGAA 4.1, niveau AA), classes d'exposition sismique des ERP (Eurocode 8, zonage), contrôle des ERP (commission de sécurité).
 - [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
 
 ## Questions pour l'utilisateur
@@ -40,6 +42,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 (aucune pour l'instant)
 
 ## Journal
+
+- 05/12/2026 (nuit, avec l'utilisateur) : normes utiles ajoutées (ICONE, amiante, plomb, qualité de l'air, thermographie). 36 tests, 45 étapes de parcours.
 
 - 04/12/2026 (soir, session avec l'utilisateur) : tests unitaires (30) et parcours débutant (44 étapes, bureau + téléphone) ; bibliothèques du CDN servies en local pour les tests ; résumé de simulation collant sur téléphone ; décret tertiaire (fiche, PDF, compteur du parc) ; plan pluriannuel de travaux avec budget annuel, tranches et export Excel. La session autonome du 04/12 n'a rien pu pousser (dépôt absent des sources) : les tâches planifiées tournent désormais dans la session principale.
 
