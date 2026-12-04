@@ -1,27 +1,24 @@
-// Test de fumée : charge index.html (bureau + mobile), clique la navigation, relève les erreurs JS.
-// Usage : node tests/smoke.js [chemin_html]
-const { chromium } = require('playwright');
-const path = require('path');
+// Test de fumée : charge index.html (bureau + mobile), clique chaque onglet, relève les erreurs JS.
+// Usage : node tests/smoke.js   (lancer d'abord `npm install` dans tests/ pour la 3D, le PDF et Excel)
+const { chromium, open, libsInstalled } = require('./lib');
 (async () => {
-  const file = path.resolve(process.argv[2] || 'index.html');
+  if (!libsInstalled()) console.log('attention : bibliothèques absentes (npm install dans tests/), 3D/PDF/Excel non testés');
   const browser = await chromium.launch();
-  const errors = [];
+  const all = [];
   for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport: vp });
-    page.on('pageerror', e => errors.push(`[${vp.width}] pageerror: ${e.message}`));
-    page.on('console', m => { if (m.type() === 'error') errors.push(`[${vp.width}] console: ${m.text()}`); });
-    await page.goto('file://' + file);
-    await page.waitForTimeout(800);
-    const tabs = await page.$$('nav button, nav a, [data-tab], [data-view]');
+    const { ctx, page, errors } = await open(browser, { viewport: vp });
+    const n = await page.$$eval('nav button, nav a', e => e.length);
     let clicked = 0;
-    for (const t of tabs) {
-      try { if (await t.isVisible()) { await t.click({ timeout: 1000 }); clicked++; await page.waitForTimeout(250); } } catch (e) {}
+    for (let i = 0; i < n; i++) {
+      const el = (await page.$$('nav button, nav a'))[i];
+      try { if (el && await el.isVisible()) { await el.click({ timeout: 1500 }); clicked++; await page.waitForTimeout(300); } } catch (e) {}
     }
-    console.log(`viewport ${vp.width}px : ${clicked}/${tabs.length} éléments de navigation cliqués`);
-    await page.close();
+    const has3D = await page.evaluate(() => typeof THREE !== 'undefined');
+    console.log(`viewport ${vp.width}px : ${clicked}/${n} onglets cliqués, three.js ${has3D ? 'chargé' : 'absent'}`);
+    all.push(...errors.map(e => `[${vp.width}] ${e}`));
+    await ctx.close();
   }
   await browser.close();
-  const real = errors.filter(e => !/net::ERR|Failed to load resource|ERR_NAME|ERR_TUNNEL/.test(e));
-  console.log(real.length ? real.join('\n') : 'Aucune erreur JS');
-  process.exit(real.length ? 1 : 0);
+  console.log(all.length ? all.join('\n') : 'Aucune erreur JS');
+  process.exit(all.length ? 1 : 0);
 })();

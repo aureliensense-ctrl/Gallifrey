@@ -8,7 +8,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 1. Travailler uniquement sur la branche `claude/hebdo`. Ne jamais pousser sur `main`, ne jamais modifier l'artefact claude.ai :
    le site public (GitHub Pages, QR code de la vidéo) ne change que quand l'utilisateur fusionne la pull request lui-même.
 2. Le site reste un seul fichier `index.html`, sans étape de build. Les données de démonstration restent fictives.
-3. Avant chaque commit : `node tests/smoke.js` doit afficher « Aucune erreur JS », et les tests de `tests/` doivent passer.
+3. Avant chaque commit : `node tests/smoke.js` doit afficher « Aucune erreur JS » et `node tests/unit.js` doit tout réussir.
+   Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
 4. Un commit par tâche, message en français qui dit ce qui change pour l'utilisateur du site.
 5. Ne rien supprimer de visible (fonction, texte, section) sans le noter dans « Questions pour l'utilisateur » au lieu de le faire.
 6. Traiter les tâches dans l'ordre du backlog, cocher celles finies, en ajouter quand une revue en fait apparaître.
@@ -18,7 +19,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 
 ## Backlog
 
-- [ ] Tests unitaires du calcul de l'indice P = α·état + β·performance + γ·enjeux et de la règle de sécurité (extraire les fonctions dans la page, les tester via Playwright `page.evaluate`).
+- [x] Tests unitaires du calcul de l'indice P = α·état + β·performance + γ·enjeux et de la règle de sécurité (`tests/unit.js`, accès `window.__G` avec `?test`).
 - [ ] Mobile (les visiteurs du QR code arrivent sur téléphone) : vérifier chaque vue à 390 px, corriger débordements, tableaux, maquette 3D, menus.
 - [ ] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
 - [ ] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.

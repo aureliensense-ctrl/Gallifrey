@@ -1538,6 +1538,8 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',docum
   try{const o=JSON.parse(js);if(!o.config||!Array.isArray(o.parc))return;S=normState(o);lastJs=js;ui.scanned=new Set(S.parc.map(b=>b.id));resetUndo();render()}catch(_){}
  },e=>{clearTimeout(timer);setSave("Données partagées indisponibles")});
 })();
+/* accès réservé aux tests automatiques (tests/unit.js), actif seulement avec ?test dans l'adresse */
+if(/[?&]test\b/.test(location.search))window.__G=c=>eval(c);
 }
 </script>
 </body>
