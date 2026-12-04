@@ -170,6 +170,11 @@ const { chromium, open } = require('./lib');
       const r = [z('très faible'), z('faible'), z('modéré'), z('fort')];
       return JSON.stringify(r) === JSON.stringify([[1, false], [2, true], [3, true], [5, true]]) || JSON.stringify(r);
     });
+    t('accords : 1 bâtiment, 2 bâtiments, 0 zone chaude, 3 risques naturels recensés', () => {
+      const r = [nb(1, 'bâtiment'), nb(2, 'bâtiment'), nb(0, 'zone chaude'), nb(3, 'risque naturel recensé'), nb(2, 'bâtiment nouveau', 'bâtiments nouveaux')];
+      return JSON.stringify(r) === JSON.stringify(['1 bâtiment', '2 bâtiments', '0 zone chaude', '3 risques naturels recensés', '2 bâtiments nouveaux']) || JSON.stringify(r);
+    });
+    t('effets : « inf=0 » devient « infiltrations supprimées »', () => effTxt('inf=0; hum-3') === 'infiltrations supprimées ; humidité −3 points' || effTxt('inf=0; hum-3'));
     // Sécurité et robustesse
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
