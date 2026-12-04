@@ -18,6 +18,20 @@ const { chromium, open, libsInstalled } = require('./lib');
     all.push(...errors.map(e => `[${vp.width}] ${e}`));
     await ctx.close();
   }
+  // Hors ligne : aucune bibliothèque du CDN ne répond ; le site doit rester utilisable et l'expliquer.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await ctx.newPage(), err = [];
+    page.on('pageerror', e => err.push('pageerror: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) err.push('console: ' + m.text()); });
+    await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await page.goto('file://' + require('path').resolve(__dirname, '..', 'index.html')); await page.waitForTimeout(800);
+    if (!/connexion/.test(await page.$eval('#v3d', e => e.innerText))) err.push('hors ligne : pas de message à la place de la maquette 3D');
+    await page.click('#synthbtn'); await page.waitForTimeout(200);
+    if (!/connexion/.test(await page.$eval('#toast', e => e.innerText))) err.push('hors ligne : pas de message pour le PDF');
+    if ((await page.$$('#rank > li')).length < 3) err.push('hors ligne : classement vide');
+    console.log(`hors ligne : ${err.length ? err.length + ' problème(s)' : 'site utilisable, messages affichés'}`);
+    all.push(...err.map(e => '[hors ligne] ' + e)); await ctx.close();
+  }
   await browser.close();
   console.log(all.length ? all.join('\n') : 'Aucune erreur JS');
   process.exit(all.length ? 1 : 0);
