@@ -32,6 +32,7 @@ body.isadm .nav{box-shadow:inset 0 3px 0 var(--mag)}
 .navin{display:flex;align-items:center;gap:8px 22px;min-height:62px;padding:8px max(5vw,16px);max-width:calc(1240px + 2*max(5vw,16px));margin:0 auto;flex-wrap:wrap}
 .navlinks{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
 .navlinks a,.tabs button{flex:none}
+.navlinks.more,.tabs.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 @media(max-width:1440px){body.isadm #brand{display:none}}
 #save{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .navlinks a{color:var(--mute);text-decoration:none;font-weight:500;font-size:15px;padding:8px 10px;border-radius:8px;white-space:nowrap}
@@ -1674,8 +1675,14 @@ initViewer();hookViewer();render();resetUndo();
 /* hauteur réelle de la barre : les onglets collants se placent juste dessous */
 new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',document.querySelector('.nav').offsetHeight+'px')).observe(document.querySelector('.nav'));
 /* barre de navigation : la partie à l'écran est mise en évidence */
-{const links=[...document.querySelectorAll('#navlinks a')],io=new IntersectionObserver(es=>{es.forEach(x=>{if(x.isIntersecting)links.forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+x.target.id))})},{rootMargin:'-40% 0px -55% 0px'});
- ['parcband','objband','fiche-band','docband','adminpanel','explain'].forEach(id=>io.observe($(id)))}
+{const links=[...document.querySelectorAll('#navlinks a')],nl=$('navlinks'),io=new IntersectionObserver(es=>{es.forEach(x=>{if(x.isIntersecting)links.forEach(a=>{const on=a.getAttribute('href')==='#'+x.target.id;a.classList.toggle('cur',on);
+  /* sur téléphone, le lien de la section affichée reste visible dans le menu qui défile */
+  if(on&&(a.offsetLeft<nl.scrollLeft||a.offsetLeft+a.offsetWidth>nl.scrollLeft+nl.clientWidth))nl.scrollTo({left:a.offsetLeft-nl.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})})})},{rootMargin:'-40% 0px -55% 0px'});
+ ['parcband','ppiband','objband','fiche-band','docband','adminpanel','explain'].forEach(id=>$(id)&&io.observe($(id)))}
+/* menus qui débordent : fondu sur le bord droit tant qu'il reste des onglets à faire défiler */
+{const fade=()=>document.querySelectorAll('.navlinks,.tabs').forEach(e=>e.classList.toggle('more',e.scrollLeft+e.clientWidth<e.scrollWidth-4));
+ document.addEventListener('scroll',e=>{if(e.target.classList&&(e.target.classList.contains('tabs')||e.target.classList.contains('navlinks')))fade()},true);
+ addEventListener('resize',fade);const mo=new MutationObserver(fade);document.querySelectorAll('.tabs').forEach(t=>mo.observe(t,{childList:true}));fade()}
 (async()=>{
  if(!window.claude||!claude.use){goLocal();return}
  const [db,user,dl,as]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("downloads"),claude.use("assets")]);
