@@ -8,7 +8,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 1. Travailler uniquement sur la branche `claude/hebdo`. Ne jamais pousser sur `main`, ne jamais modifier l'artefact claude.ai :
    le site public (GitHub Pages, QR code de la vidéo) ne change que quand l'utilisateur fusionne la pull request lui-même.
 2. Le site reste un seul fichier `index.html`, sans étape de build. Les données de démonstration restent fictives.
-3. Avant chaque commit : `node tests/smoke.js` doit afficher « Aucune erreur JS » et `node tests/unit.js` doit tout réussir.
+3. Avant chaque commit : `node tests/smoke.js` (« Aucune erreur JS »), `node tests/unit.js`, `node tests/parcours.js` et `node tests/accessibilite.js` doivent tout réussir.
    Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
 4. Un commit par tâche, message en français qui dit ce qui change pour l'utilisateur du site.
 5. Ne rien supprimer de visible (fonction, texte, section) sans le noter dans « Questions pour l'utilisateur » au lieu de le faire.
@@ -35,7 +35,9 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
 - [x] Normes : indice de confinement ICONE (CSTB) calculé à l'import des sondes ; investigations réglementaires amiante (NF X 46-020, R. 4412-97), plomb (avant 1949), surveillance de l'air intérieur (décret 2022-1689) ; conditions de thermographie précisées (NF EN ISO 6781).
 - [x] Confort intérieur par catégorie (NF EN 16798-1 : CO₂ et température, I à IV).
-- [ ] Normes à étudier : accessibilité du site lui-même (RGAA 4.1, niveau AA), classes d'exposition sismique des ERP (Eurocode 8, zonage), contrôle des ERP (commission de sécurité).
+- [x] Accessibilité du site (RGAA 4.1 / WCAG 2.1 AA) : audit automatique `tests/accessibilite.js` (axe-core) à zéro erreur ; étiquettes des champs, contrastes, lien d'évitement.
+- [ ] Accessibilité, vérifications manuelles restantes : navigation complète au clavier dans la maquette 3D, ordre de lecture, test avec un lecteur d'écran (NVDA).
+- [ ] Normes à étudier : classes d'exposition sismique des ERP (Eurocode 8, zonage), contrôle des ERP (commission de sécurité).
 - [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
 
 ## Questions pour l'utilisateur

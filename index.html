@@ -16,7 +16,7 @@
 --bg:light-dark(#ffffff,#141715);--ink:light-dark(#151515,#ecece8);--mute:light-dark(#5c605d,#a3a8a4);
 --line:light-dark(#dcdedb,#2f3431);--panel:light-dark(#f2f3f0,#1d211f);--ground:light-dark(#eef0ea,#1b1f1c);
 --road:light-dark(#d6d8d2,#2c312e);--bat:light-dark(#c7cac4,#3a403c);--warn:light-dark(#fff4d6,#3a2f12);--warnline:#e2bd12;
---green:#2b9a5a;--mag:#b4479e;--u:#d7263d;--p:#ee8a1f;--a:#e2bd12;--s:#2b9a5a}
+--green:#2b9a5a;--mag:#b4479e;--s-tx:light-dark(#1e7442,#5cc98a);--p-tx:light-dark(#a8530a,#f5a65b);--a-tx:light-dark(#7d6300,#f0d04a);--mag-tx:light-dark(#93357f,#e08fd0);--u-tx:light-dark(#b81d30,#ff7a85);--u:#d7263d;--p:#ee8a1f;--a:#e2bd12;--s:#2b9a5a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -59,7 +59,7 @@ body.isadm .admtag{display:inline-block}
 .siteimgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}.siteimgs figure{margin:0}.siteimgs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--panel)}.siteimgs figcaption{font-size:12px;color:var(--mute);margin-top:4px}
 #objband .card{background:var(--panel)}
 .chk{list-style:none;margin:6px 0 0;padding:0}.chk li{padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.chk label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.chk input{margin-top:2px;flex:none}
-.atyp{display:inline-block;font-size:11px;font-weight:700;color:var(--mag);border:1px solid var(--mag);border-radius:99px;padding:0 6px;margin-left:4px}
+.atyp{display:inline-block;font-size:11px;font-weight:700;color:var(--mag-tx);border:1px solid var(--mag);border-radius:99px;padding:0 6px;margin-left:4px}
 .impact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:14px}
 .impact b{font-size:20px;font-variant-numeric:tabular-nums}
 .steps{counter-reset:st;list-style:none;margin:0 0 10px;padding:0;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
@@ -71,7 +71,7 @@ body.isadm .admtag{display:inline-block}
 #save{font-size:13px;color:var(--mute)}
 .flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
 .flow span{background:var(--panel);border-radius:8px;padding:8px 12px;font-size:15px}
-.flow i{font-style:normal;color:var(--mag);font-weight:700}
+.flow i{font-style:normal;color:var(--mag-tx);font-weight:700}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
 .simbar{display:none}
@@ -82,12 +82,12 @@ body.isadm .admtag{display:inline-block}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 button.sm{min-height:36px;padding:0 10px;font-size:14px}
-button.link{border:0;background:none;color:var(--mag);text-decoration:underline;padding:0 4px;min-height:36px;font-size:14px}
+button.link{border:0;background:none;color:var(--mag-tx);text-decoration:underline;padding:0 4px;min-height:36px;font-size:14px}
 button:not(:disabled):hover{border-color:var(--mute)}button.main:not(:disabled):hover{opacity:.88}
-button.del{color:var(--u)}
+button.del{color:var(--u-tx)}
 button.on{border-color:var(--mag);box-shadow:inset 0 0 0 1px var(--mag)}
 button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:3px solid var(--mag);outline-offset:2px}.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none}.skip:focus{top:12px}#top:focus{outline:none}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px;width:100%}
 input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--mag);vertical-align:-4px}
 input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;padding:0}
@@ -96,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;paddin
 .rank{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:30px minmax(0,1fr) 54px;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
 .row:hover{background:var(--panel)}.row.sel{background:var(--panel);box-shadow:inset 3px 0 0 var(--mag)}
-.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#151515;font-weight:700;font-size:14px}
 .nm{font-weight:600;line-height:1.25}.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .sc{text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
 .meter{height:6px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}.meter div{height:100%;border-radius:3px}
@@ -163,6 +163,20 @@ footer{font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>
+/* accessibilité : chaque champ de formulaire reçoit un nom lisible par les lecteurs d'écran (RGAA, critère 11.1).
+   Libellé voisin <label> relié par for/id, sinon titre de colonne du tableau, sinon texte indicatif. */
+(()=>{let n=0,busy=false;const C='input:not([type=hidden]):not([type=button]):not([type=submit]),select,textarea';
+ const named=el=>el.id&&document.querySelector(`label[for="${CSS.escape(el.id)}"]`)||el.closest('label')||el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||el.title;
+ const fix=()=>{busy=false;for(const el of document.querySelectorAll(C)){if(named(el))continue;
+  const lab=el.previousElementSibling;if(lab&&lab.tagName==='LABEL'&&!lab.htmlFor){if(!el.id)el.id='chp'+(++n);lab.htmlFor=el.id;continue}
+  const td=el.closest('td,th'),th=td&&td.dataset.l,ph=el.getAttribute('placeholder');
+  let t=th||ph||'';if(!t&&td){const tr=td.closest('tr'),tb=td.closest('table'),i=[...tr.children].indexOf(td),h=tb&&tb.tHead&&tb.tHead.rows[0]&&tb.tHead.rows[0].cells[i];t=h?h.textContent.trim():''}
+  if(td){const first=td.closest('tr').cells[0];const rl=first&&first!==td&&!first.querySelector(C)?first.textContent.trim():'';if(rl)t=t?`${rl} : ${t.toLowerCase()}`:rl}
+  if(!t){const card=el.closest('.card,.box,section');const h=card&&card.querySelector('h3,h2');t=h?h.textContent.trim():''}
+  if(t)el.setAttribute('aria-label',t)}};
+ new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(fix)}}).observe(document,{childList:true,subtree:true})})();
+</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -171,6 +185,7 @@ footer{font-size:13px;color:var(--mute)}
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
+<a class="skip" href="#top">Aller au contenu</a>
 
 <nav class="nav" aria-label="Navigation principale"><div class="navin">
   <a class="logo" href="#top" style="color:inherit;text-decoration:none">
@@ -181,7 +196,7 @@ footer{font-size:13px;color:var(--mute)}
   <div class="adminbar"><span id="save"></span><button id="undobtn" class="sm adm-only" disabled title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button><button id="admbtn" class="hide">Mode admin</button></div>
 </div></nav>
 
-<section class="band" id="top"><div class="wrap">
+<section class="band" id="top" tabindex="-1"><div class="wrap">
   <h1 id="htitle"></h1>
   <p class="mute" id="htext"></p>
   <div class="flow"><span>Relevé drone LiDAR + thermique</span><i>→</i><span>Maquette 3D IFC</span><i>→</i><span>Sondes ciblées</span><i>→</i><span>Indice de priorité</span><i>→</i><span>Rapport client</span></div>
@@ -388,6 +403,7 @@ function score(b,m=meas(b)){
  const alerte=m.ouv>=num(C.alerte.ouv)||m.def>=num(C.alerte.def);if(alerte)G=Math.max(G,num(C.alerte.plancher));
  return{n,P:B.P,F:B.F,E:B.E,G,alerte,m};
 }
+const txc=c=>String(c).replace(/var\(--(s|p|a|u|mag)\)/,'var(--$1-tx)');
 const cls=g=>g>=70?["Urgent","var(--u)","#d7263d"]:g>=50?["Prioritaire","var(--p)","#ee8a1f"]:g>=30?["À programmer","var(--a)","#e2bd12"]:["Surveillance","var(--s)","#2b9a5a"];
 const ranked=()=>inDos().map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G);
 const RAWK=["ouv","def","th","inf","temp","hum","co2","con","cov","pm25"];
@@ -402,7 +418,7 @@ function center(b){return[num(b.x),num(b.y)]}
 const rectOf=b=>{const w=Math.max(40,Math.min(260,num(b.L)*2.5)),h=Math.max(30,Math.min(180,num(b.P)*2.5));return[num(b.x)-w/2,num(b.y)-h/2,w,h]};
 function drawMap(){
  const R=ranked(),rk={};R.forEach((x,i)=>rk[x.b.id]=[i+1,x.s]);
- let s=`<svg viewBox="0 0 800 480" role="img" aria-label="Plan masse du parc"><rect x="0" y="220" width="800" height="34" fill="var(--road)"/><rect x="390" y="0" width="34" height="480" fill="var(--road)"/><g stroke="var(--bg)" stroke-width="2" stroke-dasharray="12 10"><line x1="0" y1="237" x2="800" y2="237"/><line x1="407" y1="0" x2="407" y2="480"/></g>`;
+ let s=`<svg viewBox="0 0 800 480" role="group" aria-label="Plan masse du parc"><rect x="0" y="220" width="800" height="34" fill="var(--road)"/><rect x="390" y="0" width="34" height="480" fill="var(--road)"/><g stroke="var(--bg)" stroke-width="2" stroke-dasharray="12 10"><line x1="0" y1="237" x2="800" y2="237"/><line x1="407" y1="0" x2="407" y2="480"/></g>`;
  [[215,250],[370,90],[60,170],[620,430],[700,205],[130,250],[365,460],[600,250]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="9" fill="var(--green)" opacity=".35"/>`);
  inDos().forEach(b=>{const [x,y,w,h]=rectOf(b),[n,sc]=rk[b.id],ok=ui.scanned.has(b.id),c=ok?cls(sc.G)[1]:"var(--bat)";
   s+=`<g class="bt${ui.admin?' drag':''}" data-id="${esc(b.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(b.nom)}"><title>${esc(b.nom)}</title><rect x="${x+5}" y="${y+6}" width="${w}" height="${h}" rx="4" fill="#000" opacity=".12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}" ${b.id===ui.sel?'stroke="var(--ink)" stroke-width="4"':''}/>${ok?`<circle cx="${x+18}" cy="${y+18}" r="13" fill="var(--bg)"/><text x="${x+18}" y="${y+23}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${n}</text>`:''}</g>`});
@@ -415,8 +431,8 @@ function select(id,scroll){ui.sel=id;render();if(scroll)$('fiche-band').scrollIn
 function drawRank(){
  const R=ranked().sort((x,y)=>ui.scanned.has(y.b.id)-ui.scanned.has(x.b.id)),done=R.filter(x=>ui.scanned.has(x.b.id));
  const P_=inDos(),urg=done.filter(x=>x.s.G>=70).length,surf=P_.reduce((a,b)=>a+num(b.surf),0),mwh=P_.reduce((a,b)=>a+num(b.con)*num(b.surf),0)/1000,dtN=P_.filter(dtSoumis).length;
- $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div><div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>`;
- $('rank').innerHTML=R.map((x,i)=>{const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?' · alerte sécurité':''}${ok&&(iforest()[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><div style="width:${ok?x.s.G:0}%;background:${c}"></div></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
+ $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u-tx)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div><div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>`;
+ $('rank').innerHTML=R.map((x,i)=>{const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?' · alerte sécurité':''}${ok&&(iforest()[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><div style="width:${ok?x.s.G:0}%;background:${c}"></div></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
  $('rank').querySelectorAll('.row').forEach(r=>{r.onclick=()=>select(r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter')select(r.dataset.id)}});
 }
 
@@ -462,11 +478,11 @@ function drawDes(b){
  const A=ui.admin,cnt=t=>b.des.filter(d=>d.t===t).length;
  $('filters').innerHTML=Object.entries(DT).map(([k,v])=>`<label><input type="checkbox" data-filt="${k}" ${ui.filt[k]?'checked':''}><span class="sw" style="background:${v.col}"></span>${v.lab} (${cnt(k)})</label>`).join('')+`<label><input type="checkbox" data-filt="ctx" ${ui.filt.ctx?'checked':''}>Contexte (nord, voisins, arbres)</label>${planDoc(b)?`<label><input type="checkbox" data-filt="plan" ${ui.filt.plan?'checked':''}>Plan « ${esc(planDoc(b).nom)} » au sol</label>`:''}${b.site?`<label><input type="checkbox" data-filt="ortho" ${ui.filt.ortho?'checked':''}>Vue aérienne IGN au sol</label>`:''}${V.cloud&&V.cloud.b===b.id?`<label><input type="checkbox" data-filt="cloud" ${ui.filt.cloud?'checked':''}>Nuage de points</label>`:''}`;
  const dims=d=>d.t==="fissure"?`${fmt(d.l,1)} m · ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`Ø ${fmt(d.l,1)} m · flèche ${fmt(d.def)} mm`:`${fmt(d.w,1)} × ${fmt(d.h,1)} m`;
- const ed=(d,i)=>{const f=(k,w=70)=>`<input data-d="${i}:${k}" type="number" step="any" value="${esc(d[k])}" style="width:${w}px" aria-label="${k}">`;
-  return `<tr><td><select data-d="${i}:t">${Object.entries(DT).map(([k,v])=>`<option value="${k}" ${k===d.t?'selected':''}>${v.lab}</option>`).join('')}</select></td>
-  <td><select data-d="${i}:face">${Object.entries(FACES).map(([k,v])=>`<option value="${k}" ${k===d.face?'selected':''}>${v}</option>`).join('')}</select></td>
+ const ed=(d,i)=>{const f=(k,w=70)=>`<input data-d="${i}:${k}" type="number" step="any" value="${esc(d[k])}" style="width:${w}px" aria-label="${({u:"Position horizontale, de 0 à 1",v:"Position verticale, de 0 à 1",l:"Longueur en m",ouv:"Ouverture en mm",def:"Flèche en mm",w:"Largeur en m",h:"Hauteur en m"})[k]||k}, désordre ${i+1}">`;
+  return `<tr><td><select data-d="${i}:t" aria-label="Type du désordre ${i+1}">${Object.entries(DT).map(([k,v])=>`<option value="${k}" ${k===d.t?'selected':''}>${v.lab}</option>`).join('')}</select></td>
+  <td><select data-d="${i}:face" aria-label="Façade du désordre ${i+1}">${Object.entries(FACES).map(([k,v])=>`<option value="${k}" ${k===d.face?'selected':''}>${v}</option>`).join('')}</select></td>
   <td>pos. ${f('u',62)} ${f('v',62)}</td><td>${d.t==="fissure"?`L ${f('l')} m · ${f('ouv')} mm <span class="small mute">${fisCls(d.ouv)}</span>`:d.t==="deformation"?`Ø ${f('l')} m · ${f('def')} mm`:`${f('w')} × ${f('h')} m`}</td>
-  <td><button class="sm del" data-deldes="${i}" aria-label="Supprimer">Supprimer</button></td></tr>`};
+  <td><button class="sm del" data-deldes="${i}" aria-label="Supprimer le désordre ${i+1}">Supprimer</button></td></tr>`};
  const tgt=A?$('fdes2'):$('fdes');(A?$('fdes'):$('fdes2')).innerHTML='';tgt.innerHTML=`<div class="card"><h3>Désordres relevés (${b.des.length})</h3>
   <div class="scroll"><table class="${A?'':'stack'}"><thead><tr><th>Type</th><th>Façade</th>${A?'<th>Position (0 à 1)</th><th>Dimensions</th><th></th>':'<th>Dimensions</th><th>Source</th>'}</tr></thead><tbody>
   ${b.des.map((d,i)=>A?ed(d,i):`<tr><td><span class="sw" style="background:${DT[d.t].col};margin-right:6px;vertical-align:-1px"></span>${DT[d.t].lab}</td><td>${FACES[d.face]}</td><td>${dims(d)}</td><td>${DT[d.t].src}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">Aucun désordre.</td></tr>'}</tbody></table></div>
@@ -481,7 +497,7 @@ function dtCalc(b,m,m2){const ref=num(b.conRef)>0?num(b.conRef):m.con;if(!(ref>0
 function dtHTML(b,m,m2){
  if(!dtSoumis(b))return`<div class="card"><h3>Décret tertiaire</h3><p class="small mute" style="margin:0">${/logement|maison|résidence|habitation/i.test(b.type||"")?"Bâtiment d'habitation : non concerné par le décret tertiaire.":`Surface de ${fmt(b.surf)} m², sous le seuil de 1 000 m² : non concerné par le décret tertiaire (sauf s'il fait partie d'un ensemble tertiaire de 1 000 m² ou plus sur le même site).`}</p></div>`;
  const d=dtCalc(b,m,m2);if(!d)return`<div class="card"><h3>Décret tertiaire</h3><p class="small mute" style="margin:0">Bâtiment soumis (usage tertiaire, ${fmt(b.surf)} m²). Renseignez sa consommation d'énergie pour calculer les objectifs.</p></div>`;
- const mk=ok=>ok?'<span style="color:var(--s);font-weight:700">atteint</span>':'<span style="color:var(--u);font-weight:700">non atteint</span>',S2=num(b.surf)/1000;
+ const mk=ok=>ok?'<span style="color:var(--s-tx);font-weight:700">atteint</span>':'<span style="color:var(--u-tx);font-weight:700">non atteint</span>',S2=num(b.surf)/1000;
  const next=d.obj.find(o=>!(m2?o.okSim:o.ok));
  return`<div class="card" id="dtcard"><h3>Décret tertiaire</h3>
  <p class="small mute" style="margin:-4px 0 10px">Bâtiment soumis : usage tertiaire sur ${fmt(b.surf)} m². Objectifs de réduction de la consommation d'énergie finale par rapport à une année de référence, déclarés chaque année sur la plateforme OPERAT de l'ADEME (avant le 30 septembre).</p>
@@ -492,15 +508,15 @@ function dtHTML(b,m,m2){
 function drawBottom(b,s){
  const A=ui.admin,m=s.m,T=S.config.travaux,sel=ui.sim[b.id]||(ui.sim[b.id]=[]);
  const reco=T.filter(t=>trig(t,m,b)),other=T.filter(t=>!trig(t,m,b));
- const eff=effIds(sel),li=t=>`<li><input type="checkbox" id="tv-${esc(t.id)}" data-tv="${esc(t.id)}" ${sel.includes(t.id)?'checked':''}><label for="tv-${esc(t.id)}"><b>${esc(t.nom)}</b><small>${esc(t.desc)}${sel.includes(t.id)&&!eff.includes(t.id)?' <em style="color:var(--mag)">Déjà compris dans la rénovation globale cochée : ni coût ni effet en plus.</em>':''}</small></label></li>`;
+ const eff=effIds(sel),li=t=>`<li><input type="checkbox" id="tv-${esc(t.id)}" data-tv="${esc(t.id)}" ${sel.includes(t.id)?'checked':''}><label for="tv-${esc(t.id)}"><b>${esc(t.nom)}</b><small>${esc(t.desc)}${sel.includes(t.id)&&!eff.includes(t.id)?' <em style="color:var(--mag-tx)">Déjà compris dans la rénovation globale cochée : ni coût ni effet en plus.</em>':''}</small></label></li>`;
  let res='',sb='';
  if(sel.length){const m2=simulate(b,sel),s2=score(b,m2),[l1,c1]=cls(s.G),[l2,c2]=cls(s2.G),gain=(m.con-m2.con)*num(b.surf)/1000;
   res=`<div class="card" id="simres"><h3>Résultat simulé</h3><div class="warnbox">Ceci est une simulation. Les valeurs après travaux sont estimées à partir d'hypothèses. Seul un nouveau passage du drone (et des sondes) après les travaux donnera les résultats réels.</div>
-  <div class="ab"><div><span class="small mute">Avant</span><br><b style="color:${c1}">${fmt(s.G)}</b></div><div style="font-size:26px;color:var(--mute)">→</div><div><span class="small mute">Après (simulé)</span><br><b style="color:${c2}">${fmt(s2.G)}</b></div><div><span class="small mute">Classe simulée</span><br><span class="badge" style="background:${c2}">${l2}</span></div><div><span class="small mute">Énergie économisée</span><br><b style="font-size:24px">${fmt(gain)} MWh/an</b></div></div>
+  <div class="ab"><div><span class="small mute">Avant</span><br><b style="color:${txc(c1)}">${fmt(s.G)}</b></div><div style="font-size:26px;color:var(--mute)">→</div><div><span class="small mute">Après (simulé)</span><br><b style="color:${txc(c2)}">${fmt(s2.G)}</b></div><div><span class="small mute">Classe simulée</span><br><span class="badge" style="background:${c2}">${l2}</span></div><div><span class="small mute">Énergie économisée</span><br><b style="font-size:24px">${fmt(gain)} MWh/an</b></div></div>
   <table style="margin-top:14px"><thead><tr><th>Bloc</th><th class="r">Avant</th><th class="r">Après (simulé)</th></tr></thead><tbody>${["P","F","E"].map(k=>`<tr><td>${BL[k]}</td><td class="r">${fmt(s[k])}</td><td class="r">${fmt(s2[k])}</td></tr>`).join('')}</tbody></table>
   ${costHTML(b,sel)}
   <div class="bar">${A?'<button id="planctl">Planifier un contrôle drone après travaux</button>':''}<button id="clrsim">Effacer la simulation</button></div></div>`
-  sb=`<a class="simbar" href="#simres" aria-live="polite"><span>Simulation (${sel.length} travaux)</span><b><span style="color:${c1}">${fmt(s.G)}</span> → <span style="color:${c2}">${fmt(s2.G)}</span></b><span class="badge" style="background:${c2}">${l2}</span><span class="small">${fmt(costTot(costLines(b,sel)).ttc)} € TTC · voir le détail ↓</span></a>`}
+  sb=`<a class="simbar" href="#simres" aria-live="polite"><span>Simulation (${sel.length} travaux)</span><b><span style="color:${txc(c1)}">${fmt(s.G)}</span> → <span style="color:${txc(c2)}">${fmt(s2.G)}</span></b><span class="badge" style="background:${c2}">${l2}</span><span class="small">${fmt(costTot(costLines(b,sel)).ttc)} € TTC · voir le détail ↓</span></a>`}
  const H=[...b.hist].sort((x,y)=>y.d.localeCompare(x.d));
  $('fbottom').innerHTML=`<div class="grid2" style="margin-top:8px"><div class="card"><h3>Travaux préconisés</h3><p class="small mute">Cochez les travaux à simuler, au cas par cas.</p>
   <ul class="tlist">${reco.map(li).join('')||'<li><span></span><span class="mute">Aucun seuil dépassé : surveillance au prochain relevé.</span></li>'}</ul>
@@ -928,7 +944,7 @@ async function readImport(f){
  IMP=plan;const nd=Object.values(plan.des).reduce((a,x)=>a+x.length,0),repl=Object.keys(plan.des).filter(id=>S.parc.find(b=>b.id===id)?.des.length).length,tot=plan.add.length+plan.upd.length+nd+plan.his.length;
  $('ximpprev').innerHTML=`<div class="prevw"><b>Aperçu de « ${esc(f.name)} »</b><ul><li>${plan.add.length} bâtiment(s) nouveau(x), ${plan.upd.length} mis à jour</li><li>${nd} désordre(s)${repl?` · remplace les désordres de ${repl} bâtiment(s) existant(s)`:''}</li><li>${plan.his.length} ligne(s) d'historique</li></ul>
   ${!bat.length&&!des.length&&!his.length?'<p style="margin:10px 0 0">Aucun onglet reconnu. Utilisez le modèle Excel (onglets Batiments, Desordres, Historique).</p>':''}
-  ${err.length?`<p style="color:var(--u);margin:10px 0 0"><b>${err.length} erreur(s), ces lignes seront ignorées :</b></p><ul>${err.slice(0,12).map(e=>`<li>${esc(e)}</li>`).join('')}${err.length>12?`<li>… et ${err.length-12} autre(s)</li>`:''}</ul>`:''}
+  ${err.length?`<p style="color:var(--u-tx);margin:10px 0 0"><b>${err.length} erreur(s), ces lignes seront ignorées :</b></p><ul>${err.slice(0,12).map(e=>`<li>${esc(e)}</li>`).join('')}${err.length>12?`<li>… et ${err.length-12} autre(s)</li>`:''}</ul>`:''}
   ${warn.length?`<p style="margin:10px 0 0"><b>À vérifier :</b></p><ul>${warn.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
   <div class="bar"><button class="main sm" id="ximpok" ${tot?'':'disabled'}>Intégrer ces données</button><button class="sm" id="ximpno">Annuler</button></div></div>`;
  $('ximp').value='';
@@ -1050,8 +1066,8 @@ function drawSuivi(b){const el=$('fsuivi');if(!b){el.innerHTML='';return}const R
  const pts=R.map(r=>({G:score(relB(b,r)).G,lab:frDate(r.d)})).concat([{G:score(b).G,lab:(frDate(lastDrone(b))||"aujourd'hui")+" (actuel)"}]);
  let tab='';const prev=R[R.length-1];
  if(prev){const pr=prev.des.filter(d=>d.t==="fissure"),cf=b.des.filter(d=>d.t==="fissure"),dz=a=>a.filter(d=>d.t==="deperdition").reduce((s,d)=>s+num(d.w)*num(d.h),0);
-  const rows=matchFis(pr,cf).map(([d,p])=>{if(!d)return `<tr><td>${FACES[p.face]}</td><td class="r">${fmt(p.l,1)} m</td><td class="r">${fmt(p.ouv,1)} mm</td><td class="r">—</td><td class="r" style="color:var(--s);font-weight:600">absente</td></tr>`;
-   const dv=p?num(d.ouv)-num(p.ouv):null;return `<tr><td>${FACES[d.face]}</td><td class="r">${fmt(d.l,1)} m</td><td class="r">${p?fmt(p.ouv,1)+' mm':'—'}</td><td class="r">${fmt(d.ouv,1)} mm</td><td class="r" style="font-weight:600;color:${dv==null?'var(--p)':dv>0.2?'var(--u)':'inherit'}">${dv==null?'nouvelle':(dv>0?'+':'')+fmt(dv,1)+' mm'}</td></tr>`});
+  const rows=matchFis(pr,cf).map(([d,p])=>{if(!d)return `<tr><td>${FACES[p.face]}</td><td class="r">${fmt(p.l,1)} m</td><td class="r">${fmt(p.ouv,1)} mm</td><td class="r">—</td><td class="r" style="color:var(--s-tx);font-weight:600">absente</td></tr>`;
+   const dv=p?num(d.ouv)-num(p.ouv):null;return `<tr><td>${FACES[d.face]}</td><td class="r">${fmt(d.l,1)} m</td><td class="r">${p?fmt(p.ouv,1)+' mm':'—'}</td><td class="r">${fmt(d.ouv,1)} mm</td><td class="r" style="font-weight:600;color:${txc(dv==null?'var(--p)':dv>0.2?'var(--u)':'inherit')}">${dv==null?'nouvelle':(dv>0?'+':'')+fmt(dv,1)+' mm'}</td></tr>`});
   tab=`<p style="margin:14px 0 6px">Par rapport au relevé du <b>${frDate(prev.d)}</b> : indice ${fmt(pts[pts.length-2].G)} → ${fmt(pts[pts.length-1].G)}, surface en déperdition ${fmt(dz(prev.des))} → ${fmt(dz(b.des))} m².</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Fissure (façade)</th><th class="r">Longueur</th><th class="r">Ouverture avant</th><th class="r">Ouverture actuelle</th><th class="r">Évolution</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5" class="mute">Aucune fissure.</td></tr>'}</tbody></table></div>`}
  el.innerHTML=`<div class="card"><h3>Suivi dans le temps</h3>${R.length?'<div class="fig" style="height:210px;background:none" id="suivifig"></div>':'<p class="mute" style="margin:0">Un seul relevé pour ce bâtiment. Au prochain passage du drone, archivez d\'abord le relevé actuel, puis saisissez ou importez le nouveau : l\'évolution s\'affichera ici.</p>'}${tab}
@@ -1220,7 +1236,7 @@ const EMI=[[0.93,"Béton (ε 0,93)"],[0.90,"Brique (ε 0,90)"],[0.91,"Enduit (ε
 ui.ana={th:{face:"S",pal:"fer",tmin:-2,tmax:14,emi:0.93,file:null,res:null},fi:{face:"S",larg:2,uc:.5,vc:.3,file:null,res:null},li:{file:null,res:null},arch:true,b:null};
 /* effet sur l'indice si le résultat est intégré : aide à juger avant de valider */
 function impact(b,nb){if(!nb)return'';const g0=score(b).G,g1=score(nb).G,[l1,c1]=cls(g0),[l2,c2]=cls(g1),d=Math.round(g1)-Math.round(g0);
- return `<div class="impact"><span>Indice si vous intégrez :</span><b style="color:${c1}">${fmt(g0)}</b><span>→</span><b style="color:${c2}">${fmt(g1)}</b><span class="badge" style="background:${c2};font-size:13px">${l2}</span><span class="mute">${d===0?'sans changement':(d>0?'+':'')+d+' point'+(Math.abs(d)>1?'s':'')}</span></div>`}
+ return `<div class="impact"><span>Indice si vous intégrez :</span><b style="color:${txc(c1)}">${fmt(g0)}</b><span>→</span><b style="color:${txc(c2)}">${fmt(g1)}</b><span class="badge" style="background:${c2};font-size:13px">${l2}</span><span class="mute">${d===0?'sans changement':(d>0?'+':'')+d+' point'+(Math.abs(d)>1?'s':'')}</span></div>`}
 function anaAfter(b,k,r){if(k==="th")return{...b,des:b.des.filter(d=>!(d.face===r.face&&(d.t==="deperdition"||d.t==="infiltration"))).concat(r.res)};if(k==="fi")return{...b,des:b.des.concat(r.res)};return{...b,L:r.L,P:r.P,niv:r.niv,des:b.des.filter(d=>d.t!=="deformation").concat(r.des)}}
 function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML='';return}if(ui.ana.b!==b.id){ui.ana.th.res=ui.ana.fi.res=ui.ana.li.res=null;ui.ana.b=b.id}
  const a=ui.ana,fs=(k,v)=>`<select data-an="${k}">${Object.entries(FACES).map(([f,l])=>`<option value="${f}" ${f===v?'selected':''}>${l}</option>`).join('')}</select>`,fl=(k,acc)=>`<label class="file">${a[k].file?esc(a[k].file.name):'Choisir un fichier'}<input type="file" data-anf="${k}" accept="${acc}"></label>`;
@@ -1236,7 +1252,7 @@ function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML=''
  <div class="card" data-drop><h3>Fissures sur photo</h3><p class="small mute">Photo prise de face, nette et rapprochée. Plus la photo couvre peu de mètres, plus l'ouverture est précise.</p>
   <div class="ident" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div style="grid-column:1/-1">${fl("fi","image/*")}</div><div><label>Façade</label>${fs("fi.face",a.fi.face)}</div><div><label>Largeur photographiée (m)</label><input data-an="fi.larg" type="number" step="any" value="${esc(a.fi.larg)}"></div><div><label>Centre de la photo, position horizontale (0 à 1)</label><input data-an="fi.uc" type="number" step="any" value="${esc(a.fi.uc)}"></div><div><label>Centre de la photo, hauteur (0 à 1)</label><input data-an="fi.vc" type="number" step="any" value="${esc(a.fi.vc)}"></div></div>
   <div class="bar"><button class="main sm" data-ango="fi">Analyser</button><button class="sm" data-anex="fi">Essayer avec un exemple</button><button class="link" data-andl="fi">télécharger la photo d'exemple</button></div>
-  ${fi?`<div class="prevw"><img src="${fi.img}" alt="Fissures détectées en rouge" style="width:100%;border-radius:6px"><p style="margin:8px 0 4px"><b>${fi.res.length} fissure(s)</b> détectée(s) · résolution ${fmt(fi.mmpx,1)} mm par pixel</p>${fi.res.length?`<ul class="small">${fi.res.map(d=>`<li>longueur ${fmt(d.l,2)} m, ouverture ≈ ${fmt(d.ouv,1)} mm</li>`).join('')}</ul>`:''}${fi.mmpx>2?'<p class="small" style="color:var(--p);margin:0">Résolution faible : l\'ouverture est surestimée. Rapprochez-vous de la fissure.</p>':''}
+  ${fi?`<div class="prevw"><img src="${fi.img}" alt="Fissures détectées en rouge" style="width:100%;border-radius:6px"><p style="margin:8px 0 4px"><b>${fi.res.length} fissure(s)</b> détectée(s) · résolution ${fmt(fi.mmpx,1)} mm par pixel</p>${fi.res.length?`<ul class="small">${fi.res.map(d=>`<li>longueur ${fmt(d.l,2)} m, ouverture ≈ ${fmt(d.ouv,1)} mm</li>`).join('')}</ul>`:''}${fi.mmpx>2?'<p class="small" style="color:var(--p-tx);margin:0">Résolution faible : l\'ouverture est surestimée. Rapprochez-vous de la fissure.</p>':''}
  ${fi.res.length?impact(b,fi.after):''}<div class="bar"><button class="sm main" data-anap="fi" ${fi.res.length?'':'disabled'}>Ajouter ces fissures</button></div></div>`:''}</div>
  <div class="card" data-drop><h3>Nuage de points LiDAR</h3><p class="small mute">Fichiers .las (non compressé), .xyz, .txt, .csv ou .ply texte. Le côté le plus long est pris comme façade principale.</p>
   <div class="ident" style="grid-template-columns:minmax(0,1fr)"><div>${fl("li",".las,.xyz,.txt,.csv,.ply,.laz")}</div></div>
@@ -1425,7 +1441,7 @@ function drawSite(b){const el=$('fsite');if(!el||!b)return;const s=b.site,A=ui.a
   ${s.dpe&&s.dpe.length?`<div><p class="small" style="margin:0 0 4px"><b>DPE enregistrés à moins de 50 m (ADEME) : ${s.dpe.length}</b></p><ul class="small" style="margin:0;padding-left:18px">${s.dpe.slice(0,4).map(x=>`<li><b>${esc(x.e)}</b> · ${fmt(x.c)} kWh/m²/an · ${esc(x.type)} · ${esc(x.adr)} (${esc(String(x.d).slice(0,4))})</li>`).join('')}</ul></div>`:''}
   <div><p class="small" style="margin:0 0 4px"><b>Arrêtés de catastrophe naturelle : ${s.catnat?s.catnat.length:'non consulté'}</b></p>${s.catnat&&s.catnat.length?`<ul class="small" style="margin:0;padding-left:18px">${s.catnat.slice(-5).reverse().map(c=>`<li>${esc(c.deb)} : ${esc(c.lab)}</li>`).join('')}</ul>`:''}</div></div>
   ${s.demo?'':`<div class="siteimgs"><figure><img loading="lazy" alt="Vue aérienne autour du bâtiment" src="${esc(wmsUrl(b,"ortho",480,480,ORTHO_R))}" onerror="this.closest('figure').remove()"><figcaption>Vue aérienne IGN (300 m de côté)</figcaption></figure><figure><img loading="lazy" alt="Carte géologique autour du bâtiment" src="${esc(wmsUrl(b,"geol",480,480,600))}" onerror="this.closest('figure').remove()"><figcaption>Carte géologique BRGM au 1/50 000 (1,2 km de côté)</figcaption></figure></div>`}
-  ${s.err.length?`<p class="small" style="color:var(--p);margin:8px 0 0">Non disponible lors de la consultation : ${esc(s.err.join(', '))}.</p>`:''}
+  ${s.err.length?`<p class="small" style="color:var(--p-tx);margin:8px 0 0">Non disponible lors de la consultation : ${esc(s.err.join(', '))}.</p>`:''}
   ${s.url?`<p class="small" style="margin:8px 0 0"><a href="${esc(s.url)}" target="_blank" rel="noopener">Ouvrir le rapport complet sur Géorisques</a></p>`:''}`
  :`<p class="mute" style="margin:0">${A?"Pas encore consulté pour ce bâtiment.":"Pas encore consulté. Le diagnostiqueur peut interroger les bases publiques en mode admin."}</p>`}
  ${A?`<div class="bar"><button class="sm ${s&&!s.demo?'':'main'}" id="sitego" ${busy?'disabled':''}>${busy?'Consultation en cours…':s&&!s.demo?'Mettre à jour depuis les bases publiques':'Interroger les bases publiques (Géorisques, ADEME)'}</button><button class="sm" id="geoc">Localiser depuis l'adresse</button><span class="small mute">${fmt(b.lat,5)}, ${fmt(b.lon,5)}</span></div>`:''}</div>`;
@@ -1521,7 +1537,7 @@ function invHTML(b,s){const L=investig(b,s),pr=s.G>=50||s.alerte;if(!L.length)re
 function refHTML(b){const r=b.refDiag||{},A=ui.admin,[l]=cls(score(b).G);
  return `<div class="card"><h3>Diagnostic de référence (validation de l'outil)</h3><p class="small mute">Comparer le résultat de l'outil au diagnostic d'un expert sur un bâtiment déjà diagnostiqué.</p>
  ${A?`<div class="ident"><div><label>Classe donnée par l'expert</label><select data-rf="cls"><option value="">—</option>${CL.map(c=>`<option ${r.cls===c?'selected':''}>${c}</option>`).join('')}</select></div><div><label>Désordres relevés par l'expert</label><input data-rf="nDes" type="number" step="1" value="${esc(r.nDes??'')}"></div><div><label>Date du diagnostic</label><input data-rf="d" type="date" value="${esc(r.d||'')}"></div><div><label>Source</label><input data-rf="src" value="${esc(r.src||'')}" placeholder="Rapport d'expertise, bureau d'études…"></div></div>`:''}
- ${r.cls?`<p style="margin:10px 0 0">Outil : <b>${l}</b> · expert : <b>${esc(r.cls)}</b> · ${l===r.cls?'<b style="color:var(--s)">concordant</b>':`<b style="color:var(--p)">écart de ${Math.abs(CL.indexOf(l)-CL.indexOf(r.cls))} classe(s)</b>`}${r.nDes!==''&&r.nDes!=null?` · ${b.des.length} désordres détectés par l'outil, ${esc(r.nDes)} par l'expert`:''}${r.src?`<br><span class="small mute">${esc(r.src)}${r.d?', '+frDate(r.d):''}</span>`:''}</p>`:A?'':'<p class="mute" style="margin:0">Pas de diagnostic de référence pour ce bâtiment.</p>'}</div>`}
+ ${r.cls?`<p style="margin:10px 0 0">Outil : <b>${l}</b> · expert : <b>${esc(r.cls)}</b> · ${l===r.cls?'<b style="color:var(--s-tx)">concordant</b>':`<b style="color:var(--p-tx)">écart de ${Math.abs(CL.indexOf(l)-CL.indexOf(r.cls))} classe(s)</b>`}${r.nDes!==''&&r.nDes!=null?` · ${b.des.length} désordres détectés par l'outil, ${esc(r.nDes)} par l'expert`:''}${r.src?`<br><span class="small mute">${esc(r.src)}${r.d?', '+frDate(r.d):''}</span>`:''}</p>`:A?'':'<p class="mute" style="margin:0">Pas de diagnostic de référence pour ce bâtiment.</p>'}</div>`}
 $('fsuivi').addEventListener('change',e=>{const el=e.target,k=el.dataset.rf;if(!k||!ui.admin)return;const b=cur();b.refDiag=b.refDiag||{};b.refDiag[k]=k==="nDes"?(String(el.value).trim()===''?'':num(el.value)):el.value;changed()});
 /* validation et indicateurs de réussite (objectifs 1 à 5 du rapport) */
 function valStats(B){const R=B.filter(b=>b.refDiag&&b.refDiag.cls).map(b=>{const l=cls(score(b).G)[0];return{b,l,e:b.refDiag.cls,d:Math.abs(CL.indexOf(l)-CL.indexOf(b.refDiag.cls)),nd:b.refDiag.nDes}});
@@ -1576,9 +1592,9 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
   <div><label>Besoin total chiffré</label><b style="font-size:20px">${eur(tot)}</b><span class="small mute"> TTC, ${all.length} travaux</span></div></div>
   <div class="kpi" style="margin:16px 0 0">
    <div><b>${fmt(E.e0.g)} → ${fmt(last.g)}</b>indice moyen du parc</div>
-   <div><b style="color:${last.urg?'var(--u)':'var(--s)'}">${E.e0.urg} → ${last.urg}</b>bâtiments urgents</div>
+   <div><b style="color:${txc(last.urg?'var(--u)':'var(--s)')}">${E.e0.urg} → ${last.urg}</b>bâtiments urgents</div>
    <div><b>${fmt(E.e0.mwh-last.mwh)} MWh</b>économisés par an à la fin du plan</div>
-   <div><b style="color:${P.hors.length?'var(--p)':'var(--s)'}">${P.hors.length?eur(P.hors.reduce((a,x)=>a+x.c,0)):'0 €'}</b>de travaux reportés au-delà de ${cfg.an0+cfg.n-1}</div></div>
+   <div><b style="color:${txc(P.hors.length?'var(--p)':'var(--s)')}">${P.hors.length?eur(P.hors.reduce((a,x)=>a+x.c,0)):'0 €'}</b>de travaux reportés au-delà de ${cfg.an0+cfg.n-1}</div></div>
   ${over?`<div class="alert" style="margin-top:12px">Les travaux de sécurité liés à une alerte dépassent le budget de la première année (${eur(P.Y[0].tot)} pour ${eur(cfg.budget)}) : ils sont maintenus en ${cfg.an0}.</div>`:''}</div>
  <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Année</th><th>Travaux programmés</th><th class="r">Montant TTC</th><th class="r">Budget utilisé</th><th class="r">Indice moyen après</th><th class="r">Urgents après</th></tr></thead><tbody>
  ${P.Y.map((y,i)=>`<tr><td><b>${cfg.an0+i}</b></td><td>${y.items.length?`<details><summary style="cursor:pointer">${y.items.length} opération${y.items.length>1?'s':''} · ${[...new Set(y.items.map(x=>x.b.nom))].length} bâtiment${new Set(y.items.map(x=>x.b.nom)).size>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${y.items.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)}${x.tranche?`, tranche ${x.tranche} sur ${eur(x.full)}`:''})${x.secu?' <span class="badge" style="background:var(--u)">sécurité</span>':''}</li>`).join('')}</ul></details>`:'<span class="mute">rien</span>'}</td><td class="r">${eur(y.tot)}</td><td class="r">${cfg.budget?fmt(y.tot/cfg.budget*100):0} %</td><td class="r">${fmt(E.rows[i].g)}</td><td class="r">${E.rows[i].urg}</td></tr>`).join('')}
@@ -1599,11 +1615,11 @@ function drawObj(){const el=$('obj'),D=ui.dossier,B=inDos(),A=ui.admin,mi=S.miss
  el.innerHTML=`<h2>Pilotage de la mission</h2><p class="mute">Préparation réglementaire du vol, validation de l'outil et indicateurs de réussite, tels que définis dans le rapport de synthèse.</p>
  <div class="grid2"><div class="card"><h3>Préparation du vol <span class="pill">${nOK}/${MCHK.length}</span></h3><p class="small">Scénario : <b>${sc}</b></p>
   <ul class="chk">${MCHK.map(([k,l])=>`<li><label><input type="checkbox" data-mk="${k}" ${ck[k]?'checked':''} ${A?'':'disabled'}> ${l}</label></li>`).join('')}</ul>
-  <p class="small" style="margin:8px 0 0;${nOK===MCHK.length?'color:var(--s);font-weight:600':''}">${nOK===MCHK.length?"Mission prête à voler.":"Tout doit être coché avant le vol (règlement UE 2019/947, DGAC)."}</p>
+  <p class="small" style="margin:8px 0 0;${nOK===MCHK.length?'color:var(--s-tx);font-weight:600':''}">${nOK===MCHK.length?"Mission prête à voler.":"Tout doit être coché avant le vol (règlement UE 2019/947, DGAC)."}</p>
   <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ms="on" ${mi.sinistre?'checked':''} ${A?'':'disabled'}> Mission après une catastrophe naturelle</label>
   ${mi.sinistre?`<div class="ident" style="margin-top:8px"><div><label>Événement</label><input data-ms="type" value="${esc(mi.sinistre.type||'')}" ${A?'':'disabled'} placeholder="Inondation, séisme, tempête…"></div><div><label>Date</label><input type="date" data-ms="d" value="${esc(mi.sinistre.d||'')}" ${A?'':'disabled'}></div></div><p class="small mute" style="margin:6px 0 0">Chaque fiche affiche un avis de premier niveau sur l'accès au bâtiment. Préréglage conseillé : « Après catastrophe ».</p>`:''}</div></div>
  <div class="card"><h3>Validation sur des diagnostics de référence</h3>${v.n?`<p style="margin:0 0 8px"><b>${v.ok}/${v.n}</b> bâtiments-tests concordants · écart moyen <b>${fmt(v.ec,2)}</b> classe${v.det!=null?` · taux de détection des désordres <b>${fmt(v.det)} %</b> (comptage)`:''}</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Bâtiment</th><th>Outil</th><th>Expert</th><th class="r">Écart</th></tr></thead><tbody>${v.R.map(x=>`<tr><td>${esc(x.b.nom)}</td><td>${x.l}</td><td>${esc(x.e)}</td><td class="r" style="font-weight:600;color:${x.d?'var(--p)':'var(--s)'}">${x.d?x.d+' classe'+(x.d>1?'s':''):'concordant'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bâtiment</th><th>Outil</th><th>Expert</th><th class="r">Écart</th></tr></thead><tbody>${v.R.map(x=>`<tr><td>${esc(x.b.nom)}</td><td>${x.l}</td><td>${esc(x.e)}</td><td class="r" style="font-weight:600;color:${x.d?'var(--p-tx)':'var(--s-tx)'}">${x.d?x.d+' classe'+(x.d>1?'s':''):'concordant'}</td></tr>`).join('')}</tbody></table></div>
   ${v.R.some(x=>/démonstration/i.test(x.b.refDiag.src||''))?'<p class="small mute" style="margin:8px 0 0">Diagnostics de référence de démonstration (fictifs).</p>':''}`:'<p class="mute" style="margin:0">Aucun diagnostic de référence saisi. Renseignez-le dans la fiche du bâtiment, onglet « Historique et suivi ».</p>'}
   <p class="small mute" style="margin:8px 0 0">Ces bâtiments-tests serviront aussi de base d'apprentissage aux modèles d'IA supervisés (Random Forest, réseaux convolutifs).</p></div></div>
  <div class="card"><h3>Indicateurs de réussite</h3><p class="small mute">Calculés sur ce dossier. Les coûts et durées de la méthode classique sont des hypothèses à confirmer lors des essais terrain (Paramètres, onglet « Travaux et prix »).</p>
