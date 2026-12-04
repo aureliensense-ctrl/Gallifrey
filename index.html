@@ -177,7 +177,7 @@ footer{font-size:13px;color:var(--mute)}
     <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="5" width="24" height="24" transform="rotate(45 17 17)" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="17" cy="17" r="6" fill="var(--green)"/><circle cx="17" cy="17" r="2.5" fill="var(--mag)"/></svg>
     <span id="brand">Gallifrey Droning Diagnostic</span><span class="admtag">ADMIN</span>
   </a>
-  <div class="navlinks" id="navlinks"><a href="#parcband" id="nl-parc">Parc</a><a href="#objband">Mission</a><a href="#fiche-band">Fiche bâtiment</a><a href="#docband">Documents</a><a href="#adminpanel" class="adm-only">Paramètres</a><a href="#explain">Méthode</a></div>
+  <div class="navlinks" id="navlinks"><a href="#parcband" id="nl-parc">Parc</a><a href="#ppiband" id="nl-ppi">Plan de travaux</a><a href="#objband">Mission</a><a href="#fiche-band">Fiche bâtiment</a><a href="#docband">Documents</a><a href="#adminpanel" class="adm-only">Paramètres</a><a href="#explain">Méthode</a></div>
   <div class="adminbar"><span id="save"></span><button id="undobtn" class="sm adm-only" disabled title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button><button id="admbtn" class="hide">Mode admin</button></div>
 </div></nav>
 
@@ -209,6 +209,8 @@ footer{font-size:13px;color:var(--mute)}
     <ol class="rank" id="rank"></ol>
   </div>
 </div></section>
+
+<section class="band" id="ppiband"><div class="wrap" id="ppi"></div></section>
 
 <section class="band" id="objband"><div class="wrap" id="obj"></div></section>
 
@@ -770,12 +772,12 @@ function render(){
 function render0(){
  if(!dossiers().includes(ui.dossier))ui.dossier=dossiers()[0]??null;
  if(!inDos().find(b=>b.id===ui.sel))ui.sel=ranked()[0]?.b.id;
- const solo=inDos().length<=1;$('parcband').classList.toggle('hide',solo);$('nl-parc').classList.toggle('hide',solo);
+ const solo=inDos().length<=1;$('parcband').classList.toggle('hide',solo);$('nl-parc').classList.toggle('hide',solo);$('ppiband').classList.toggle('hide',solo);$('nl-ppi').classList.toggle('hide',solo);
  $('htitle').textContent=S.config.textes.titre;$('htext').textContent=S.config.textes.intro;drawDos(solo);
  document.body.classList.toggle('isadm',ui.admin);$('brand').textContent=S.config.societe;
  $('admbtn').textContent=ui.admin?"Quitter le mode admin":"Mode admin";$('admbtn').classList.toggle('on',ui.admin);
  $('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures de démonstration.`;
- syncW();drawMap();drawRank();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
+ syncW();drawMap();drawRank();drawPPI();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
 
@@ -1507,6 +1509,64 @@ function perfRows(B){const C=S.config.perf,fac=B.length*4,vol=B.reduce((a,b)=>a+
 const MCHK=[["cats","Télépilote titulaire du CATS et formé au scénario STS"],["alpha","Exploitant enregistré sur AlphaTango (DGAC)"],["zicad","Zone vérifiée hors ZICAD (arrêté du 26 juin 2024) et hors zone réglementée"],["perim","Périmètre de sécurité au sol, 30 m des personnes non impliquées"],["rgpd","Occupants et voisins informés, images floutées (RGPD, droit à l'image)"],["meteo","Météo : vent faible, pas de pluie"],["thermo","Thermographie : écart intérieur/extérieur d'au moins 10 °C, vol de nuit ou tôt le matin (EN ISO 6781)"],["proprio","Accord du propriétaire ou du gestionnaire"]];
 function postSinistre(b,s){const mi=S.missions[b.dossier];if(!mi||!mi.sinistre)return'';const v=s.alerte?"accès à restreindre jusqu'à l'expertise structure":s.G>=70?"expertise à faire sous 48 h":s.G>=50?"visite d'un expert sous un mois":"pas de désordre grave relevé par le drone";
  return `<div class="warnbox">Contrôle après ${esc(mi.sinistre.type||"catastrophe naturelle")}${mi.sinistre.d?" du "+frDate(mi.sinistre.d):""} : <b>${v}</b>. Diagnostic de premier niveau, à confirmer par un expert.</div>`}
+/* ---------- plan pluriannuel de travaux ----------
+   Les travaux préconisés sont pris dans l'ordre du classement (indice décroissant), puis placés
+   la première année où le budget restant suffit. Une alerte sécurité passe en année 1 même au-delà du budget. */
+/* travaux déjà compris dans un autre (la rénovation globale comprend isolation, chauffage et ventilation) */
+const INCLUT={t11:["t4","t7","t8"]};
+const inclus=t=>t.inclut!=null?String(t.inclut).split(/[,; ]+/).filter(Boolean):INCLUT[t.id]||[];
+/* travaux de sécurité structurelle : avancés en année 1 quand le bâtiment est en alerte */
+const SECU_IND=["ouv","def"];
+function ppiItems(B){const out=[];
+ B.map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G).forEach(({b,s},rang)=>{
+  const R=S.config.travaux.filter(t=>trig(t,s.m,b)),dans=new Set(R.flatMap(inclus));
+  R.filter(t=>!dans.has(t.id)).forEach(t=>{const c=costTot(costLines(b,[t.id])).ttc;if(c>0)out.push({b,t,c,G:s.G,rang,secu:s.alerte&&SECU_IND.includes(t.ind)})})});
+ return out}
+function ppiPlan(B,budget,n){const items=ppiItems(B),Y=Array.from({length:n},()=>({items:[],tot:0})),hors=[];
+ const put=(y,it)=>{Y[y].items.push(it);Y[y].tot+=it.c};
+ items.forEach(it=>{
+  if(it.secu){put(0,{...it,fin:true});return}
+  const y=Y.findIndex(x=>x.tot+it.c<=budget+1e-6);if(y>=0){put(y,{...it,fin:true});return}
+  if(it.c<=budget){hors.push(it);return}
+  /* opération plus chère qu'une année de budget : phasée en tranches sur les années suivantes */
+  let rest=it.c;const parts=[];for(let k=0;k<n&&rest>1e-6;k++){const av=budget-Y[k].tot;if(av<=1e-6||(!parts.length&&av<it.c*0.1))continue;const c=Math.min(av,rest);parts.push([k,c]);rest-=c}
+  if(rest>1e-6){hors.push(it);return}
+  parts.forEach(([k,c],i)=>put(k,{...it,c,full:it.c,tranche:`${i+1}/${parts.length}`,fin:i===parts.length-1}))});
+ return{items,Y,hors,total:items.reduce((a,x)=>a+x.c,0)}}
+function ppiEffect(B,P){const done={},rows=[];
+ const etat=()=>{let g=0,urg=0,mwh=0;B.forEach(b=>{const ids=done[b.id]||[],m=ids.length?simulate(b,ids):meas(b),s=score(b,m);g+=s.G;if(s.G>=70)urg++;mwh+=num(m.con)*num(b.surf)/1000});return{g:B.length?g/B.length:0,urg,mwh}};
+ const e0=etat();P.Y.forEach(y=>{y.items.filter(it=>it.fin).forEach(it=>(done[it.b.id]=done[it.b.id]||[]).push(it.t.id));rows.push(etat())});return{e0,rows}}
+function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2){el.innerHTML='';return}
+ ui.ppi=ui.ppi||{};const D=ui.dossier,all=ppiItems(B),tot=all.reduce((a,x)=>a+x.c,0);
+ const cfg=ui.ppi[D]||(ui.ppi[D]={n:4,an0:new Date().getFullYear()+1,budget:Math.max(50000,Math.ceil(tot/4/50000)*50000)});
+ const P=ppiPlan(B,cfg.budget,cfg.n),E=ppiEffect(B,P),last=E.rows[E.rows.length-1]||E.e0;
+ const over=P.Y[0]&&P.Y[0].tot>cfg.budget+1e-6;
+ el.innerHTML=`<h2>Plan pluriannuel de travaux</h2><p class="mute">Les travaux préconisés pour les bâtiments du dossier sont répartis année par année selon le budget disponible, en commençant par les bâtiments les plus prioritaires. Modifiez le budget ou la durée : le plan se recalcule.</p>
+ <div class="card"><div class="ident" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <div><label for="ppib">Budget annuel (€ TTC)</label><input id="ppib" type="number" min="0" step="10000" value="${Math.round(cfg.budget)}"></div>
+  <div><label for="ppin">Durée du plan</label><select id="ppin">${[3,4,5,6,8,10].map(k=>`<option value="${k}" ${k===cfg.n?'selected':''}>${k} ans</option>`).join('')}</select></div>
+  <div><label for="ppia">Première année</label><input id="ppia" type="number" min="2020" max="2100" value="${cfg.an0}"></div>
+  <div><label>Besoin total chiffré</label><b style="font-size:20px">${eur(tot)}</b><span class="small mute"> TTC, ${all.length} travaux</span></div></div>
+  <div class="kpi" style="margin:16px 0 0">
+   <div><b>${fmt(E.e0.g)} → ${fmt(last.g)}</b>indice moyen du parc</div>
+   <div><b style="color:${last.urg?'var(--u)':'var(--s)'}">${E.e0.urg} → ${last.urg}</b>bâtiments urgents</div>
+   <div><b>${fmt(E.e0.mwh-last.mwh)} MWh</b>économisés par an à la fin du plan</div>
+   <div><b style="color:${P.hors.length?'var(--p)':'var(--s)'}">${P.hors.length?eur(P.hors.reduce((a,x)=>a+x.c,0)):'0 €'}</b>de travaux reportés au-delà de ${cfg.an0+cfg.n-1}</div></div>
+  ${over?`<div class="alert" style="margin-top:12px">Les travaux de sécurité liés à une alerte dépassent le budget de la première année (${eur(P.Y[0].tot)} pour ${eur(cfg.budget)}) : ils sont maintenus en ${cfg.an0}.</div>`:''}</div>
+ <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Année</th><th>Travaux programmés</th><th class="r">Montant TTC</th><th class="r">Budget utilisé</th><th class="r">Indice moyen après</th><th class="r">Urgents après</th></tr></thead><tbody>
+ ${P.Y.map((y,i)=>`<tr><td><b>${cfg.an0+i}</b></td><td>${y.items.length?`<details><summary style="cursor:pointer">${y.items.length} opération${y.items.length>1?'s':''} · ${[...new Set(y.items.map(x=>x.b.nom))].length} bâtiment${new Set(y.items.map(x=>x.b.nom)).size>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${y.items.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)}${x.tranche?`, tranche ${x.tranche} sur ${eur(x.full)}`:''})${x.secu?' <span class="badge" style="background:var(--u)">sécurité</span>':''}</li>`).join('')}</ul></details>`:'<span class="mute">rien</span>'}</td><td class="r">${eur(y.tot)}</td><td class="r">${cfg.budget?fmt(y.tot/cfg.budget*100):0} %</td><td class="r">${fmt(E.rows[i].g)}</td><td class="r">${E.rows[i].urg}</td></tr>`).join('')}
+ ${P.hors.length?`<tr><td><b>Après ${cfg.an0+cfg.n-1}</b></td><td><details><summary style="cursor:pointer">${P.hors.length} opération${P.hors.length>1?'s':''} reportée${P.hors.length>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${P.hors.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)})</li>`).join('')}</ul></details></td><td class="r">${eur(P.hors.reduce((a,x)=>a+x.c,0))}</td><td></td><td></td><td></td></tr>`:''}
+ </tbody></table>
+ <div class="bar"><button id="ppix">Exporter le plan en Excel</button><span class="small mute">Estimation indicative : coûts moyens du catalogue, effets simulés. Les travaux de sécurité structurelle d'un bâtiment en alerte passent en première année. Un travail trop cher pour le budget restant d'une année passe à l'année suivante (un travail moins cher peut alors le devancer) ; une opération plus chère qu'une année entière de budget est découpée en tranches, et son effet n'est compté qu'à la dernière. Quand une rénovation globale est préconisée, l'isolation, le chauffage et la ventilation qu'elle comprend ne sont pas comptés en plus.</span></div></div>`;
+ const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;cfg.an0=Math.round(num($('ppia').value))||cfg.an0;drawPPI()};
+ $('ppib').onchange=upd;$('ppin').onchange=upd;$('ppia').onchange=upd;
+ $('ppix').onclick=()=>{if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
+  const rows=[];P.Y.forEach((y,i)=>y.items.forEach(x=>rows.push({annee:cfg.an0+i,batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom+(x.tranche?` (tranche ${x.tranche})`:""),montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""})));
+  P.hors.forEach(x=>rows.push({annee:"après "+(cfg.an0+cfg.n-1),batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom,montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""}));
+  const syn=P.Y.map((y,i)=>({annee:cfg.an0+i,montant_ttc:Math.round(y.tot),budget:Math.round(cfg.budget),indice_moyen_apres:Math.round(E.rows[i].g),urgents_apres:E.rows[i].urg,conso_mwh_an_apres:Math.round(E.rows[i].mwh)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(syn),"Synthese");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Travaux");
+  saveFile(`PLAN_TRAVAUX_${String(D||"dossier").replace(/[^\wÀ-ÿ-]+/g,"_").toUpperCase()}_${stamp()}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))};
+}
 function drawObj(){const el=$('obj'),D=ui.dossier,B=inDos(),A=ui.admin,mi=S.missions[D]||{},ck=mi.checks||{},nOK=MCHK.filter(([k])=>ck[k]).length,v=valStats(B);
  const sc=B.length<=1?"STS-01 : vol en vue du télépilote, drone de classe C5, sécurisation au sol":"STS-02 : vol hors vue, drone de classe C6, à moins de 30 m au-dessus de la zone (ou plusieurs vols STS-01)";
  el.innerHTML=`<h2>Pilotage de la mission</h2><p class="mute">Préparation réglementaire du vol, validation de l'outil et indicateurs de réussite, tels que définis dans le rapport de synthèse.</p>

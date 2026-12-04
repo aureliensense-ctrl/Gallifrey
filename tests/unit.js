@@ -81,6 +81,37 @@ const { chromium, open } = require('./lib');
       return (!d.refSaisie && d.ref === 300 && d.obj[0].okSim === true && d.obj[1].okSim === false) || JSON.stringify(d);
     });
     t('décret tertiaire : pas de calcul sans consommation', () => dtCalc({}, { con: 0 }, null) === null);
+
+    // Plan pluriannuel de travaux
+    t('plan : aucune année ne dépasse le budget, sauf travaux de sécurité en année 1', () => {
+      const P = ppiPlan(all, 500000, 5);
+      const bad = P.Y.map((y, i) => [i, y.tot - y.items.filter(x => i === 0 && x.secu).reduce((a, x) => a + x.c, 0)]).filter(([i, v]) => v > 500000 + 1);
+      return bad.length === 0 || 'dépassement : ' + JSON.stringify(bad);
+    });
+    t('plan : tout le montant est programmé ou reporté, rien ne se perd', () => {
+      const P = ppiPlan(all, 500000, 3);
+      const prog = P.Y.reduce((a, y) => a + y.tot, 0) + P.hors.reduce((a, x) => a + x.c, 0);
+      return near(prog, P.total, 1) || `programmé ${prog} / total ${P.total}`;
+    });
+    t('plan : avec un budget illimité, tout est en année 1', () => { const P = ppiPlan(all, 1e12, 3); return (P.hors.length === 0 && P.Y[1].items.length === 0) || 'reste des travaux après l\'année 1'; });
+    t('plan : les travaux de sécurité d\'un bâtiment en alerte sont en année 1', () => {
+      const P = ppiPlan(all, 1, 4); const secu = P.items.filter(x => x.secu);
+      return secu.every(x => P.Y[0].items.some(y => y.b === x.b && y.t === x.t)) || 'sécurité hors année 1';
+    });
+    t('plan : une opération plus chère que le budget est phasée en tranches', () => {
+      const P = ppiPlan(all, 1400000, 4); const tr = P.Y.flatMap(y => y.items).filter(x => x.tranche);
+      if (!tr.length) return true;
+      const fins = tr.filter(x => x.fin).length, groups = new Set(tr.map(x => x.b.id + x.t.id)).size;
+      return fins === groups || `${fins} fins pour ${groups} opérations phasées`;
+    });
+    t('plan : la rénovation globale n\'est pas cumulée avec l\'isolation, le chauffage et la VMC', () => {
+      const bad = ppiItems(all).filter(x => x.t.id === 't11').filter(x => ppiItems([x.b]).some(y => ['t4', 't7', 't8'].includes(y.t.id)));
+      return bad.length === 0 || 'doublon pour ' + bad.map(x => x.b.nom).join(', ');
+    });
+    t('plan : l\'indice moyen ne remonte jamais d\'une année à l\'autre', () => {
+      const E = ppiEffect(all, ppiPlan(all, 500000, 5)); const g = [E.e0.g, ...E.rows.map(r => r.g)];
+      return g.every((v, i) => i === 0 || v <= g[i - 1] + 1e-9) || g.map(Math.round).join(' → ');
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);

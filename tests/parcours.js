@@ -75,6 +75,12 @@ async function journey(browser, vp, tag) {
   await step('télécharger le rapport de synthèse du dossier', () => download('#synthbtn'));
   await step('exporter la maquette IFC', () => download('#ifcbtn'));
   await step('télécharger les plans à jour', () => download('#plansbtn'));
+  await step('le plan pluriannuel se recalcule quand on change le budget', async () => {
+    await page.click('#nl-ppi'); await page.waitForTimeout(400);
+    const t0 = await text('#ppi'); await page.fill('#ppib', '300000'); await page.press('#ppib', 'Tab'); await page.waitForTimeout(400);
+    return (await text('#ppi')) !== t0 || 'plan inchangé';
+  });
+  await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
   await step('la section Documents s\'affiche', async () => (await text('#docs')).length > 20 || 'section vide');
   await step('la section Méthode explique le calcul', async () => /indice/i.test(await text('#explainw')) || 'pas d\'explication');
   await step('« Rejouer le relevé drone » ne plante pas', async () => { await page.click('#fly'); await page.waitForTimeout(1500); });
