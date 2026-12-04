@@ -112,6 +112,11 @@ const { chromium, open } = require('./lib');
       const E = ppiEffect(all, ppiPlan(all, 500000, 5)); const g = [E.e0.g, ...E.rows.map(r => r.g)];
       return g.every((v, i) => i === 0 || v <= g[i - 1] + 1e-9) || g.map(Math.round).join(' → ');
     });
+    t('plan : des réglages enregistrés invalides sont ignorés, les valides repris', () => {
+      localStorage.setItem('gallifrey_ppi', JSON.stringify({ X: { n: 7, an0: 1900, budget: -5 }, Y: { n: 5, an0: 2030, budget: 250000 } }));
+      ui.ppi = {}; const x = ppiCfg('X', 1e6), y = ppiCfg('Y', 1e6); localStorage.removeItem('gallifrey_ppi'); ui.ppi = {};
+      return (x.n === 4 && x.budget >= 50000 && y.n === 5 && y.an0 === 2030 && y.budget === 250000) || JSON.stringify([x, y]);
+    });
     t('simulation : cocher la rénovation globale avec l\'isolation ne compte pas l\'isolation deux fois', () => {
       const b = all[0];
       const a = simulate(b, ['t11']).con, c = simulate(b, ['t11', 't4', 't8']).con;
