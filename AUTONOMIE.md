@@ -32,7 +32,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
 - [x] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
 - [ ] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
-- [ ] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
+- [x] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
 - [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
 
 ## Questions pour l'utilisateur

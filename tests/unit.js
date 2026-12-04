@@ -112,6 +112,12 @@ const { chromium, open } = require('./lib');
       const E = ppiEffect(all, ppiPlan(all, 500000, 5)); const g = [E.e0.g, ...E.rows.map(r => r.g)];
       return g.every((v, i) => i === 0 || v <= g[i - 1] + 1e-9) || g.map(Math.round).join(' → ');
     });
+    t('simulation : cocher la rénovation globale avec l\'isolation ne compte pas l\'isolation deux fois', () => {
+      const b = all[0];
+      const a = simulate(b, ['t11']).con, c = simulate(b, ['t11', 't4', 't8']).con;
+      const ca = costTot(costLines(b, ['t11'])).ttc, cc = costTot(costLines(b, ['t11', 't4', 't8'])).ttc;
+      return (near(a, c) && near(ca, cc)) || `conso ${a} / ${c}, coût ${ca} / ${cc}`;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
