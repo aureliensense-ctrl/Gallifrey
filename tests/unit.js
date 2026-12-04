@@ -117,6 +117,10 @@ const { chromium, open } = require('./lib');
       ui.ppi = {}; const x = ppiCfg('X', 1e6), y = ppiCfg('Y', 1e6); localStorage.removeItem('gallifrey_ppi'); ui.ppi = {};
       return (x.n === 4 && x.budget >= 50000 && y.n === 5 && y.an0 === 2030 && y.budget === 250000) || JSON.stringify([x, y]);
     });
+    t('effets des travaux lisibles : « con*0.7 » devient « consommation −30 % »', () => {
+      const a = effTxt('th=5; con*0.7'), b = effTxt('con*0.45; dpe=1'), c = effTxt('');
+      return (a === 'surface en déperdition → 5 % ; consommation −30 %' && b === 'consommation −55 % ; classe DPE B' && c === '') || JSON.stringify([a, b, c]);
+    });
     t('simulation : cocher la rénovation globale avec l\'isolation ne compte pas l\'isolation deux fois', () => {
       const b = all[0];
       const a = simulate(b, ['t11']).con, c = simulate(b, ['t11', 't4', 't8']).con;
