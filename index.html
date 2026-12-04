@@ -309,14 +309,14 @@ function defaultConfig(){return{
   {id:"sen",blk:"E",lab:"Sensibilité du public accueilli",src:"Base patrimoine",u:"note",a:0,z:100,w:45},
   {id:"occ",blk:"E",lab:"Nombre d'occupants",src:"Base patrimoine",u:"pers.",a:20,z:400,w:30},
   {id:"ale",blk:"E",lab:"Exposition aux aléas naturels (argiles, mouvements de terrain, cavités, nappe)",src:"Géorisques",u:"/100",a:0,z:100,w:25}],
- ver:7,perf:{coutDrone:225,coutClassique:1500,hDrone:0.5,hClassique:4},
+ ver:8,perf:{coutDrone:225,coutClassique:1500,hDrone:0.5,hClassique:4},
  travaux:[
   {id:"t1",nom:"Mise en sécurité provisoire",desc:"Périmètre de sécurité, étaiement si besoin, en attendant l'étude structure.",ind:"ouv",op:">=",seuil:5,eff:""},
   {id:"t2",nom:"Reprise des fissures et confortement",desc:"Après étude d'un BET structure : agrafage, injection, reprise en sous-œuvre selon la cause.",ind:"ouv",op:">=",seuil:2,eff:"ouv=0.1"},
   {id:"t3",nom:"Renforcement des planchers ou de la charpente",desc:"La flèche relevée dépasse le seuil d'alerte.",ind:"def",op:">=",seuil:20,eff:"def=5"},
   {id:"t4",nom:"Isolation thermique par l'extérieur (ITE)",desc:"Traitement des parois repérées en déperdition.",ind:"th",op:">=",seuil:20,eff:"th=5; con*0.7"},
   {id:"t5",nom:"Reprise de l'étanchéité (toiture, menuiseries)",desc:"Aux points d'infiltration repérés en thermique.",ind:"inf",op:">=",seuil:1,eff:"inf=0; hum-3"},
-  {id:"t6",nom:"Traitement de l'humidité",desc:"Recherche de la cause, drainage ou traitement des murs.",ind:"hum",op:">=",seuil:70,eff:"hum=55"},
+  {id:"t6",nom:"Traitement de l'humidité",desc:"Recherche de la cause (infiltration, remontées capillaires, condensation), puis injection en pied de mur, drainage ou ventilation.",ind:"hum",op:">=",seuil:70,eff:"hum=55"},
   {id:"t7",nom:"Installation ou remise en état de la VMC",desc:"Renouvellement d'air insuffisant dans les locaux occupés.",ind:"co2",op:">=",seuil:1000,eff:"co2=800; hum-3"},
   {id:"t8",nom:"Remplacement du système de chauffage",desc:"Pompe à chaleur ou raccordement à un réseau de chaleur, après audit énergétique.",ind:"con",op:">=",seuil:250,eff:"con*0.75; temp=20"},
   {id:"t9",nom:"Vérification et réglage du chauffage",desc:"Confort d'hiver insuffisant : contrôle de la régulation et de l'équilibrage.",ind:"temp",op:"<",seuil:18,eff:"temp=20"},
@@ -875,7 +875,9 @@ function drawExplain(){const C=S.config,T=C.textes;
   <div class="card"><h3>L'observation du diagnostiqueur</h3><p style="margin:0">${esc(T.observations)}</p></div>
   <div class="card"><h3>Comment les fichiers du drone sont analysés</h3><p style="margin:0">${esc(T.analyse)}</p></div>
   <div class="card"><h3>Intelligence artificielle</h3><p style="margin:0">${esc(T.ia)}</p></div>
-  <div class="card"><h3>Comment le coût est estimé</h3><p>${esc(T.chiffrage)}</p><p class="small mute" style="margin:0">TVA ${fmt(C.tva,1)} %, aléas ${fmt(C.aleas)} %. Prix unitaires dans le catalogue des travaux.</p></div></div>
+  <div class="card"><h3>Comment le coût est estimé</h3><p>${esc(T.chiffrage)}</p><p class="small mute" style="margin:0">TVA ${fmt(C.tva,1)} %, aléas ${fmt(C.aleas)} %.</p>
+   <details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Prix unitaires et quantités utilisés</summary><table class="stack" style="margin-top:6px"><thead><tr><th>Travaux</th><th>Quantité mesurée</th><th class="r">Prix unitaire HT</th></tr></thead><tbody>${C.travaux.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc((BASES[t.base]||BASES.forfait)[0])}</td><td class="r">${eur(num(t.pu))} / ${esc(t.unite||"forfait")}</td></tr>`).join('')}</tbody></table>
+   <p class="small mute" style="margin:6px 0 0">Prix moyens de rénovation constatés en France (ordre de grandeur, hors aides). Les quantités viennent du relevé : surfaces en déperdition, longueur des fissures, nombre d'infiltrations, périmètre et surfaces du bâtiment.</p></details></div></div>
   ${ui.admin?'<p class="small mute" style="margin-top:12px">Ces textes se modifient dans les paramètres, rubrique « Textes du site et du rapport ».</p>':''}
   <div class="card" style="margin-top:20px"><h3>Normes et réglementation prises en compte</h3><p class="small mute">L'outil applique ces textes pour un diagnostic de premier niveau ; ils ne remplacent ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.</p><div class="scroll"><table class="stack"><thead><tr><th>Sujet</th><th>Référence</th><th>Utilisation dans Gallifrey</th></tr></thead><tbody><tr><td>Fissures</td><td><b>NF P 10-202 (DTU 20.1)</b></td><td>classes microfissure, fissure, lézarde selon l'ouverture</td></tr><tr><td>Thermographie</td><td><b>NF EN ISO 6781</b></td><td>conditions de prise de vue : écart de 10 °C, locaux chauffés, sans soleil ni pluie</td></tr><tr><td>Confort intérieur</td><td><b>NF EN 16798-1</b></td><td>catégories d'ambiance I à IV d'après le CO₂ et la température</td></tr><tr><td>Confinement de l'air</td><td><b>Indice ICONE (CSTB), décret n° 2022-1689</b></td><td>surveillance de l'air intérieur des écoles et crèches</td></tr><tr><td>Énergie</td><td><b>Décret tertiaire n° 2019-771, plateforme OPERAT</b></td><td>objectifs −40 % en 2030, −50 % en 2040, −60 % en 2050</td></tr><tr><td>Amiante</td><td><b>NF X 46-020, code du travail art. R. 4412-97</b></td><td>repérage avant travaux, bâtiments antérieurs au 1er juillet 1997</td></tr><tr><td>Plomb</td><td><b>Code de la santé publique (CREP)</b></td><td>bâtiments antérieurs à 1949</td></tr><tr><td>Séisme</td><td><b>Arrêté du 22 octobre 2010, NF EN 1998 (Eurocode 8)</b></td><td>zone de sismicité et vérification des travaux</td></tr><tr><td>Aléas naturels</td><td><b>Géorisques (BRGM, ministère de la Transition écologique)</b></td><td>retrait-gonflement des argiles, cavités, inondation, radon</td></tr><tr><td>Vol du drone</td><td><b>Règlement (UE) 2019/947, DGAC (scénarios STS)</b></td><td>préparation réglementaire de la mission</td></tr><tr><td>Accessibilité du site</td><td><b>RGAA 4.1 (WCAG 2.1 niveau AA)</b></td><td>audit automatique sans erreur, étiquettes, contrastes, clavier</td></tr></tbody></table></div></div>`;
 }
@@ -1006,8 +1008,8 @@ function sampleSondes(b){const r=rng(99),out=["date;temperature_C;humidite_pct;c
 
 
 /* ================= v4 : coûts, suivi, localisation, documents, analyse, synthèse ================= */
-const COSTDEF={t10:{base:"surf",unite:"m²",pu:12},t11:{base:"surf",unite:"m²",pu:450},t12:{base:"forfait",unite:"forfait",pu:3500},t1:{base:"forfait",unite:"forfait",pu:4000},t2:{base:"fis_ml",unite:"ml",pu:220},t3:{base:"def_m2",unite:"m²",pu:350},t4:{base:"dep_m2",unite:"m²",pu:170},t5:{base:"inf_u",unite:"u",pu:2800},t6:{base:"fac_m2",unite:"m²",pu:35},t7:{base:"surf",unite:"m²",pu:40},t8:{base:"surf",unite:"m²",pu:85},t9:{base:"forfait",unite:"forfait",pu:1500}};
-const BASES={forfait:["Forfait",b=>1],surf:["Surface de plancher",b=>num(b.surf)],fac_m2:["Surface des façades",b=>facArea(b)],toit_m2:["Surface de toiture",b=>num(b.L)*num(b.P)],
+const COSTDEF={t10:{base:"surf",unite:"m²",pu:12},t11:{base:"surf",unite:"m²",pu:450},t12:{base:"forfait",unite:"forfait",pu:3500},t1:{base:"forfait",unite:"forfait",pu:4000},t2:{base:"fis_ml",unite:"ml",pu:220},t3:{base:"def_m2",unite:"m²",pu:350},t4:{base:"dep_m2",unite:"m²",pu:170},t5:{base:"inf_u",unite:"u",pu:2800},t6:{base:"per_ml",unite:"ml",pu:180},t7:{base:"surf",unite:"m²",pu:25},t8:{base:"surf",unite:"m²",pu:85},t9:{base:"forfait",unite:"forfait",pu:1500}};
+const BASES={forfait:["Forfait",b=>1],surf:["Surface de plancher",b=>num(b.surf)],fac_m2:["Surface des façades",b=>facArea(b)],toit_m2:["Surface de toiture",b=>num(b.L)*num(b.P)],per_ml:["Périmètre (pied de mur)",b=>2*(num(b.L)+num(b.P))],
  dep_m2:["Surface en déperdition",b=>b.des.filter(d=>d.t==="deperdition").reduce((a,d)=>a+num(d.w)*num(d.h),0)],fis_ml:["Longueur de fissures",b=>b.des.filter(d=>d.t==="fissure").reduce((a,d)=>a+num(d.l),0)],
  inf_u:["Nombre d'infiltrations",b=>b.des.filter(d=>d.t==="infiltration").length],def_m2:["Surface déformée",b=>b.des.filter(d=>d.t==="deformation").reduce((a,d)=>a+Math.PI*(num(d.l)/2)**2,0)]};
 const DOCCAT=["Plan","Inspection","Travaux","Analyse de sol","Diagnostic amiante / plomb","Photo","Rapport","Autre"];
@@ -1022,6 +1024,9 @@ function normState(o){o=normState1(o);const C=o.config;
  if(C.tva==null)C.tva=20;if(C.aleas==null)C.aleas=10;
  C.analyse=Object.assign({dtChaud:2,dtFroid:2,minAire:0.4,fisContraste:0.22,fisMinLong:25,fisElong:5,lidarFleche:15,lidarFacade:25},C.analyse||{});
  C.travaux.forEach(t=>{if(t.base==null)Object.assign(t,COSTDEF[t.id]||{base:"forfait",unite:"forfait",pu:0})});
+ /* v8 : humidité chiffrée au mètre linéaire de pied de mur, VMC à 25 €/m², confort selon NF EN 16798-1 (seulement si l'utilisateur n'a pas modifié ces valeurs) */
+ if((C.ver||0)<8){C.travaux.forEach(t=>{if(t.id==="t6"&&t.base==="fac_m2"&&num(t.pu)===35)Object.assign(t,COSTDEF.t6);if(t.id==="t7"&&t.base==="surf"&&num(t.pu)===40)t.pu=25;if(t.id==="t6"&&t.desc==="Recherche de la cause, drainage ou traitement des murs.")t.desc=defaultConfig().travaux.find(x=>x.id==="t6").desc});
+  const td=C.ind.find(i=>i.id==="tdev");if(td&&/\(EN 15251\)$/.test(td.lab))td.lab=defaultConfig().ind.find(i=>i.id==="tdev").lab;C.ver=8}
  o.docs=Array.isArray(o.docs)?o.docs:[];
  o.parc.forEach(normB);
  return o}

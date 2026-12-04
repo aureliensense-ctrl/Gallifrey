@@ -121,6 +121,17 @@ const { chromium, open } = require('./lib');
       const a = effTxt('th=5; con*0.7'), b = effTxt('con*0.45; dpe=1'), c = effTxt('');
       return (a === 'surface en déperdition → 5 % ; consommation −30 %' && b === 'consommation −55 % ; classe DPE B' && c === '') || JSON.stringify([a, b, c]);
     });
+    t('chiffrage : humidité au mètre linéaire de pied de mur, ancienne sauvegarde migrée', () => {
+      const o = JSON.parse(JSON.stringify(S)); o.config.ver = 7;
+      const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
+      const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
+      const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 8) || JSON.stringify([a, v.pu, n.config.ver]);
+    });
+    t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
+      const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
+      return (c > 20000 && c < 60000) || Math.round(c) + ' €';
+    });
     t('simulation : cocher la rénovation globale avec l\'isolation ne compte pas l\'isolation deux fois', () => {
       const b = all[0];
       const a = simulate(b, ['t11']).con, c = simulate(b, ['t11', 't4', 't8']).con;
