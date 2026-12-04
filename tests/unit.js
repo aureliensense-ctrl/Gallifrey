@@ -68,6 +68,19 @@ const { chromium, open } = require('./lib');
       const bad = all.filter(b => score(b, simulate(b, ids)).G > score(b).G + 1e-9);
       return bad.length === 0 || 'G augmente : ' + bad.map(b => b.nom).join(', ');
     });
+
+    // Décret tertiaire
+    t('décret tertiaire : soumis selon usage et surface', () => dtSoumis({ type: 'École', surf: 1000 }) && !dtSoumis({ type: 'École', surf: 999 })
+      && !dtSoumis({ type: 'Logement social', surf: 5000 }) && dtSoumis({ type: 'Gymnase', surf: '1 200'.replace(' ', '') }));
+    t('décret tertiaire : plafonds −40 / −50 / −60 % de la référence', () => {
+      const d = dtCalc({ conRef: 200 }, { con: 150 }, null);
+      return (d.refSaisie && near(d.obj[0].c, 120) && near(d.obj[1].c, 100) && near(d.obj[2].c, 80) && !d.obj[0].ok) || JSON.stringify(d.obj);
+    });
+    t('décret tertiaire : sans référence saisie, la consommation relevée sert de référence', () => {
+      const d = dtCalc({}, { con: 300 }, { con: 170 });
+      return (!d.refSaisie && d.ref === 300 && d.obj[0].okSim === true && d.obj[1].okSim === false) || JSON.stringify(d);
+    });
+    t('décret tertiaire : pas de calcul sans consommation', () => dtCalc({}, { con: 0 }, null) === null);
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);

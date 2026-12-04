@@ -29,6 +29,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [ ] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc.
 - [ ] Performance : temps de chargement, poids des scripts, rendu de la maquette 3D sur téléphone d'entrée de gamme.
 - [ ] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau.
+- [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
+- [ ] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
 - [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
 
 ## Questions pour l'utilisateur
