@@ -278,7 +278,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const frDate=d=>d?d.split('-').reverse().join('/'):'';
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+p(d.getMonth()+1)+'_'+p(d.getHours())+p(d.getMinutes())};
 const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase().slice(0,40);
-let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3800)}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.max(3800,m.length*70))}
 function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
 
 /* ---------- référentiels ---------- */
@@ -567,7 +567,7 @@ function ifcFrame(b,f,u,v){const L=b.L,P=b.P,H=Hgt(b);
  if(f==="O")return{p:[-L/2,P/2-u*P,v*H],a:[0,-1,0],n:[-1,0,0],y:[0,0,1]};
  return{p:[-L/2+u*L,-P/2+v*P,H],a:[1,0,0],n:[0,0,1],y:[0,1,0]}}
 function initViewer(){
- if(!window.THREE){$('v3d').insertAdjacentHTML('beforeend','<p class="mute" style="padding:16px">La vue 3D n\'a pas pu se charger.</p>');return}
+ if(!window.THREE){$('v3d').querySelectorAll('.hint').forEach(e=>e.remove());$('v3d').insertAdjacentHTML('beforeend','<p class="mute" style="padding:16px">La maquette 3D n\'a pas pu se charger : sa bibliothèque vient d\'internet (connexion absente ou bloquée). Le reste de la fiche fonctionne ; rechargez la page une fois connecté.</p>');return}
  const T=THREE,wrap=$('v3d');
  V.r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});V.r.setPixelRatio(Math.min(2,devicePixelRatio||1));wrap.prepend(V.r.domElement);
  V.scene=new T.Scene();V.cam=new T.PerspectiveCamera(35,1,0.1,3000);
@@ -915,7 +915,7 @@ const NUMK=["annee","surf","occ","niv","L","P","temp","hum","co2","con","cov","p
 const DES_H=["ref_batiment","type","facade","pos_u","pos_v","longueur_m","ouverture_mm","largeur_m","hauteur_m","fleche_mm"];
 const HIS_H=["ref_batiment","date","type","description"];
 function exportXlsx(tpl){
- if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
+ if(!window.XLSX){toast("Le module Excel n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}
  const parc=tpl?S.parc.filter(b=>b.dossier===ui.dossier).slice(0,2):S.parc,wb=XLSX.utils.book_new();
  const bat=parc.map(b=>Object.fromEntries(BAT_COLS.map(([h,k])=>[h,b[k]??""])));
  const des=[];parc.forEach(b=>b.des.forEach(d=>des.push({ref_batiment:b.id,type:d.t,facade:d.face,pos_u:d.u,pos_v:d.v,longueur_m:d.t==="fissure"||d.t==="deformation"?d.l:"",ouverture_mm:d.t==="fissure"?d.ouv:"",largeur_m:d.w??"",hauteur_m:d.h??"",fleche_mm:d.t==="deformation"?d.def:""})));
@@ -934,7 +934,7 @@ const FMAP={s:"S",sud:"S",sud_principale:"S",n:"N",nord:"N",e:"E",est:"E",o:"O",
 function toISO(v){if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()-v.getTimezoneOffset()*60000).toISOString().slice(0,10);const s=String(v??"").trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+Number(s)*864e5);return d.toISOString().slice(0,10)}return""}
 let IMP=null;
 async function readImport(f){
- if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
+ if(!window.XLSX){toast("Le module Excel n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}
  let wb;try{wb=XLSX.read(await f.arrayBuffer(),{cellDates:true})}catch(_){toast("Fichier illisible");return}
  const rows=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:""}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[nk(k),v])));
  let bat=[],des=[],his=[];
@@ -986,7 +986,7 @@ const occupe=d=>{const j=d.getDay(),h=d.getHours()+d.getMinutes()/60;return j>=1
 function iconeSondes(rows,cc,cd){if(!cc)return null;const pts=rows.map(r=>({c:parseFloat(String(r[cc]).replace(',','.')),d:cd?whenOf(r[cd]):null})).filter(p=>isFinite(p.c));
  const dated=pts.filter(p=>p.d),occ=dated.length>=pts.length*0.8?dated.filter(p=>occupe(p.d)):null;const r=icone((occ&&occ.length?occ:pts).map(p=>p.c));return r&&{...r,occ:!!(occ&&occ.length)}}
 async function readSondes(f,b){
- if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
+ if(!window.XLSX){toast("Le module Excel n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}
  let rows;try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:true})}catch(_){toast("Fichier illisible");return}
  if(!rows.length){toast("Fichier vide");return}
  const H=Object.keys(rows[0]),find=re=>H.find(h=>re.test(nk(h))),ct=find(/temp|^t_|^t$/),chm=find(/hum|^hr/),cc=find(/co2|co_2|carbon/),cv=find(/cov|voc/),cp=find(/pm2|pm_2/),cd=find(/date|heure|time|horodat/);
@@ -1371,8 +1371,8 @@ function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,
  const docs=S.docs.filter(d=>d.dossier===b.dossier&&(d.bat===b.id||!d.bat));if(docs.length){K.title("Documents du dossier");K.tbl(["Catégorie","Document","Date"],docs.map(d=>[d.cat,d.nom+(d.note?" - "+d.note:""),frDate(d.date)]),{columnStyles:{0:{cellWidth:40},2:{cellWidth:24}}})}
  if(opt.single){K.title("Méthode");K.para(C.textes.methode,9);K.y+=2;K.para(`Pondération appliquée : état physique ${C.W.p}, performance et confort ${C.W.f}, enjeux d'usage ${C.W.e}. Seuil d'alerte : fissure d'au moins ${C.alerte.ouv} mm ou flèche d'au moins ${C.alerte.def} mm.`,9);K.y+=2;
   K.title("Désordres et préconisations");K.para(C.textes.desordres,9);K.y+=2;K.para(C.textes.travaux,9)}}
-async function makePDF(b){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger.");return}const K=pdfKit();writeBuilding(K,b,{single:true});await plansPages(K,b);K.footer(b.nom);if(!b.rep||b.rep<today()){b.rep=today();if(ui.admin)persist()}await saveFile(`RAPPORT_${slug(b.nom)}_${stamp()}.pdf`,K.doc.output('blob'))}
-async function makeSynth(){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger.");return}const K=pdfKit(),doc=K.doc,{T,M,W}=K,C=S.config,R=ranked();if(!R.length)return;toast("Préparation du rapport de synthèse…");
+async function makePDF(b){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}const K=pdfKit();writeBuilding(K,b,{single:true});await plansPages(K,b);K.footer(b.nom);if(!b.rep||b.rep<today()){b.rep=today();if(ui.admin)persist()}await saveFile(`RAPPORT_${slug(b.nom)}_${stamp()}.pdf`,K.doc.output('blob'))}
+async function makeSynth(){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}const K=pdfKit(),doc=K.doc,{T,M,W}=K,C=S.config,R=ranked();if(!R.length)return;toast("Préparation du rapport de synthèse…");
  K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text('Synthèse du dossier',M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(ui.dossier),M,K.y);K.y+=8;
  const surf=R.reduce((a,x)=>a+num(x.b.surf),0),urg=R.filter(x=>x.s.G>=70).length,costs=R.map(x=>costTot(costLines(x.b,C.travaux.filter(t=>trig(t,x.s.m,x.b)).map(t=>t.id))).ttc),tot=costs.reduce((a,c)=>a+c,0);
  K.para(`${R.length} bâtiments, ${fmt(surf)} m² au total. ${urg} bâtiment(s) en urgence. Coût estimé de l'ensemble des travaux préconisés : ${eur(tot)} TTC.`,10.5);K.y+=1;K.para(C.textes.chiffrage,8.5,[110,110,110]);K.y+=3;
@@ -1495,7 +1495,7 @@ async function plansPages(K,b){const doc=K.doc,{T,M,W}=K,list=[],aw=W-2*M-8;
    const c=DT[d.t].col;doc.setFillColor(...K.rgb(c));doc.circle(x,yy,2.2,'F');doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(255);doc.text(String(n),x,yy+.8,{align:'center'})});
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90);doc.text(T("Pastilles : désordres numérotés (même numérotation que le tableau). Façade principale en bas, toiture à l'intérieur du plan."),M,y0+ih+14)}catch(_){K.para("Le plan d'origine n'a pas pu être relu dans ce navigateur.",9)}}
  return list.length}
-async function makePlans(b){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger.");return}const K=pdfKit(),doc=K.doc,{T,M}=K;
+async function makePlans(b){if(!window.jspdf){toast("Le module PDF n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}const K=pdfKit(),doc=K.doc,{T,M}=K;
  K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text(T("Plans de relevé à jour"),M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(b.nom),M,K.y);K.y+=10;
  K.tbl(["Cartouche",""],[["Adresse",b.adresse],["Client",b.client],["Relevé",`Drone LiDAR + caméra thermique, ${frDate(lastDrone(b))||"date à préciser"}`],["Emprise",`${fmt(b.L,1)} x ${fmt(b.P,1)} m, ${b.niv} niveau(x), hauteur ${fmt(Hgt(b),1)} m`],["Plan d'origine",planDoc(b)?planDoc(b).nom:"aucun plan rangé dans les documents"],["Établi par",S.config.diagnostiqueur]],{theme:'plain',showHead:'never',columnStyles:{0:{fontStyle:'bold',cellWidth:42}}});
  await plansPages(K,b);K.footer(b.nom);await saveFile(`PLANS_${slug(b.nom)}_${stamp()}.pdf`,doc.output('blob'))}
@@ -1638,7 +1638,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
  <div class="bar"><button id="ppix">Exporter le plan en Excel</button><span class="small mute">Estimation indicative : coûts moyens du catalogue, effets simulés. Les travaux de sécurité structurelle d'un bâtiment en alerte passent en première année. Un travail trop cher pour le budget restant d'une année passe à l'année suivante (un travail moins cher peut alors le devancer) ; une opération plus chère qu'une année entière de budget est découpée en tranches, et son effet n'est compté qu'à la dernière. Quand une rénovation globale est préconisée, l'isolation, le chauffage et la ventilation qu'elle comprend ne sont pas comptés en plus.</span></div></div>`;
  const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;const a=Math.round(num($('ppia').value));if(a>=2020&&a<=2100)cfg.an0=a;ppiSave(D,cfg);drawPPI()};
  $('ppib').onchange=upd;$('ppin').onchange=upd;$('ppia').onchange=upd;
- $('ppix').onclick=()=>{if(!window.XLSX){toast("Le module Excel n'a pas pu se charger.");return}
+ $('ppix').onclick=()=>{if(!window.XLSX){toast("Le module Excel n'a pas pu se charger : il vient d'internet (connexion absente ou bloquée). Rechargez la page une fois connecté.");return}
   const rows=[];P.Y.forEach((y,i)=>y.items.forEach(x=>rows.push({annee:cfg.an0+i,batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom+(x.tranche?` (tranche ${x.tranche})`:""),montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""})));
   P.hors.forEach(x=>rows.push({annee:"après "+(cfg.an0+cfg.n-1),batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom,montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""}));
   const syn=P.Y.map((y,i)=>({annee:cfg.an0+i,montant_ttc:Math.round(y.tot),budget:Math.round(cfg.budget),indice_moyen_apres:Math.round(E.rows[i].g),urgents_apres:E.rows[i].urg,conso_mwh_an_apres:Math.round(E.rows[i].mwh)}));

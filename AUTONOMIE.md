@@ -25,7 +25,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Mobile (les visiteurs du QR code arrivent sur téléphone) : vérifier chaque vue à 390 px, corriger débordements, tableaux, maquette 3D, menus.
 - [ ] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
 - [x] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.
-- [ ] Robustesse hors ligne : comportement si les CDN (jsdelivr, Google Fonts) ou les API (Géorisques, ADEME, BAN, OSM) ne répondent pas ; messages lisibles au lieu d'écrans vides.
+- [x] Robustesse hors ligne : comportement si les CDN (jsdelivr, Google Fonts) ou les API (Géorisques, ADEME, BAN, OSM) ne répondent pas ; messages lisibles au lieu d'écrans vides.
 - [ ] Relecture des textes : orthographe, cohérence des termes, unités, explications de « Comment ça marche ».
 - [x] Mobile, suite : barre d'onglets de la fiche et menu coupés à droite sans indication qu'on peut faire défiler (fondu à droite, lien de la section courante ramené dans le menu).
 - [x] Vérifier la cohérence des chiffrages (ex. « Traitement de l'humidité » à 147 k€ et VMC à 275 k€ pour la Résidence Pasteur : quantités à revoir) (catalogue des travaux, estimations, comparaison méthode classique) et expliciter les hypothèses.
