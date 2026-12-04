@@ -1,0 +1,54 @@
+# Travail autonome hebdomadaire sur Gallifrey
+
+Une session Claude Code démarre chaque vendredi vers 23h (heure de Paris) et fait avancer ce projet seule.
+Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
+
+## Règles (à respecter à chaque session)
+
+1. Travailler uniquement sur la branche `claude/hebdo`. Ne jamais pousser sur `main`, ne jamais modifier l'artefact claude.ai :
+   le site public (GitHub Pages, QR code de la vidéo) ne change que quand l'utilisateur fusionne la pull request lui-même.
+2. Le site reste un seul fichier `index.html`, sans étape de build. Les données de démonstration restent fictives.
+3. Avant chaque commit : `node tests/smoke.js` (« Aucune erreur JS »), `node tests/unit.js`, `node tests/parcours.js` et `node tests/accessibilite.js` doivent tout réussir.
+   Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
+4. Un commit par tâche, message en français qui dit ce qui change pour l'utilisateur du site.
+5. Ne rien supprimer de visible (fonction, texte, section) sans le noter dans « Questions pour l'utilisateur » au lieu de le faire.
+6. Traiter les tâches dans l'ordre du backlog, cocher celles finies, en ajouter quand une revue en fait apparaître.
+   Quand le backlog est vide, faire une revue complète du site (bugs, cohérence des calculs, textes, ergonomie) et le remplir.
+7. Continuer tant qu'il reste du travail utile ; s'arrêter proprement (commit + push) avant de couper une tâche en deux.
+8. En fin de session : ajouter une entrée au journal ci-dessous, pousser, mettre à jour la description de la PR brouillon.
+
+## Backlog
+
+- [x] Tests unitaires du calcul de l'indice P = α·état + β·performance + γ·enjeux et de la règle de sécurité (`tests/unit.js`, accès `window.__G` avec `?test`).
+- [ ] Mobile (les visiteurs du QR code arrivent sur téléphone) : vérifier chaque vue à 390 px, corriger débordements, tableaux, maquette 3D, menus.
+- [ ] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
+- [ ] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.
+- [ ] Robustesse hors ligne : comportement si les CDN (jsdelivr, Google Fonts) ou les API (Géorisques, ADEME, BAN, OSM) ne répondent pas ; messages lisibles au lieu d'écrans vides.
+- [ ] Relecture des textes : orthographe, cohérence des termes, unités, explications de « Comment ça marche ».
+- [ ] Vérifier la cohérence des chiffrages (catalogue des travaux, estimations, comparaison méthode classique) et expliciter les hypothèses.
+- [ ] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc.
+- [ ] Performance : temps de chargement, poids des scripts, rendu de la maquette 3D sur téléphone d'entrée de gamme.
+- [ ] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau.
+- [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
+- [x] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
+- [ ] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
+- [x] Simulation de la fiche : empêcher de cumuler la rénovation globale avec l'isolation, le chauffage et la VMC qu'elle comprend (le plan pluriannuel le fait déjà, la simulation non).
+- [x] Normes : indice de confinement ICONE (CSTB) calculé à l'import des sondes ; investigations réglementaires amiante (NF X 46-020, R. 4412-97), plomb (avant 1949), surveillance de l'air intérieur (décret 2022-1689) ; conditions de thermographie précisées (NF EN ISO 6781).
+- [x] Confort intérieur par catégorie (NF EN 16798-1 : CO₂ et température, I à IV).
+- [x] Accessibilité du site (RGAA 4.1 / WCAG 2.1 AA) : audit automatique `tests/accessibilite.js` (axe-core) à zéro erreur ; étiquettes des champs, contrastes, lien d'évitement.
+- [ ] Accessibilité, vérifications manuelles restantes : navigation complète au clavier dans la maquette 3D, ordre de lecture, test avec un lecteur d'écran (NVDA).
+- [x] Séisme : zone de sismicité (Géorisques) et vérification parasismique des travaux (arrêté du 22 octobre 2010, NF EN 1998).
+- [ ] Normes à étudier : contrôle des ERP (commission de sécurité, registre de sécurité), accessibilité PMR des ERP (Ad'AP), garde-corps (NF P 01-012) visibles au drone.
+- [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
+
+## Questions pour l'utilisateur
+
+(aucune pour l'instant)
+
+## Journal
+
+- 05/12/2026 (nuit, avec l'utilisateur) : normes utiles ajoutées (ICONE, amiante, plomb, qualité de l'air, thermographie). 36 tests, 45 étapes de parcours.
+
+- 04/12/2026 (soir, session avec l'utilisateur) : tests unitaires (30) et parcours débutant (44 étapes, bureau + téléphone) ; bibliothèques du CDN servies en local pour les tests ; résumé de simulation collant sur téléphone ; décret tertiaire (fiche, PDF, compteur du parc) ; plan pluriannuel de travaux avec budget annuel, tranches et export Excel. La session autonome du 04/12 n'a rien pu pousser (dépôt absent des sources) : les tâches planifiées tournent désormais dans la session principale.
+
+- 04/12/2026 : mise en place (branche `claude/hebdo`, test de fumée `tests/smoke.js`, ce fichier). Test de fumée : aucune erreur JS sur bureau et mobile.
