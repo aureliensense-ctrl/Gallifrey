@@ -29,7 +29,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Relecture des textes : orthographe, cohérence des termes, unités, explications de « Comment ça marche ».
 - [x] Mobile, suite : barre d'onglets de la fiche et menu coupés à droite sans indication qu'on peut faire défiler (fondu à droite, lien de la section courante ramené dans le menu).
 - [x] Vérifier la cohérence des chiffrages (ex. « Traitement de l'humidité » à 147 k€ et VMC à 275 k€ pour la Résidence Pasteur : quantités à revoir) (catalogue des travaux, estimations, comparaison méthode classique) et expliciter les hypothèses.
-- [ ] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc.
+- [x] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc (vérifié ; coût par travail ajouté au rapport client).
 - [ ] Performance : temps de chargement, poids des scripts, rendu de la maquette 3D sur téléphone d'entrée de gamme.
 - [ ] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau.
 - [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
