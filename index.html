@@ -750,7 +750,7 @@ function drawAdmin(){
 $('admin').addEventListener('change',e=>{
  const el=e.target,C=S.config;
  if(el.id==="ximp"){const f=el.files[0];if(f)readImport(f);return}
- if(el.id==="jfile"){const f=el.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.config||!Array.isArray(o.parc))throw 0;askConfirm("Remplacer toutes les données actuelles par cette sauvegarde ?",()=>{S=normState(o);ui.dossier=null;ui.scanned=new Set(S.parc.map(b=>b.id));changed();toast("Sauvegarde restaurée")})}catch(_){toast("Fichier invalide : utilisez une sauvegarde téléchargée depuis cet outil")}});return}
+ if(el.id==="jfile"){const f=el.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.config||!Array.isArray(o.parc))throw 0;askConfirm("Remplacer toutes les données actuelles par cette sauvegarde ?",()=>{let n;try{n=normState(o)}catch(_){toast("Sauvegarde illisible : aucune donnée n'a été remplacée");return}S=n;ui.dossier=null;ui.scanned=new Set(S.parc.map(b=>b.id));changed();toast("Sauvegarde restaurée")})}catch(_){toast("Fichier invalide : utilisez une sauvegarde téléchargée depuis cet outil")}});return}
  if(el.dataset.tx){C.textes[el.dataset.tx]=el.value;changed();return}
  if(el.dataset.c!==undefined){C[el.dataset.c]=el.value;changed();return}
  if(el.dataset.ind){const[j,k]=el.dataset.ind.split(':');C.ind[+j][k]=num(el.value);changed();return}
@@ -861,9 +861,13 @@ function defaultTextes(){return{
  obsCourt:"Ce que les capteurs ne voient pas : usage des locaux, remarques des occupants, points à revoir.",
  importAide:"Téléchargez le modèle, remplissez un onglet par type de données (bâtiments, désordres, historique), puis importez-le. Un aperçu s'affiche avant d'intégrer quoi que ce soit. Un bâtiment est reconnu par sa référence, ou à défaut par son nom et son dossier."}}
 const TXT=[["titre","Titre de la page d'accueil"],["intro","Texte d'introduction"],["rapportTitre","Titre du rapport PDF"],["methode","Comment l'indice est calculé"],["desordres","Comment les désordres sont relevés"],["travaux","Comment les travaux sont préconisés"],["observations","À quoi sert l'observation du diagnostiqueur"],["obsCourt","Aide courte au-dessus de l'observation"],["analyse","Comment les fichiers du drone sont analysés"],["analyseCourt","Aide courte de l'analyse automatique"],["ia","Intelligence artificielle"],["chiffrage","Avertissement sur le chiffrage"],["importAide","Aide de l'import"]];
-function normState1(o){const d=defaultConfig(),c=o.config||{};o.config=Object.assign(d,c);o.config.textes=Object.assign(defaultTextes(),c.textes||{});o.config.W=Object.assign({p:45,f:30,e:25},c.W||{});o.config.alerte=Object.assign({ouv:5,def:40,plancher:85},c.alerte||{});
+const isO=x=>x&&typeof x==="object"&&!Array.isArray(x);
+function normState1(o){const d=defaultConfig(),c=isO(o.config)?o.config:{};
+ /* une sauvegarde abîmée ou modifiée à la main ne doit pas bloquer le site : les parties invalides reprennent leur valeur par défaut */
+ ["travaux","ind"].forEach(k=>{if(k in c&&!(Array.isArray(c[k])&&c[k].every(isO)))delete c[k]});["types","textes","W","alerte","perf","analyse"].forEach(k=>{if(k in c&&!isO(c[k]))delete c[k]});
+ o.config=Object.assign(d,c);o.config.textes=Object.assign(defaultTextes(),c.textes||{});o.config.W=Object.assign({p:45,f:30,e:25},c.W||{});o.config.alerte=Object.assign({ouv:5,def:40,plancher:85},c.alerte||{});
  if(!("Maison individuelle" in o.config.types))o.config.types["Maison individuelle"]=60;
- o.parc=(o.parc||[]).map((b,i)=>{if(!b.dossier)b.dossier=b.client||"Sans dossier";if(b.x==null||b.y==null){const sl=SLOTS[(b.slot??i)%SLOTS.length];b.x=sl[0]+sl[2]/2;b.y=sl[1]+sl[3]/2}b.des=b.des||[];b.hist=b.hist||[];b.note=b.note||"";b.id=b.id||"b"+uid();return b});return o}
+ o.parc=(Array.isArray(o.parc)?o.parc:[]).filter(isO).map((b,i)=>{if(!b.dossier)b.dossier=b.client||"Sans dossier";if(b.x==null||b.y==null){const sl=SLOTS[(b.slot??i)%SLOTS.length];b.x=sl[0]+sl[2]/2;b.y=sl[1]+sl[3]/2}b.id=b.id||"b"+uid();return normB(b)});return o}
 const LSK="gallifrey_etat_v1";
 
 function drawExplain(){const C=S.config,T=C.textes;
@@ -1032,7 +1036,8 @@ function normState(o){o=normState1(o);const C=o.config;
  o.parc.forEach(normB);
  return o}
 /* valeurs par défaut d'un bâtiment (anciennes sauvegardes, nouveau bâtiment, import) */
-function normB(b){b.des=b.des||[];b.hist=b.hist||[];b.note=b.note||"";b.releves=b.releves||[];b.cout=b.cout||{};if(b.azim==null)b.azim=180;
+function normB(b){const arr=x=>Array.isArray(x)?x.filter(isO):[];b.des=arr(b.des).filter(d=>d.t in DT);b.hist=arr(b.hist);b.releves=arr(b.releves);b.note=typeof b.note==="string"?b.note:"";b.cout=isO(b.cout)?b.cout:{};if(b.azim==null)b.azim=180;
+ [["L",20],["P",12],["niv",1]].forEach(([k,v])=>{if(!(num(b[k])>0))b[k]=v});
  if(b.lat==null||b.lon==null){b.lat=+(50.29-(num(b.y)-240)*0.4/110540).toFixed(6);b.lon=+(2.78+(num(b.x)-400)*0.4/(111320*Math.cos(50.29*Math.PI/180))).toFixed(6)}return b}
 const DEMO_AIR={b1:[420,22,"E"],b2:[260,14,"D"],b3:[380,31,"F"],b4:[510,28,"D"],b5:[640,18,"C"],b6:[180,9,"B"],b7:[300,20,"F"],b8:[220,12,"C"],b9:[470,26,"D"],b10:[150,8,"B"],b11:[350,17,"E"]};
 const DEMO_SITE={b1:["moyen",180,1],b2:["faible",0,0],b3:["fort",120,1],b4:["moyen",420,1],b5:["faible",0,0],b6:["faible",0,0],b7:["moyen",260,0],b8:["faible",0,0],b9:["moyen",350,1],b10:["faible",0,0],b11:["fort",90,1]};
@@ -1458,7 +1463,7 @@ function drawSite(b){const el=$('fsite');if(!el||!b)return;const s=b.site,A=ui.a
   <div><p class="small" style="margin:0 0 4px"><b>Arrêtés de catastrophe naturelle : ${s.catnat?s.catnat.length:'non consulté'}</b></p>${s.catnat&&s.catnat.length?`<ul class="small" style="margin:0;padding-left:18px">${s.catnat.slice(-5).reverse().map(c=>`<li>${esc(c.deb)} : ${esc(c.lab)}</li>`).join('')}</ul>`:''}</div></div>
   ${s.demo?'':`<div class="siteimgs"><figure><img loading="lazy" alt="Vue aérienne autour du bâtiment" src="${esc(wmsUrl(b,"ortho",480,480,ORTHO_R))}" onerror="this.closest('figure').remove()"><figcaption>Vue aérienne IGN (300 m de côté)</figcaption></figure><figure><img loading="lazy" alt="Carte géologique autour du bâtiment" src="${esc(wmsUrl(b,"geol",480,480,600))}" onerror="this.closest('figure').remove()"><figcaption>Carte géologique BRGM au 1/50 000 (1,2 km de côté)</figcaption></figure></div>`}
   ${s.err.length?`<p class="small" style="color:var(--p-tx);margin:8px 0 0">Non disponible lors de la consultation : ${esc(s.err.join(', '))}.</p>`:''}
-  ${s.url?`<p class="small" style="margin:8px 0 0"><a href="${esc(s.url)}" target="_blank" rel="noopener">Ouvrir le rapport complet sur Géorisques</a></p>`:''}`
+  ${/^https:\/\//.test(s.url||"")?`<p class="small" style="margin:8px 0 0"><a href="${esc(s.url)}" target="_blank" rel="noopener">Ouvrir le rapport complet sur Géorisques</a></p>`:''}`
  :`<p class="mute" style="margin:0">${A?"Pas encore consulté pour ce bâtiment.":"Pas encore consulté. Le diagnostiqueur peut interroger les bases publiques en mode admin."}</p>`}
  ${A?`<div class="bar"><button class="sm ${s&&!s.demo?'':'main'}" id="sitego" ${busy?'disabled':''}>${busy?'Consultation en cours…':s&&!s.demo?'Mettre à jour depuis les bases publiques':'Interroger les bases publiques (Géorisques, ADEME)'}</button><button class="sm" id="geoc">Localiser depuis l'adresse</button><span class="small mute">${fmt(b.lat,5)}, ${fmt(b.lon,5)}</span></div>`:''}</div>`;
  if($('sitego'))$('sitego').onclick=()=>fetchSite(b);if($('geoc'))$('geoc').onclick=()=>geocode(b)}
