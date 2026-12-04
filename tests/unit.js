@@ -139,6 +139,11 @@ const { chromium, open } = require('./lib');
       const has = ty => { b.type = ty; return investig(b, score(b)).some(x => /qualité de l'air/.test(x[0])); };
       return (has('École') && has('Crèche') && !has('Mairie') && !has('Logement social')) || 'mauvais périmètre';
     });
+    t('NF EN 16798-1 : pas de classement de température pour un gymnase', () => cat16798({ co2: 900, temp: 14 }, 'Gymnase') === 0 && cat16798({ co2: 900, temp: 14 }, 'École') === 3);
+    t('NF EN 16798-1 : catégories CO₂ (au-dessus de 400 ppm) et température, la pire retenue', () => {
+      const c = (co2, temp) => cat16798({ co2, temp });
+      return (c(900, 22) === 0 && c(1000, 22) === 1 && c(1600, 22) === 2 && c(1800, 22) === 3 && c(700, 19.5) === 2 && c(700, 26) === 3 && c(null, null) === null) || [c(900, 22), c(1000, 22), c(1600, 22), c(1800, 22), c(700, 19.5), c(700, 26)].join(',');
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
