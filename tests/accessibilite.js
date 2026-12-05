@@ -12,7 +12,7 @@ const detail = process.argv.includes('--detail');
     const { ctx, page } = await open(browser, { viewport: vp });
     await page.addScriptTag({ path: AXE });
     const audit = async (label) => {
-      const r = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
+      const r = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
       for (const v of r.violations) {
         const k = v.id; const e = found.get(k) || { impact: v.impact, help: v.help, nodes: new Set(), where: new Set() };
         v.nodes.forEach(n => e.nodes.add(n.target.join(' '))); e.where.add(`${label} ${vp.width}px`); found.set(k, e);
