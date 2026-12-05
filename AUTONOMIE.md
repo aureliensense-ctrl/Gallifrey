@@ -9,7 +9,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
    fusionner soi-même la pull request (autorisé par l'utilisateur le 05/12/2026), puis créer une nouvelle branche `claude/hebdo-<mmjjhhmm>` depuis `main` à jour.
    Pour reprendre : la branche de travail est celle de la PR ouverte la plus récente, sinon une nouvelle depuis `main`.
    Après chaque fusion, publier le même `index.html` sur l'artefact claude.ai (le site GitHub Pages et l'artefact restent identiques).
-2. Le site reste un seul fichier `index.html`, sans étape de build. Les données de démonstration restent fictives.
+2. Le site reste un seul fichier `index.html`, sans étape de build (seuls `sw.js`, `manifest.webmanifest` et `icons/` l'accompagnent pour l'installation hors ligne ; `index.html` fonctionne sans eux). Les données de démonstration restent fictives.
 3. Avant chaque commit : `node tests/smoke.js` (« Aucune erreur JS »), `node tests/unit.js`, `node tests/parcours.js` et `node tests/accessibilite.js` doivent tout réussir.
    Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
 4. Un commit par tâche, message en français qui dit ce qui change pour l'utilisateur du site.
@@ -32,7 +32,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Rapport PDF / impression : mise en page, sauts de page, en-têtes, lisibilité en noir et blanc (vérifié ; coût par travail ajouté au rapport client).
 - [x] Performance : temps de chargement, poids des scripts (bibliothèques chargées à la demande : page affichée en 0,2 s au lieu de 2,1 s avec 1,5 s de latence par bibliothèque).
 - [ ] Performance, suite : rendu de la maquette 3D sur téléphone d'entrée de gamme (ombres, résolution, nombre de fenêtres).
-- [ ] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau.
+- [x] Mode application installable (PWA, manifest + service worker) pour un usage terrain sans réseau (vérifié : page, 3D et PDF hors ligne après une visite).
 - [x] Décret tertiaire : objectifs 2030/2040/2050 par bâtiment (onglet Travaux, rapport PDF), comparaison avec les travaux simulés, compteur dans le parc.
 - [x] Plan pluriannuel d'investissement : répartir les travaux du dossier sur 3 à 5 ans selon un budget annuel et l'ordre de priorité (inspiré du Cerema : « le diagnostic alimente la stratégie »), export Excel/PDF.
 - [x] Plan pluriannuel : l'ajouter au rapport de synthèse PDF du dossier ; garder le budget saisi dans la sauvegarde du dossier (aujourd'hui il est perdu au rechargement).
@@ -51,7 +51,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 
 ## Journal
 
-- 05/12/2026 (nuit, avec l'utilisateur) : PR n°1 et n°2 fusionnées, artefact mis à jour ; fusion autonome autorisée. Plan pluriannuel dans le rapport de synthèse PDF, budget conservé. Revue mobile 390 px : notes « seuil dépassé », désordres repliés, prix et effet de chaque travail, effets en français, NF EN 16798-1 au lieu d'EN 15251. Chiffrage : humidité au mètre linéaire de pied de mur (180 €/ml), VMC 25 €/m², tableau des prix unitaires visible dans « Comment ça marche ». Menu et onglets : fondu quand ils débordent. Sécurité : audit de l'échappement (rien à corriger), lien de contexte limité à https, sauvegardes abîmées chargées sans plantage. Hors ligne : messages qui expliquent la cause, contrôle ajouté au test de fumée. Relecture : accords « 1 bâtiment / 2 bâtiments » au lieu de « bâtiment(s) », ponctuation, « infiltrations supprimées » ; question STS-02 posée ci-dessus. Rapport client : coût par travail. Performance : bibliothèques à la demande.
+- 05/12/2026 (nuit, avec l'utilisateur) : PR n°1 et n°2 fusionnées, artefact mis à jour ; fusion autonome autorisée. Plan pluriannuel dans le rapport de synthèse PDF, budget conservé. Revue mobile 390 px : notes « seuil dépassé », désordres repliés, prix et effet de chaque travail, effets en français, NF EN 16798-1 au lieu d'EN 15251. Chiffrage : humidité au mètre linéaire de pied de mur (180 €/ml), VMC 25 €/m², tableau des prix unitaires visible dans « Comment ça marche ». Menu et onglets : fondu quand ils débordent. Sécurité : audit de l'échappement (rien à corriger), lien de contexte limité à https, sauvegardes abîmées chargées sans plantage. Hors ligne : messages qui expliquent la cause, contrôle ajouté au test de fumée. Relecture : accords « 1 bâtiment / 2 bâtiments » au lieu de « bâtiment(s) », ponctuation, « infiltrations supprimées » ; question STS-02 posée ci-dessus. Rapport client : coût par travail. Performance : bibliothèques à la demande. Application installable hors ligne.
 
 - 05/12/2026 (nuit, avec l'utilisateur) : normes utiles ajoutées (ICONE, amiante, plomb, qualité de l'air, thermographie). 36 tests, 45 étapes de parcours.
 
