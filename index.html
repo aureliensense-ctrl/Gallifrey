@@ -740,11 +740,11 @@ function makeIFC(b){
  b.des.forEach(d=>{if(!ui.filt[d.t])return;k++;const fr=ifcFrame(b,d.face,num(d.u),num(d.v)),lev=d.face==="T"?niv-1:Math.max(0,Math.min(niv-1,Math.floor(fr.p[2]/h)));
   const g=d.t==="fissure"?box(Math.max(.01,num(d.ouv)/1000),num(d.l),0.03):d.t==="deformation"?box(num(d.l),num(d.l),0.05):box(num(d.w),num(d.h),0.05);
   const px=add(`IFCBUILDINGELEMENTPROXY(${G()},$,${Q(DT[d.t].lab+' '+k)},${Q(FACES[d.face])},${Q(DT[d.t].lab)},${lp(bPl,fr.p,fr.n,fr.a)},${shape(g)},$,.NOTDEFINED.)`);inSt[lev].push(px);
-  pset(px,'Pset_GallifreyDesordre',[["Type",DT[d.t].lab,'L'],["Façade",FACES[d.face],'L'],["Source",DT[d.t].src,'L'],["Date du relevé",frDate(date),'L'],
+  pset(px,'Gallifrey_Desordre',[["Type",DT[d.t].lab,'L'],["Façade",FACES[d.face],'L'],["Source",DT[d.t].src,'L'],["Date du relevé",frDate(date),'L'],
    ["Ouverture (mm)",d.t==="fissure"?num(d.ouv):undefined,'IFCREAL'],["Longueur",d.t==="fissure"?num(d.l):undefined,'IFCLENGTHMEASURE'],
    ["Flèche (mm)",d.t==="deformation"?num(d.def):undefined,'IFCREAL'],["Surface",d.t==="deperdition"||d.t==="infiltration"?num(d.w)*num(d.h):undefined,'IFCAREAMEASURE']])});
  inSt.forEach((els,i)=>{if(els.length)add(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${storeys[i]})`)});
- const sc=score(b);pset(bld,'Pset_GallifreyDiagnostic',[["Indice de priorité",sc.G,'IFCREAL'],["Classe",cls(sc.G)[0],'L'],["Client",b.client,'L'],["Date du relevé drone",frDate(date),'L'],["Diagnostiqueur",S.config.societe,'L'],["Désordres exportés",Object.keys(DT).filter(x=>ui.filt[x]).map(x=>DT[x].lab).join(', '),'L']]);
+ const sc=score(b);pset(bld,'Gallifrey_Diagnostic',[["Indice de priorité",sc.G,'IFCREAL'],["Classe",cls(sc.G)[0],'L'],["Client",b.client,'L'],["Date du relevé drone",frDate(date),'L'],["Diagnostiqueur",S.config.societe,'L'],["Désordres exportés",Object.keys(DT).filter(x=>ui.filt[x]).map(x=>DT[x].lab).join(', '),'L']]);
  const fn=`MAQUETTE_${slug(b.nom)}_${stamp()}`;
  return{fn,txt:`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\nFILE_NAME(${Q(fn+'.ifc')},'${new Date().toISOString().slice(0,19)}',(${Q(S.config.diagnostiqueur)}),(${Q(S.config.societe)}),'','Gallifrey prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${out.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`};
 }
