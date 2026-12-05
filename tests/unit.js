@@ -228,6 +228,16 @@ const { chromium, open } = require('./lib');
       const ok = ui.tab === 'trav' && a.dataset.ftab === 'trav' && tabbable === 1 && pan.getAttribute('aria-labelledby') === 'tb-trav';
       ui.tab = 'syn'; render(); return ok || 'onglet ' + ui.tab + ', focus ' + a.dataset.ftab + ', tabbables ' + tabbable;
     });
+    t('fiche : calcul de l\'indice détaillé, plancher d\'alerte expliqué', () => {
+      const b = S.parc.find(x => score(x).alerte); if (!b) return 'aucun bâtiment en alerte'; ui.sel = b.id; ui.tab = 'syn'; render();
+      const p = [...document.querySelectorAll('#fleft p.small')].find(x => /^Calcul :/.test(x.textContent));
+      return (p && /plancher d'urgence/.test(p.textContent)) || 'texte : ' + (p && p.textContent);
+    });
+    t('textes : aucun pluriel « (s) » ou « (x) » affiché', () => {
+      const m = [];
+      for (const v of ['syn', 'trav', 'suivi']) { ui.tab = v; render(); const r = document.body.innerText.match(/[a-zéè]\((s|x)\)/g); if (r) m.push(v + ' : ' + r.join(', ')); }
+      ui.tab = 'syn'; render(); return !m.length || m.join(' ; ');
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
