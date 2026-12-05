@@ -33,6 +33,18 @@ const { chromium, open, libsInstalled } = require('./lib');
     all.push(...err.map(e => '[hors ligne] ' + e)); await ctx.close();
   }
   await browser.close();
+  // Sans WebGL (vieux poste, accélération graphique désactivée) : la maquette l'explique, les PDF se font quand même.
+  {
+    const nogl = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
+    const { page, errors } = await open(nogl, { viewport: { width: 1366, height: 900 } }), err = [];
+    if (libsInstalled()) {
+      if (!/WebGL/.test(await page.$eval('#v3d', e => e.innerText))) err.push('sans WebGL : pas de message à la place de la maquette 3D');
+      try { await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#synthbtn')]); } catch (e) { err.push('sans WebGL : rapport de synthèse non produit'); }
+    }
+    err.push(...errors.filter(e => !/Error creating WebGL context/.test(e))); // message de three.js lui-même, attendu
+    console.log(`sans WebGL : ${err.length ? err.length + ' problème(s)' : 'message affiché, PDF produit'}`);
+    all.push(...err.map(e => '[sans WebGL] ' + e)); await nogl.close();
+  }
   console.log(all.length ? all.join('\n') : 'Aucune erreur JS');
   process.exit(all.length ? 1 : 0);
 })();

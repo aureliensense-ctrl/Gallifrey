@@ -605,7 +605,7 @@ function initViewer(){
  const T=THREE,wrap=$('v3d');
  /* appareil modeste (4 cœurs ou moins, ou peu de mémoire) : résolution et ombres allégées */
  const low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=2;
- V.r=new T.WebGLRenderer({antialias:!low,preserveDrawingBuffer:true});V.r.setPixelRatio(Math.min(low?1.5:2,devicePixelRatio||1));wrap.prepend(V.r.domElement);
+ try{V.r=new T.WebGLRenderer({antialias:!low,preserveDrawingBuffer:true})}catch(e){V.r=null;wrap.querySelectorAll('.hint').forEach(e=>e.remove());wrap.insertAdjacentHTML('beforeend','<p class="mute" style="padding:16px">La maquette 3D ne peut pas s\'afficher : cet appareil ou ce navigateur ne fournit pas l\'accélération graphique (WebGL désactivé). Le reste de la fiche fonctionne, et les rapports PDF sont produits sans vue 3D.</p>');return}V.r.setPixelRatio(Math.min(low?1.5:2,devicePixelRatio||1));wrap.prepend(V.r.domElement);
  V.scene=new T.Scene();V.cam=new T.PerspectiveCamera(35,1,0.1,3000);
  V.r.shadowMap.enabled=true;V.r.shadowMap.type=T.PCFSoftShadowMap;
  V.scene.add(new T.HemisphereLight(0xe4eef8,0x5f6b4e,0.7));V.sun=new T.DirectionalLight(0xfff1dc,0.85);V.sun.castShadow=true;V.sun.shadow.mapSize.set(low?1024:2048,low?1024:2048);V.sun.shadow.bias=-0.0006;V.scene.add(V.sun);V.scene.add(V.sun.target);
