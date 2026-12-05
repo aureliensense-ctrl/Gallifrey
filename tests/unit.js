@@ -243,6 +243,11 @@ const { chromium, open } = require('./lib');
       const ok = nextInsp(b).txt === 'premier relevé drone à programmer' && /Aucun relevé drone enregistré/.test($('fhead').textContent) && /sans relevé drone/.test($('rank').textContent);
       b.hist = h; render(); return ok || 'non signalé';
     });
+    t('fissures fines (0,2 à 2 mm) : contrôle au fissuromètre proposé, pas au-delà', () => {
+      const f = b => investig(b, score(b)).some(x => /fissuromètre/.test(x[0]));
+      const fine = S.parc.find(b => { const m = score(b).m; return m.ouv > 0.2 && m.ouv <= 2 && m.nf; }), large = S.parc.find(b => score(b).m.ouv > 2);
+      return (fine && large && f(fine) && !f(large)) || 'fine ' + (fine && f(fine)) + ', large ' + (large && f(large));
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
