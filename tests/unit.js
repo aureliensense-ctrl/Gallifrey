@@ -279,6 +279,11 @@ const { chromium, open } = require('./lib');
       const autre = S.parc[4]; history.replaceState(null, '', '#b=' + autre.id); dispatchEvent(new HashChangeEvent('hashchange'));
       return ui.sel === autre.id || 'fiche ' + ui.sel;
     });
+    t('Recherche dans le classement : sans accents, rang d’origine conservé', () => {
+      const q = $('rankq'); q.value = 'RESIDENCE'; drawRank(); const li = [...$('rank').children].filter(x => x.tagName === 'LI');
+      const ok = li.length >= 1 && li.every(x => /résidence/i.test(x.innerText)) && li.some(x => x.querySelector('.num').textContent !== '1' || li.length === 1);
+      q.value = ''; drawRank(); return ok || li.map(x => x.innerText.slice(0, 40)).join(' | ');
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
