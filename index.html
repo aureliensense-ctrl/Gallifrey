@@ -500,7 +500,7 @@ function drawTabs(b,s){const A=ui.admin,reco=S.config.travaux.filter(t=>trig(t,s
  if(!A&&ui.tab==="ana")ui.tab="syn";if(!ui.tab)ui.tab="syn";
  const T=[["syn","Vue d'ensemble",b.des.length,s.alerte],["trav","Travaux et coût",sim?sim+" simulé"+(sim>1?"s":""):reco,false],["suivi","Historique et suivi",b.hist.length,false]].concat(A?[["ana","Analyse des fichiers drone","",false]]:[]);
  $('ftabs').innerHTML=T.map(([k,l,n,hot])=>`<button role="tab" id="tb-${k}" aria-controls="tp-${k}" aria-selected="${ui.tab===k}" tabindex="${ui.tab===k?0:-1}" class="${ui.tab===k?'on':''}" data-ftab="${k}">${l}${n!==""&&n!=null?`<span class="cnt ${hot?'hot':''}">${n}</span>`:''}</button>`).join('');
- document.querySelectorAll('#fiche-band [data-tab]').forEach(d=>d.classList.toggle('on',d.dataset.tab===ui.tab))}
+ document.querySelectorAll('#fiche-band [data-tab]').forEach(d=>{d.classList.toggle('on',d.dataset.tab===ui.tab);if($('tb-'+d.dataset.tab))d.setAttribute('aria-labelledby','tb-'+d.dataset.tab);else d.removeAttribute('aria-labelledby')})}
 $('ftabs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.ftab;if(!k)return;ui.tab=k;drawTabs(cur(),score(cur()));
  const r=$('ftabs').getBoundingClientRect();if(r.top<70)$('ftabs').scrollIntoView({block:'start',behavior:'auto'})});
 /* onglets au clavier (modèle ARIA) : flèches gauche et droite, Début et Fin */
