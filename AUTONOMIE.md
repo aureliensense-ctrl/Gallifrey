@@ -40,7 +40,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Normes : indice de confinement ICONE (CSTB) calculé à l'import des sondes ; investigations réglementaires amiante (NF X 46-020, R. 4412-97), plomb (avant 1949), surveillance de l'air intérieur (décret 2022-1689) ; conditions de thermographie précisées (NF EN ISO 6781).
 - [x] Confort intérieur par catégorie (NF EN 16798-1 : CO₂ et température, I à IV).
 - [x] Accessibilité du site (RGAA 4.1 / WCAG 2.1 AA) : audit automatique `tests/accessibilite.js` (axe-core) à zéro erreur ; étiquettes des champs, contrastes, lien d'évitement.
-- [ ] Accessibilité, vérifications manuelles restantes : navigation complète au clavier dans la maquette 3D, ordre de lecture, test avec un lecteur d'écran (NVDA).
+- [x] Maquette 3D au clavier (flèches, + / −) et zoom à deux doigts sur téléphone, libellé lu par les lecteurs d'écran ; en-tête sur une ligne à 360 px.
+- [ ] Accessibilité, vérifications manuelles restantes : ordre de lecture, test avec un lecteur d'écran (NVDA).
 - [x] Séisme : zone de sismicité (Géorisques) et vérification parasismique des travaux (arrêté du 22 octobre 2010, NF EN 1998).
 - [ ] Normes à étudier : contrôle des ERP (commission de sécurité, registre de sécurité), accessibilité PMR des ERP (Ad'AP), garde-corps (NF P 01-012) visibles au drone.
 - [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).

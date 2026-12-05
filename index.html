@@ -40,6 +40,7 @@ body.isadm .nav{box-shadow:inset 0 3px 0 var(--mag)}
 .navlinks a:hover{color:var(--ink);background:var(--panel)}
 .navlinks a.cur{color:var(--ink);background:var(--panel)}
 @media(max-width:760px){.navlinks{order:3;flex-basis:100%;margin:0 -10px}.navin{min-height:0;gap:4px 10px;padding-block:6px}.nav .logo span#brand{font-size:14px}.nav .logo svg{width:24px;height:24px}#save{display:none}.adminbar{margin-left:auto}.adminbar button{min-height:36px;padding:0 10px;font-size:14px}}
+@media(max-width:380px){.nav .logo{gap:6px}.nav .logo span#brand{font-size:13px;letter-spacing:-.01em}.adminbar button{padding:0 8px;font-size:13px}}
 section,#ftabs{scroll-margin-top:calc(var(--navh,62px) + 14px)}
 .admtag{display:none;font-size:12px;font-weight:700;letter-spacing:.04em;color:#fff;background:var(--mag);padding:3px 8px;border-radius:99px}
 body.isadm .admtag{display:inline-block}
@@ -236,7 +237,7 @@ footer{font-size:13px;color:var(--mute)}
     <div>
       <div class="card">
         <h3>Maquette 3D issue du relevé</h3>
-        <div class="fig" id="v3d"><span class="hint">Glisser pour tourner · molette pour zoomer</span><p class="loading mute" style="padding:16px;margin:0">Chargement de la maquette 3D…</p></div>
+        <div class="fig" id="v3d"><span class="hint">Glisser pour tourner · molette ou deux doigts pour zoomer · flèches et +/− au clavier</span><p class="loading mute" style="padding:16px;margin:0">Chargement de la maquette 3D…</p></div>
         <div class="bar" id="views"></div>
         <div class="filters" id="filters"></div>
         <div class="bar" id="placebar"></div>
@@ -583,9 +584,18 @@ function initViewer(){
  V.scene.add(new T.HemisphereLight(0xe4eef8,0x5f6b4e,0.7));V.sun=new T.DirectionalLight(0xfff1dc,0.85);V.sun.castShadow=true;V.sun.shadow.mapSize.set(low?1024:2048,low?1024:2048);V.sun.shadow.bias=-0.0006;V.scene.add(V.sun);V.scene.add(V.sun.target);
  V.o={az:0.75,el:0.42,dist:120,tx:0,ty:8,tz:0};
  const el=V.r.domElement;let drag=null;
- el.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'});
- el.addEventListener('pointermove',e=>{if(!drag)return;V.o.az-=(e.clientX-drag[0])*0.008;V.o.el=Math.max(0.05,Math.min(1.5,V.o.el+(e.clientY-drag[1])*0.006));drag=[e.clientX,e.clientY];cam()});
- el.addEventListener('pointerup',()=>{drag=null;el.style.cursor='grab'});
+ /* un doigt ou la souris : tourner ; deux doigts : pincer pour zoomer */
+ const pts=new Map(),gap=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};let g0=0;
+ el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);el.setPointerCapture(e.pointerId);if(pts.size===2){g0=gap();drag=null}else drag=[e.clientX,e.clientY];el.style.cursor='grabbing'});
+ el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const g1=gap();if(g0>0&&g1>0){V.o.dist=Math.max(10,Math.min(800,V.o.dist*g0/g1));g0=g1;cam()}return}
+  if(!drag)return;V.o.az-=(e.clientX-drag[0])*0.008;V.o.el=Math.max(0.05,Math.min(1.5,V.o.el+(e.clientY-drag[1])*0.006));drag=[e.clientX,e.clientY];cam()});
+ const up=e=>{pts.delete(e.pointerId);drag=pts.size===1?[...pts.values()][0]:null;if(!pts.size)el.style.cursor='grab'};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ /* clavier : flèches pour tourner, + et - pour zoomer */
+ el.tabIndex=0;el.setAttribute('role','img');
+ el.addEventListener('keydown',e=>{const k=e.key,o=V.o;if(k==='ArrowLeft')o.az+=0.15;else if(k==='ArrowRight')o.az-=0.15;else if(k==='ArrowUp')o.el=Math.min(1.5,o.el+0.1);else if(k==='ArrowDown')o.el=Math.max(0.05,o.el-0.1);
+  else if(k==='+'||k==='=')o.dist=Math.max(10,o.dist*0.9);else if(k==='-')o.dist=Math.min(800,o.dist*1.1);else return;e.preventDefault();cam()});
  el.addEventListener('wheel',e=>{e.preventDefault();V.o.dist=Math.max(10,Math.min(800,V.o.dist*(e.deltaY>0?1.1:0.9)));cam()},{passive:false});
  const ro=new ResizeObserver(()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;V.r.setSize(w,h,false);V.cam.aspect=w/h;V.cam.updateProjectionMatrix();draw3()});ro.observe(wrap);
  $('views').innerHTML=[["3/4","iso"],["Sud","S"],["Nord","N"],["Est","E"],["Ouest","O"],["Dessus","T"]].map(([l,k])=>`<button class="sm" data-view="${k}">${l}</button>`).join('');
@@ -627,7 +637,7 @@ function build3D(){
  if(!V.r)return;const T=THREE,b=V.force||cur();if(V.g){V.scene.remove(V.g);V.g.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map&&!Object.values(TEX).includes(m.map)&&!Object.values(V.ptex).includes(m.map)&&!Object.values(V.otex).includes(m.map))m.map.dispose();m.dispose()})})}
  const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
  V.scene.background=skyTex(dark);V.scene.fog=new T.Fog(dark?0x2a3440:0xe6edf1,260,900);
- const g=V.g=new T.Group();V.scene.add(g);if(!b){draw3();return}
+ const g=V.g=new T.Group();V.scene.add(g);V.r.domElement.setAttribute('aria-label',b?'Maquette 3D de '+b.nom+' : '+nb((b.des||[]).length,'désordre','désordres')+' placés sur les façades. Flèches pour tourner, + et − pour zoomer.':'Maquette 3D du dossier');if(!b){draw3();return}
  const L=b.L,P=b.P,H=Hgt(b),R=Math.max(L,P),r=rng([...String(b.id)].reduce((a,c)=>a+c.charCodeAt(0),0)*131+7);
  /* soleil et ombres, cadrés sur le bâtiment */
  V.sun.position.set(R*1.1,R*1.3+H*1.5,-R*.45);V.sun.target.position.set(0,0,0);const sc=V.sun.shadow.camera;sc.left=sc.bottom=-(R*.8+H+30);sc.right=sc.top=R*.8+H+30;sc.far=R*4+H*4+200;sc.updateProjectionMatrix();
