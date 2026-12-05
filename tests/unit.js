@@ -228,6 +228,11 @@ const { chromium, open } = require('./lib');
       const ok = ui.tab === 'trav' && a.dataset.ftab === 'trav' && tabbable === 1 && pan.getAttribute('aria-labelledby') === 'tb-trav';
       ui.tab = 'syn'; render(); return ok || 'onglet ' + ui.tab + ', focus ' + a.dataset.ftab + ', tabbables ' + tabbable;
     });
+    t('fiche : calcul de l\'indice détaillé, plancher d\'alerte expliqué', () => {
+      const b = S.parc.find(x => score(x).alerte); if (!b) return 'aucun bâtiment en alerte'; ui.sel = b.id; ui.tab = 'syn'; render();
+      const p = [...document.querySelectorAll('#fleft p.small')].find(x => /^Calcul :/.test(x.textContent));
+      return (p && /plancher d'urgence/.test(p.textContent)) || 'texte : ' + (p && p.textContent);
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
