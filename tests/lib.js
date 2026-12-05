@@ -22,7 +22,7 @@ async function routeCdn(page) {
 
 async function open(browser, opts = {}) {
   const file = path.resolve(opts.file || path.join(__dirname, '..', 'index.html'));
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1366, height: 900 }, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1366, height: 900 }, acceptDownloads: true, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
