@@ -200,6 +200,13 @@ const { chromium, open } = require('./lib');
       c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); c.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
       return (V.o.az > az && V.o.dist < d && c.tabIndex === 0 && /désordre/.test(c.getAttribute('aria-label') || '')) || 'az ' + az + '→' + V.o.az + ', dist ' + d + '→' + V.o.dist + ', label ' + c.getAttribute('aria-label');
     });
+    t('ERP avec travaux : autorisation de travaux (CCH L. 122-3) signalée, pas pour un logement', () => {
+      const e = S.parc.find(b => ERP.includes(b.type) && investig(b, score(b)).length && S.config.travaux.some(x => trig(x, score(b).m, b)));
+      const l = S.parc.find(b => !ERP.includes(b.type));
+      if (!e) return 'aucun ERP avec travaux';
+      const has = b => investig(b, score(b)).some(x => /L\. 122-3/.test(x[1]));
+      return (has(e) && !has(l)) || 'ERP ' + has(e) + ', logement ' + has(l);
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
