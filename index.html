@@ -438,7 +438,7 @@ function drawMap(){
   s+=`<g class="bt${ui.admin?' drag':''}" data-id="${esc(b.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(b.nom)}"><title>${esc(b.nom)}</title><rect x="${x+5}" y="${y+6}" width="${w}" height="${h}" rx="4" fill="#000" opacity=".12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}" ${b.id===ui.sel?'stroke="var(--ink)" stroke-width="4"':''}/>${ok?`<circle cx="${x+18}" cy="${y+18}" r="13" fill="var(--bg)"/><text x="${x+18}" y="${y+23}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${n}</text>`:''}</g>`});
  s+=`<g transform="translate(760 455)"><rect x="-26" y="-16" width="52" height="30" rx="6" fill="var(--bg)" stroke="var(--mag)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" fill="var(--mag)" font-weight="700">BASE</text></g><g id="drone" transform="translate(760 455)" style="display:none"><circle r="34" fill="var(--mag)" opacity=".18"/><g stroke="var(--ink)" stroke-width="3"><line x1="-12" y1="-12" x2="12" y2="12"/><line x1="12" y1="-12" x2="-12" y2="12"/></g>${[[-12,-12],[12,-12],[-12,12],[12,12]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/>`).join('')}<rect x="-6" y="-6" width="12" height="12" rx="3" fill="var(--mag)"/></g></svg>`;
  $('map').innerHTML=s;
- $('map').querySelectorAll('.bt').forEach(g=>{g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true)}}});
+ $('map').querySelectorAll('.bt').forEach(g=>{g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
 function select(id,scroll){ui.sel=id;render();if(scroll)$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
@@ -447,7 +447,7 @@ function drawRank(){
  const P_=inDos(),urg=done.filter(x=>x.s.G>=70).length,surf=P_.reduce((a,b)=>a+num(b.surf),0),mwh=P_.reduce((a,b)=>a+num(b.con)*num(b.surf),0)/1000,dtN=P_.filter(dtSoumis).length;
  $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u-tx)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div><div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>`;
  $('rank').innerHTML=R.map((x,i)=>{const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?' · alerte sécurité':''}${ok&&(iforest()[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><div style="width:${ok?x.s.G:0}%;background:${c}"></div></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
- $('rank').querySelectorAll('.row').forEach(r=>{r.onclick=()=>select(r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter')select(r.dataset.id)}});
+ $('rank').querySelectorAll('.row').forEach(r=>{r.onclick=()=>select(r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
 
 /* ---------- fiche ---------- */
@@ -455,7 +455,7 @@ const inp=(f,v,type="text",extra="")=>`<input data-f="${f}" type="${type}" value
 function drawFiche(){
  const b=cur();if(!b){$('fhead').innerHTML='<p>Aucun bâtiment dans le parc.</p>';$('ftabs').innerHTML=$('fleft').innerHTML=$('fbottom').innerHTML=$('fhist').innerHTML=$('fdes').innerHTML=$('fdes2').innerHTML='';return}
  const s=score(b),m=s.m,[l,c]=cls(s.G),pos=ranked().findIndex(x=>x.b.id===b.id)+1,A=ui.admin;
- $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
+ $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0" id="fnom" tabindex="-1">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
   <div style="text-align:right"><div class="big">${fmt(s.G)}<span style="font-size:22px;color:var(--mute)">/100</span></div><span class="badge" style="background:${c}">${l}</span><div class="small mute" style="margin-top:8px">Prochaine inspection : <b style="color:var(--ink)">${nextInsp(b,s).txt}</b></div></div></div>
   <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button></div>
   ${s.alerte?`<div class="alert">Alerte sécurité : ${m.ouv>=num(S.config.alerte.ouv)?`fissure de ${fmt(m.ouv,1)} mm`:`flèche de ${fmt(m.def)} mm`}. Le bâtiment passe en urgent quelle que soit la pondération.</div>`:''}${postSinistre(b,s)}`;
@@ -1670,7 +1670,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
  ${P.hors.length?`<tr><td><b>Après ${cfg.an0+cfg.n-1}</b></td><td><details><summary style="cursor:pointer">${P.hors.length} opération${P.hors.length>1?'s':''} reportée${P.hors.length>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${P.hors.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)})</li>`).join('')}</ul></details></td><td class="r">${eur(P.hors.reduce((a,x)=>a+x.c,0))}</td><td></td><td></td><td></td></tr>`:''}
  </tbody></table>
  <div class="bar"><button id="ppix">Exporter le plan en Excel</button><span class="small mute">Estimation indicative : coûts moyens du catalogue, effets simulés. Les travaux de sécurité structurelle d'un bâtiment en alerte passent en première année. Un travail trop cher pour le budget restant d'une année passe à l'année suivante (un travail moins cher peut alors le devancer) ; une opération plus chère qu'une année entière de budget est découpée en tranches, et son effet n'est compté qu'à la dernière. Quand une rénovation globale est préconisée, l'isolation, le chauffage et la ventilation qu'elle comprend ne sont pas comptés en plus.</span></div></div>`;
- const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;const a=Math.round(num($('ppia').value));if(a>=2020&&a<=2100)cfg.an0=a;ppiSave(D,cfg);drawPPI()};
+ const upd=()=>{cfg.budget=Math.max(0,num($('ppib').value));cfg.n=+$('ppin').value;const a=Math.round(num($('ppia').value));if(a>=2020&&a<=2100)cfg.an0=a;ppiSave(D,cfg);setTimeout(drawPPI)};
  $('ppib').onchange=upd;$('ppin').onchange=upd;$('ppia').onchange=upd;
  $('ppix').onclick=async()=>{if(!await needLib('xlsx'))return;
   const rows=[];P.Y.forEach((y,i)=>y.items.forEach(x=>rows.push({annee:cfg.an0+i,batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom+(x.tranche?` (tranche ${x.tranche})`:""),montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""})));
@@ -1762,6 +1762,12 @@ const TOUR=[
  $('tourbtn').onclick=()=>show(0);$('tours').onclick=()=>show(ti+1);$('tourp').onclick=()=>show(ti-1);$('tourq').onclick=()=>show(-1);
  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape')show(-1)});
  if(/[?&]demo\b/.test(location.search))setTimeout(()=>show(0),400)}
+/* clavier : après un re-rendu, le focus revient sur l'élément équivalent au lieu de repartir en haut de la page */
+{const fkey=e=>{if(!e||e===document.body)return null;if(e.id)return '#'+CSS.escape(e.id);
+  for(const x of e.attributes)if(x.name.startsWith('data-'))return `${e.localName}[${x.name}="${CSS.escape(x.value)}"]`;return null};
+ const keep=f=>function(...a){const k=fkey(document.activeElement),r=f.apply(this,a);
+  if(k&&(!document.activeElement||document.activeElement===document.body)){const n=document.querySelector(k);if(n&&n.focus)n.focus({preventScroll:true})}return r};
+ render=keep(render);drawTabs=keep(drawTabs);drawPPI=keep(drawPPI);drawFiche=keep(drawFiche)}
 /* accès réservé aux tests automatiques (tests/unit.js), actif seulement avec ?test dans l'adresse */
 if(/[?&]test\b/.test(location.search))window.__G=c=>eval(c);
 }

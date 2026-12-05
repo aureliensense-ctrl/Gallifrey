@@ -214,6 +214,13 @@ const { chromium, open } = require('./lib');
       ui.tab = 'syn'; render();
       return (TOUR.length === 8 && seen.every(Boolean) && closed && $('tour').hidden) || 'cibles ' + seen + ', fermé ' + closed;
     });
+    t('clavier : le focus reste sur l\'onglet choisi et sur la case cochée après re-rendu', () => {
+      const tb = document.querySelector('#ftabs [data-ftab="trav"]'); tb.focus(); tb.click();
+      const ok1 = document.activeElement && document.activeElement.dataset.ftab === 'trav';
+      const cb = document.querySelector('#fbottom input[type=checkbox]'); cb.focus(); cb.click();
+      const ok2 = document.activeElement && document.activeElement.id === cb.id; cb.click(); ui.tab = 'syn'; render();
+      return (ok1 && ok2) || 'onglet ' + ok1 + ', case ' + ok2;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
