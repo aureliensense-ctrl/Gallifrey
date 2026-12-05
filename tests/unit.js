@@ -195,6 +195,11 @@ const { chromium, open } = require('./lib');
       const u = b.site.url; b.site.url = 'javascript:alert(1)'; ui.sel = b.id; render();
       const bad = [...document.querySelectorAll('a')].some(a => /^javascript:/i.test(a.getAttribute('href') || '')); b.site.url = u; render(); return !bad || 'lien javascript: présent';
     });
+    t('maquette 3D : flèches et + / − au clavier, libellé accessible', () => {
+      if (!V.r) return 'maquette non chargée'; const c = V.r.domElement, az = V.o.az, d = V.o.dist;
+      c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); c.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
+      return (V.o.az > az && V.o.dist < d && c.tabIndex === 0 && /désordre/.test(c.getAttribute('aria-label') || '')) || 'az ' + az + '→' + V.o.az + ', dist ' + d + '→' + V.o.dist + ', label ' + c.getAttribute('aria-label');
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
