@@ -1041,7 +1041,9 @@ const ICONE_L=["nul","faible","moyen","élevé","très élevé","extrême"];
 function whenOf(v){if(v instanceof Date&&!isNaN(v))return v;const t=String(v??"").trim();let m=t.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]);m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})/);if(m)return new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]);return null}
 /* occupation type d'un établissement scolaire : du lundi au vendredi, de 8 h 30 à 17 h */
 const occupe=d=>{const j=d.getDay(),h=d.getHours()+d.getMinutes()/60;return j>=1&&j<=5&&h>=8.5&&h<17};
-function iconeSondes(rows,cc,cd){if(!cc)return null;const pts=rows.map(r=>({c:parseFloat(String(r[cc]).replace(',','.')),d:cd?whenOf(r[cd]):null})).filter(p=>isFinite(p.c));
+/* valeur de mesure : NaN si la cellule est vide ou sans chiffre (elle est alors ignorée) */
+const numNaN=v=>/\d/.test(String(v??''))?num(v):NaN;
+function iconeSondes(rows,cc,cd){if(!cc)return null;const pts=rows.map(r=>({c:numNaN(r[cc]),d:cd?whenOf(r[cd]):null})).filter(p=>isFinite(p.c));
  const dated=pts.filter(p=>p.d),occ=dated.length>=pts.length*0.8?dated.filter(p=>occupe(p.d)):null;const r=icone((occ&&occ.length?occ:pts).map(p=>p.c));return r&&{...r,occ:!!(occ&&occ.length)}}
 async function readSondes(f,b){
  if(!await needLib('xlsx'))return;
@@ -1049,7 +1051,7 @@ async function readSondes(f,b){
  if(!rows.length){toast("Fichier vide");return}
  const H=Object.keys(rows[0]),find=re=>H.find(h=>re.test(nk(h))),ct=find(/temp|^t_|^t$/),chm=find(/hum|^hr/),cc=find(/co2|co_2|carbon/),cv=find(/cov|voc/),cp=find(/pm2|pm_2/),cd=find(/date|heure|time|horodat/);
  if(!ct&&!chm&&!cc&&!cv&&!cp){$('sondeprev').innerHTML=`<div class="prevw">Colonnes non reconnues. Il faut au moins une colonne dont le titre contient « temp », « hum » ou « co2 ». Colonnes trouvées : ${esc(H.join(', '))}</div>`;return}
- const col=c=>c?rows.map(r=>parseFloat(String(r[c]).replace(',','.'))).filter(isFinite):[],T=col(ct),Hh=col(chm),C=col(cc),Vc=col(cv),Pm=col(cp);
+ const col=c=>c?rows.map(r=>numNaN(r[c])).filter(isFinite):[],T=col(ct),Hh=col(chm),C=col(cc),Vc=col(cv),Pm=col(cp);
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,p90=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*.9))]};
  const dates=cd?rows.map(r=>toISO(r[cd])||toISO(String(r[cd]).slice(0,10))).filter(Boolean).sort():[];
  SON={b:b.id,n:rows.length,d0:dates[0]||"",d1:dates[dates.length-1]||"",temp:T.length?mean(T):null,hum:Hh.length?mean(Hh):null,co2:C.length?p90(C):null,cov:Vc.length?mean(Vc):null,pm25:Pm.length?mean(Pm):null,icone:iconeSondes(rows,cc,cd)};
