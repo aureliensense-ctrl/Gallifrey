@@ -5,9 +5,48 @@ Prototype numérique du projet Gallifrey Droning Diagnostic (Olympiades climat e
 Site : https://aureliensense-ctrl.github.io/Gallifrey/
 
 Démonstration (jury, QR code) : https://aureliensense-ctrl.github.io/Gallifrey/?demo ouvre une visite guidée en 8 étapes, environ 3 minutes : parc vu du drone, classement, pondération, fiche du bâtiment le plus prioritaire, maquette 3D, notes, travaux simulés, plan pluriannuel. Le bouton « Visite guidée en 3 minutes » en haut de la page la lance aussi.
+QR code de cette adresse, à imprimer sur un poster ou une diapositive : `icons/qr-demo.png` (656 × 656 pixels) ou `icons/qr-demo.svg` (vectoriel).
 
 Outil de diagnostic du bâti par drone (LiDAR, caméra thermique, sondes) : indice de priorité P = α × état physique + β × performance & confort + γ × enjeux, maquette 3D, préconisations de travaux chiffrées, contexte du site (Géorisques, ADEME), plans à jour, rapports PDF et export IFC.
 
 Le site tient dans un seul fichier, `index.html`. Les données de démonstration sont fictives. Les données saisies restent dans le navigateur de chaque visiteur.
 
 Sur le terrain, le site s'installe comme une application (menu du navigateur → « Installer » ou « Ajouter à l'écran d'accueil ») : après une première visite avec réseau, il fonctionne sans connexion, maquette 3D et rapports PDF compris (`sw.js`, `manifest.webmanifest`, `icons/`). Seules les bases publiques (Géorisques, ADEME, IGN) demandent le réseau.
+
+## Ce que fait le site
+
+- **Parc** : plan du dossier, bâtiments colorés selon leur priorité, classement par indice P, curseurs de pondération et préréglages (sécurité, énergie, usagers, après catastrophe).
+- **Fiche bâtiment** : notes de 0 à 100 par mesure, calcul de l'indice détaillé, alerte sécurité (fissure ou flèche au-delà du seuil), maquette 3D avec les désordres sur les façades, contexte du site (Géorisques, ADEME), investigations complémentaires conseillées.
+- **Travaux** : préconisations déclenchées par des seuils, coût TTC estimé, simulation de l'indice après travaux, décret tertiaire.
+- **Plan pluriannuel** : travaux répartis sur 3 à 10 ans selon un budget annuel, export Excel.
+- **Rapports** : rapport PDF client par bâtiment, rapport de synthèse du dossier (avec signets), plans mis à jour, export IFC de la maquette.
+- **Mode administrateur** : saisie des bâtiments, import des fichiers du drone (thermographie, photos, nuage de points LiDAR) et des sondes, réglage des seuils, des prix et des textes, sauvegarde et restauration.
+
+## Références appliquées
+
+Fissures NF P 10-202 (DTU 20.1) ; thermographie NF EN ISO 6781 ; confort intérieur NF EN 16798-1 ; confinement de l'air (indice ICONE, décret n° 2022-1689) ; décret tertiaire (n° 2019-771) ; amiante (NF X 46-020, code du travail art. R. 4412-97) ; plomb (CREP) ; séisme (arrêté du 22 octobre 2010, NF EN 1998) ; ERP (code de la construction et de l'habitation, art. L. 122-3) ; plan pluriannuel de travaux des copropriétés (loi du 10 juillet 1965, art. 14-2) ; vol de drone (scénarios STS, ZICAD). Le détail est dans la section « Méthode » du site. L'outil donne un diagnostic de premier niveau : il ne remplace ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.
+
+## Accessibilité
+
+Navigation complète au clavier (y compris la maquette 3D : flèches pour tourner, + et − pour zoomer), libellés pour les lecteurs d'écran, contrastes vérifiés. Audit automatique axe-core (WCAG 2.1 et 2.2 niveau AA, bonnes pratiques) : aucune erreur. Un test avec un lecteur d'écran (NVDA, VoiceOver) reste à faire par une personne.
+
+## Fichiers
+
+- `index.html` : tout le site (HTML, CSS, JavaScript), sans étape de build. Bibliothèques chargées à la demande depuis jsDelivr : three.js (3D), jsPDF (rapports), SheetJS (Excel), JSZip (IFC et plans).
+- `sw.js`, `manifest.webmanifest`, `icons/` : installation comme application et fonctionnement hors ligne ; `icons/apercu.png` sert d'aperçu quand le lien est partagé.
+- `tests/` : tests automatiques (Playwright et Chromium).
+- `AUTONOMIE.md` : feuille de route et journal des séances de travail.
+
+## Lancer les tests
+
+```bash
+cd tests && npm install
+```
+
+```bash
+node smoke.js && node unit.js && node parcours.js && node accessibilite.js
+```
+
+Les tests demandent Playwright et Chromium (`npm install playwright` puis `npx playwright install chromium` s'ils ne sont pas déjà installés). Ils ouvrent `index.html` sans serveur et servent les bibliothèques depuis `tests/node_modules`, sans réseau.
+
+`smoke.js` vérifie l'absence d'erreur JavaScript (bureau, téléphone, hors ligne), `unit.js` les calculs (indice, seuils, coûts, plan pluriannuel), `parcours.js` le parcours d'un visiteur débutant, `accessibilite.js` l'audit axe-core.
