@@ -233,6 +233,11 @@ const { chromium, open } = require('./lib');
       const p = [...document.querySelectorAll('#fleft p.small')].find(x => /^Calcul :/.test(x.textContent));
       return (p && /plancher d'urgence/.test(p.textContent)) || 'texte : ' + (p && p.textContent);
     });
+    t('textes : aucun pluriel « (s) » ou « (x) » affiché', () => {
+      const m = [];
+      for (const v of ['syn', 'trav', 'suivi']) { ui.tab = v; render(); const r = document.body.innerText.match(/[a-zéè]\((s|x)\)/g); if (r) m.push(v + ' : ' + r.join(', ')); }
+      ui.tab = 'syn'; render(); return !m.length || m.join(' ; ');
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
