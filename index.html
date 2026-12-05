@@ -572,7 +572,7 @@ function onEdit(e){
  if(el.dataset.filt){ui.filt[el.dataset.filt]=el.checked;build3D();return}
  if(el.dataset.tv){const a=ui.sim[b.id]||(ui.sim[b.id]=[]),id=el.dataset.tv;el.checked?a.includes(id)||a.push(id):a.splice(a.indexOf(id),1);drawFiche();return}
  if(!ui.admin)return;
- if(el.dataset.f){const k=el.dataset.f;const isNum=["annee","surf","occ","niv","L","P","temp","hum","co2","con","lat","lon","azim","conRef"].includes(k);b[k]=isNum?num(el.value):el.value;if(k==="cov"||k==="pm25")b[k]=opt(el.value);if(k==="dpe")b.dpeSrc=el.value?"saisie du diagnostiqueur":"";if(k==="dossier"){b.dossier=b.dossier.trim()||"Sans dossier";ui.dossier=b.dossier}if(k==="niv")b.niv=Math.max(1,Math.round(b.niv));if(k==="L"||k==="P")b[k]=Math.max(2,b[k]);changed(k==="note");return}
+ if(el.dataset.f){const k=el.dataset.f;const isNum=["annee","surf","occ","niv","L","P","temp","hum","co2","con","lat","lon","azim","conRef"].includes(k);b[k]=isNum?num(el.value):el.value;if(k==="cov"||k==="pm25")b[k]=opt(el.value);if(["L","P","niv"].includes(k)){dimB(b);if(+el.value!==b[k]){el.value=b[k];toast(k==="niv"?"Nombre de niveaux ramené entre 1 et 30":"Dimension ramenée entre 0 et 500 m")}}if(k==="dpe")b.dpeSrc=el.value?"saisie du diagnostiqueur":"";if(k==="dossier"){b.dossier=b.dossier.trim()||"Sans dossier";ui.dossier=b.dossier}if(k==="niv")b.niv=Math.max(1,Math.round(b.niv));if(k==="L"||k==="P")b[k]=Math.max(2,b[k]);changed(k==="note");return}
  if(el.dataset.d){const[i,k]=el.dataset.d.split(':'),d=b.des[+i];if(!d)return;d[k]=["t","face"].includes(k)?el.value:num(el.value);if(k==="u"||k==="v")d[k]=Math.max(0,Math.min(1,d[k]));
   if(k==="t"){Object.assign(d,d.t==="fissure"?{l:d.l||1.5,ouv:d.ouv||0.5}:d.t==="deformation"?{l:d.l||4,def:d.def||15}:{w:d.w||3,h:d.h||2})}changed()}
 }
@@ -1090,9 +1090,11 @@ function normState(o){o=normState1(o);const C=o.config;
  o.parc.forEach(normB);
  return o}
 /* valeurs par défaut d'un bâtiment (anciennes sauvegardes, nouveau bâtiment, import) */
-function normB(b){const arr=x=>Array.isArray(x)?x.filter(isO):[];b.des=arr(b.des).filter(d=>d.t in DT);b.hist=arr(b.hist);b.releves=arr(b.releves);b.note=typeof b.note==="string"?b.note:"";b.cout=isO(b.cout)?b.cout:{};if(b.azim==null)b.azim=180;
- [["L",20],["P",12],["niv",1]].forEach(([k,v])=>{if(!(num(b[k])>0))b[k]=v});
- if(b.lat==null||b.lon==null){b.lat=+(50.29-(num(b.y)-240)*0.4/110540).toFixed(6);b.lon=+(2.78+(num(b.x)-400)*0.4/(111320*Math.cos(50.29*Math.PI/180))).toFixed(6)}return b}
+/* dimensions bornées : une valeur absurde (saisie ou sauvegarde abîmée) ne doit pas bloquer la maquette 3D */
+function dimB(b){[["L",20,500],["P",12,500],["niv",1,30]].forEach(([k,v,mx])=>{const x=num(b[k]);b[k]=x>0?Math.min(x,mx):v});b.niv=Math.max(1,Math.round(b.niv))}
+function normB(b){const arr=x=>Array.isArray(x)?x.filter(isO):[];b.des=arr(b.des).filter(d=>d.t in DT);b.hist=arr(b.hist);b.releves=arr(b.releves);b.note=typeof b.note==="string"?b.note:"";["nom","adresse","client","type"].forEach(k=>{if(b[k]!=null&&typeof b[k]!=="string")b[k]=String(b[k])});if(!(b.nom||"").trim())b.nom="Bâtiment sans nom";b.cout=isO(b.cout)?b.cout:{};if(b.azim==null)b.azim=180;
+ dimB(b);
+ if(!(Math.abs(num(b.lat))>0&&Math.abs(b.lat)<=90&&Math.abs(num(b.lon))<=180)||b.lon==null||b.lon===""){b.lat=+(50.29-(num(b.y)-240)*0.4/110540).toFixed(6);b.lon=+(2.78+(num(b.x)-400)*0.4/(111320*Math.cos(50.29*Math.PI/180))).toFixed(6)}return b}
 const DEMO_AIR={b1:[420,22,"E"],b2:[260,14,"D"],b3:[380,31,"F"],b4:[510,28,"D"],b5:[640,18,"C"],b6:[180,9,"B"],b7:[300,20,"F"],b8:[220,12,"C"],b9:[470,26,"D"],b10:[150,8,"B"],b11:[350,17,"E"]};
 const DEMO_SITE={b1:["moyen",180,1],b2:["faible",0,0],b3:["fort",120,1],b4:["moyen",420,1],b5:["faible",0,0],b6:["faible",0,0],b7:["moyen",260,0],b8:["faible",0,0],b9:["moyen",350,1],b10:["faible",0,0],b11:["fort",90,1]};
 const DEMO_REF={b3:["Urgent",16],b1:["Prioritaire",12],b4:["Prioritaire",10],b9:["Prioritaire",9],b7:["À programmer",9],b10:["Surveillance",2]};
