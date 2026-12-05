@@ -19,7 +19,7 @@ Sur le terrain, le site s'installe comme une application (menu du navigateur →
 - **Fiche bâtiment** : notes de 0 à 100 par mesure, calcul de l'indice détaillé, alerte sécurité (fissure ou flèche au-delà du seuil), maquette 3D avec les désordres sur les façades, contexte du site (Géorisques, ADEME), investigations complémentaires conseillées.
 - **Travaux** : préconisations déclenchées par des seuils, coût TTC estimé, simulation de l'indice après travaux, décret tertiaire.
 - **Plan pluriannuel** : travaux répartis sur 3 à 10 ans selon un budget annuel, export Excel.
-- **Rapports** : rapport PDF client par bâtiment, rapport de synthèse du dossier (avec signets), plans mis à jour, export IFC de la maquette.
+- **Rapports** : rapport PDF client par bâtiment, rapport de synthèse du dossier (avec signets), plans mis à jour, export IFC de la maquette. L'export IFC4 a été vérifié avec IfcOpenShell (validation du schéma sans erreur, géométrie générée pour les murs, dalles et désordres, propriétés des désordres dans un jeu `Pset_GallifreyDesordre`) : il s'ouvre dans les logiciels BIM.
 - **Mode administrateur** : saisie des bâtiments, import des fichiers du drone (thermographie, photos, nuage de points LiDAR) et des sondes, réglage des seuils, des prix et des textes, sauvegarde et restauration.
 
 ## Références appliquées
