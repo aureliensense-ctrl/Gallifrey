@@ -175,6 +175,10 @@ const { chromium, open } = require('./lib');
       return JSON.stringify(r) === JSON.stringify(['1 bâtiment', '2 bâtiments', '0 zone chaude', '3 risques naturels recensés', '2 bâtiments nouveaux']) || JSON.stringify(r);
     });
     t('effets : « inf=0 » devient « infiltrations supprimées »', () => effTxt('inf=0; hum-3') === 'infiltrations supprimées ; humidité −3 points' || effTxt('inf=0; hum-3'));
+    t('maquette 3D légère : moins de 200 objets dessinés pour l\'immeuble de 8 niveaux', () => {
+      if (!V.r) return 'maquette 3D non chargée'; ui.sel = all.find(x => x.nom === 'Résidence Pasteur').id; build3D(); let n = 0; V.scene.traverse(o => { if (o.isMesh) n++; });
+      return n < 200 || n + ' objets';
+    });
     // Sécurité et robustesse
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
