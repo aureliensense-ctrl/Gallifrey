@@ -257,6 +257,10 @@ const { chromium, open } = require('./lib');
       if (!b) return 'pas de logement avec déperdition dans la démo';
       return investig(b, score(b)).some(x => /Carnet d'information/.test(x[0])) || 'carnet absent pour ' + b.nom;
     });
+    t('Sauvegarde abîmée : dimensions bornées, nom par défaut', () => {
+      const b = normB({ id: 'zz', nom: '', L: 'x', P: -3, niv: 1e9, lat: 'n', lon: null });
+      return (b.L === 20 && b.P === 12 && b.niv === 30 && b.nom === 'Bâtiment sans nom' && b.lat > 49 && b.lat < 51) || JSON.stringify([b.L, b.P, b.niv, b.nom, b.lat]);
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
