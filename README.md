@@ -19,16 +19,20 @@ Sur le terrain, le site s'installe comme une application (menu du navigateur →
 - **Fiche bâtiment** : notes de 0 à 100 par mesure, calcul de l'indice détaillé, alerte sécurité (fissure ou flèche au-delà du seuil), maquette 3D avec les désordres sur les façades, contexte du site (Géorisques, ADEME), investigations complémentaires conseillées.
 - **Travaux** : préconisations déclenchées par des seuils, coût TTC estimé, simulation de l'indice après travaux, décret tertiaire.
 - **Plan pluriannuel** : travaux répartis sur 3 à 10 ans selon un budget annuel, export Excel.
-- **Rapports** : rapport PDF client par bâtiment, rapport de synthèse du dossier (avec signets), plans mis à jour, export IFC de la maquette. L'export IFC4 a été vérifié avec IfcOpenShell (validation du schéma sans erreur, géométrie générée pour les murs, dalles et désordres, propriétés des désordres dans un jeu `Gallifrey_Desordre` (préfixe propre au projet, `Pset_` étant réservé aux jeux standard)) : il s'ouvre dans les logiciels BIM.
+- **Rapports** : rapport PDF client par bâtiment, rapport de synthèse du dossier (avec signets), plans mis à jour, export IFC de la maquette. L'export IFC4 a été vérifié avec IfcOpenShell (validation du schéma sans erreur, géométrie générée pour les murs, dalles et désordres, propriétés des désordres dans un jeu `Gallifrey_Desordre` (préfixe propre au projet, `Pset_` étant réservé aux jeux standard)) : il s'ouvre dans les logiciels BIM. Le site (IfcSite) porte les coordonnées, le nord et l'adresse postale.
 - **Mode administrateur** : saisie des bâtiments, import des fichiers du drone (thermographie, photos, nuage de points LiDAR) et des sondes, réglage des seuils, des prix et des textes, sauvegarde et restauration.
 
 ## Références appliquées
 
-Fissures NF P 10-202 (DTU 20.1) ; thermographie NF EN ISO 6781 ; confort intérieur NF EN 16798-1 ; confinement de l'air (indice ICONE, décret n° 2022-1689) ; décret tertiaire (n° 2019-771) ; amiante (NF X 46-020, code du travail art. R. 4412-97) ; plomb (CREP) ; séisme (arrêté du 22 octobre 2010, NF EN 1998) ; ERP (code de la construction et de l'habitation, art. L. 122-3) ; plan pluriannuel de travaux des copropriétés (loi du 10 juillet 1965, art. 14-2) ; vol de drone (scénarios STS, ZICAD). Le détail est dans la section « Méthode » du site. L'outil donne un diagnostic de premier niveau : il ne remplace ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.
+Fissures NF P 10-202 (DTU 20.1) ; thermographie NF EN ISO 6781 ; confort intérieur NF EN 16798-1 ; confinement de l'air (indice ICONE, décret n° 2022-1689) ; décret tertiaire (n° 2019-771) ; amiante (NF X 46-020, code du travail art. R. 4412-97) ; plomb (CREP) ; séisme (arrêté du 22 octobre 2010, NF EN 1998) ; ERP (code de la construction et de l'habitation, art. L. 122-3) ; plan pluriannuel de travaux des copropriétés (loi du 10 juillet 1965, art. 14-2) ; carnet d'information du logement (code de la construction et de l'habitation, art. L. 126-35-2) ; vol de drone (scénarios STS, ZICAD). Le détail est dans la section « Méthode » du site. L'outil donne un diagnostic de premier niveau : il ne remplace ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.
 
 ## Accessibilité
 
 Navigation complète au clavier (y compris la maquette 3D : flèches pour tourner, + et − pour zoomer), libellés pour les lecteurs d'écran, contrastes vérifiés. Audit automatique axe-core (WCAG 2.1 et 2.2 niveau AA, bonnes pratiques) : aucune erreur. Un test avec un lecteur d'écran (NVDA, VoiceOver) reste à faire par une personne.
+
+## Robustesse
+
+Le site reste utilisable sans connexion (bibliothèques absentes : message à la place de la 3D), sans WebGL (message, rapports PDF produits sans vue 3D) et quand le navigateur refuse l'enregistrement local. Une sauvegarde ou un fichier Excel abîmé est refusé ou corrigé (dimensions bornées, coordonnées recalculées) sans bloquer la page. Les dates sont calculées en heure locale ; les tests tournent dans le fuseau Europe/Paris.
 
 ## Fichiers
 
