@@ -252,6 +252,11 @@ const { chromium, open } = require('./lib');
       if (!window.jspdf) return true; const K = pdfKit(); K.title('Essai'); const n = K.doc.outline.root.children.length;
       return n === 1 || 'signets : ' + n;
     });
+    t('Logement avec travaux énergétiques : carnet d’information du logement', () => {
+      const b = S.parc.find(b => /logement|résidence/i.test(b.type) && score(b).m.th >= 1);
+      if (!b) return 'pas de logement avec déperdition dans la démo';
+      return investig(b, score(b)).some(x => /Carnet d'information/.test(x[0])) || 'carnet absent pour ' + b.nom;
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
