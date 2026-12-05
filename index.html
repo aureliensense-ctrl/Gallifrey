@@ -1072,7 +1072,7 @@ const eur=n=>fmt(Math.round(n))+" €";
 /* feuille Excel avec des colonnes assez larges pour être lues sans redimensionner */
 const xSheet=(data,opt)=>{const ws=XLSX.utils.json_to_sheet(data,opt),r=XLSX.utils.decode_range(ws['!ref']||'A1'),w=[];
  for(let c=r.s.c;c<=r.e.c;c++){let m=6;for(let y=r.s.r;y<=Math.min(r.e.r,500);y++){const v=ws[XLSX.utils.encode_cell({r:y,c})];if(v&&v.v!=null)m=Math.max(m,String(v.v).length)}w.push({wch:Math.min(m+2,60)})}
- ws['!cols']=w;return ws};
+ ws['!cols']=w;if(ws['!ref']&&r.e.r>0)ws['!autofilter']={ref:ws['!ref']};return ws};
 /* accord en nombre : nb(2,"bâtiment") → « 2 bâtiments » ; pluriel irrégulier en 3e argument */
 
 
