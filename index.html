@@ -163,7 +163,7 @@ textarea.code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:16
 #tour{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px #0004;z-index:8}#tour.gauche{right:auto;left:20px}#tour h3{margin:2px 0 6px}#tour p{margin:0 0 6px}#tour .bar{margin-top:8px;flex-wrap:wrap}
 @media(max-width:760px){#tour{right:8px;bottom:8px;left:8px;width:auto;padding:10px 12px;font-size:15px}#tour .bar{flex-wrap:nowrap;gap:6px}#tour .bar button{padding:0 10px}}
 .tourhi{outline:4px solid var(--warnline);outline-offset:4px;border-radius:6px;scroll-margin-top:124px}
-@media print{.nav,.skip,#tour,#toast,#tourbtn,.bar button,.presets,.views,.adm-only{display:none!important}
+@media print{.nav,.skip,#tour,#toast,#tourbtn,#rankq,.bar button,.presets,.views,.adm-only{display:none!important}
  body{background:#fff}.band{padding:14px 0}.card,.box,.alert,.kpi,tr,li,.fig{break-inside:avoid}h1,h2,h3{break-after:avoid}#ppiband,#objband,#explain{break-before:page}
  a{color:inherit;text-decoration:none}.navlinks{display:none}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
@@ -239,6 +239,8 @@ footer{font-size:13px;color:var(--mute)}
   <div>
     <div class="kpi" id="kpi"></div>
     <h2>Classement du parc</h2>
+    <input type="search" id="rankq" class="hide" placeholder="Rechercher un bâtiment, une adresse, un type…" aria-label="Rechercher dans le classement" aria-controls="rank" style="width:100%;margin:0 0 10px">
+    <p id="rankn" class="small mute" aria-live="polite" style="margin:-4px 0 8px"></p>
     <ol class="rank" id="rank"></ol>
   </div>
 </div></section>
@@ -457,11 +459,15 @@ function drawMap(){
 }
 function select(id,scroll){ui.sel=id;try{history.replaceState(null,'',location.pathname+location.search+'#b='+encodeURIComponent(id))}catch(_){}render();if(scroll)$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
+const deacc=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+$('rankq').addEventListener('input',()=>drawRank());
 function drawRank(){
  const R=ranked().sort((x,y)=>ui.scanned.has(y.b.id)-ui.scanned.has(x.b.id)),done=R.filter(x=>ui.scanned.has(x.b.id));
  const P_=inDos(),urg=done.filter(x=>x.s.G>=70).length,surf=P_.reduce((a,b)=>a+num(b.surf),0),mwh=P_.reduce((a,b)=>a+num(b.con)*num(b.surf),0)/1000,dtN=P_.filter(dtSoumis).length;
  $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u-tx)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div><div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>`;
- $('rank').innerHTML=R.map((x,i)=>{const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?' · alerte sécurité':''}${ok&&!lastDrone(x.b)?' · sans relevé drone':''}${ok&&(iforest()[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><div style="width:${ok?x.s.G:0}%;background:${c}"></div></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
+ const sq=$('rankq'),q=deacc((sq&&!sq.classList.toggle('hide',P_.length<8)?sq.value:'').trim()),vis=x=>!q||deacc([x.b.nom,x.b.adresse,x.b.type,x.b.client].join(' ')).includes(q),nv=R.filter(vis).length;
+ $('rankn').textContent=q?(nv?nb(nv,'bâtiment trouvé','bâtiments trouvés'):'Aucun bâtiment ne correspond à « '+sq.value.trim()+' »'):'';
+ $('rank').innerHTML=R.map((x,i)=>{if(!vis(x))return '';const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?' · alerte sécurité':''}${ok&&!lastDrone(x.b)?' · sans relevé drone':''}${ok&&(iforest()[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><div style="width:${ok?x.s.G:0}%;background:${c}"></div></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
  $('rank').querySelectorAll('.row').forEach(r=>{r.onclick=()=>select(r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
 
