@@ -455,7 +455,7 @@ function drawMap(){
  $('map').innerHTML=s;
  $('map').querySelectorAll('.bt').forEach(g=>{g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
-function select(id,scroll){ui.sel=id;render();if(scroll)$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+function select(id,scroll){ui.sel=id;try{history.replaceState(null,'',location.pathname+location.search+'#b='+encodeURIComponent(id))}catch(_){}render();if(scroll)$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
 function drawRank(){
  const R=ranked().sort((x,y)=>ui.scanned.has(y.b.id)-ui.scanned.has(x.b.id)),done=R.filter(x=>ui.scanned.has(x.b.id));
@@ -472,7 +472,7 @@ function drawFiche(){
  const s=score(b),m=s.m,[l,c]=cls(s.G),pos=ranked().findIndex(x=>x.b.id===b.id)+1,A=ui.admin;
  $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0" id="fnom" tabindex="-1">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
   <div style="text-align:right"><div class="big">${fmt(s.G)}<span style="font-size:22px;color:var(--mute)">/100</span></div><span class="badge" style="background:${c}">${l}</span><div class="small mute" style="margin-top:8px">Prochaine inspection : <b style="color:var(--ink)">${nextInsp(b,s).txt}</b></div></div></div>
-  <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button></div>
+  <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button><button id="linkbtn">Copier le lien de cette fiche</button></div>
   ${s.alerte?`<div class="alert">Alerte sécurité : ${m.ouv>=num(S.config.alerte.ouv)?`fissure de ${fmt(m.ouv,1)} mm`:`flèche de ${fmt(m.def)} mm`}. Le bâtiment passe en urgent quelle que soit la pondération.</div>`:''}${lastDrone(b)?'':`<div class="warnbox">Aucun relevé drone enregistré : l'indice est calculé sur les valeurs saisies dans la fiche, pas sur une mesure.${A?" Importez les fichiers du drone (onglet « Analyse des fichiers drone ») ou ajoutez l'inspection drone à l'historique.":""}</div>`}${postSinistre(b,s)}`;
  const types=Object.keys(S.config.types);
  const ident=A?`<div class="ident">
@@ -563,6 +563,7 @@ function drawBottom(b,s){
  if($('planctl'))$('planctl').onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+6);b.hist.push({id:uid(),d:isoD(d),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
  if($('hadd'))$('hadd').onclick=()=>{const x=$('hx').value.trim();if(!x){toast("Ajoutez une description");return}b.hist.push({id:uid(),d:$('hd').value||today(),t:$('ht').value,txt:x});changed()};
  $('pdfbtn').onclick=()=>makePDF(b);
+ $('linkbtn').onclick=()=>{const u=location.origin+location.pathname+'#b='+encodeURIComponent(b.id);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Lien copié : il ouvre directement la fiche « '+b.nom+' »'),()=>prompt('Lien direct vers cette fiche :',u))};
  if($('sondefile'))$('sondefile').onchange=e=>{const f=e.target.files[0];if(f)readSondes(f,b)};
  if($('sondeex'))$('sondeex').onclick=()=>saveFile(`EXEMPLE_SONDES_${stamp()}.csv`,sampleSondes(b));
 }
@@ -1801,6 +1802,9 @@ const TOUR=[
  const keep=f=>function(...a){const k=fkey(document.activeElement),r=f.apply(this,a);
   if(k&&(!document.activeElement||document.activeElement===document.body)){const n=document.querySelector(k);if(n&&n.focus)n.focus({preventScroll:true})}return r};
  render=keep(render);drawTabs=keep(drawTabs);drawPPI=keep(drawPPI);drawFiche=keep(drawFiche)}
+/* lien direct vers une fiche : adresse terminée par #b=<identifiant du bâtiment> */
+{const go=()=>{const m=location.hash.match(/^#b=([^&]+)/),id=m&&decodeURIComponent(m[1]),b=id&&S.parc.find(x=>x.id===id);if(b&&ui.sel!==id){ui.dossier=b.dossier;select(id,true)}};
+ addEventListener('hashchange',go);setTimeout(go,600)}
 /* accès réservé aux tests automatiques (tests/unit.js), actif seulement avec ?test dans l'adresse */
 if(/[?&]test\b/.test(location.search))window.__G=c=>eval(c);
 }

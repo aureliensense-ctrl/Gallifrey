@@ -274,6 +274,11 @@ const { chromium, open } = require('./lib');
     t('Date du jour en heure locale', () => {
       const d = new Date(2026, 0, 15, 0, 30); return isoD(d) === '2026-01-15' || isoD(d);
     });
+    t('Lien direct : ouvrir une fiche met #b=<id> dans l’adresse, et l’adresse ouvre la fiche', () => {
+      const id = S.parc[2].id; select(id); if (location.hash !== '#b=' + id) return 'hash ' + location.hash;
+      const autre = S.parc[4]; history.replaceState(null, '', '#b=' + autre.id); dispatchEvent(new HashChangeEvent('hashchange'));
+      return ui.sel === autre.id || 'fiche ' + ui.sel;
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
