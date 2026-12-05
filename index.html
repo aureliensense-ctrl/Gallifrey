@@ -1390,7 +1390,7 @@ function pdfKit(){const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4
  K.header=()=>{const C=S.config;doc.setFillColor(21,21,21);doc.rect(0,0,K.W,24,'F');doc.setFillColor(43,154,90);doc.rect(0,24,K.W,1.5,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(K.T(C.societe),K.M,11);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(K.T(C.sousTitre),K.M,17.5);doc.setFontSize(9);doc.text(K.T('Rapport n° '+K.ref),K.W-K.M,11,{align:'right'});doc.text(K.T('Édité le '+new Date().toLocaleDateString('fr-FR')),K.W-K.M,17,{align:'right'})};
  K.footer=lab=>{const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(K.T(`${S.config.societe} · ${lab} · rapport ${K.ref}`),K.M,290);doc.text(`${i} / ${np}`,K.W-K.M,290,{align:'right'})}};
  return K}
-function snapFor(b){if(!V.r)return null;if(cur()&&cur().id===b.id)return snap3D();V.force=b;build3D();const im=snap3D();V.force=null;build3D();return im}
+function snapFor(b){if(!V.r)return null;if(cur()&&cur().id===b.id&&!V.force)return snap3D();V.force=b;build3D();const im=snap3D();if(!V.batch){V.force=null;build3D()}return im}
 function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,,hex]=cls(s.G),{T,M,W}=K;
  if(opt.single){K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text(T(C.textes.rapportTitre),M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(b.nom),M,K.y);K.y+=8}
  else{K.y=22;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(T(`${opt.n}. ${b.nom}`),M,K.y);K.y+=8}
@@ -1452,7 +1452,10 @@ async function makeSynth(){if(!await needLib('pdf'))return;const K=pdfKit(),doc=
   K.need(120);K.title("Plan pluriannuel de travaux");K.para(`Budget annuel ${eur(cfg.budget)} TTC sur ${cfg.n} ans (${cfg.an0}-${cfg.an0+cfg.n-1}). Indice moyen du parc : ${fmt(E.e0.g)} aujourd'hui, ${fmt((E.rows[E.rows.length-1]||E.e0).g)} à la fin du plan. Les travaux de sécurité d'un bâtiment en alerte passent en première année ; une opération plus chère qu'une année de budget est découpée en tranches.`,9.5);K.y+=1;
   K.tbl(["Année","Travaux programmés","Montant TTC","Indice moyen après","Urgents après"],P.Y.map((y,i)=>[String(cfg.an0+i),y.items.length?y.items.map(x=>x.b.nom+" : "+x.t.nom+(x.tranche?" (tranche "+x.tranche+")":"")+(x.secu?" [sécurité]":"")).join("\n"):"rien",eur(y.tot),fmt(E.rows[i].g),String(E.rows[i].urg)]).concat(P.hors.length?[["Après "+(cfg.an0+cfg.n-1),P.hors.map(x=>x.b.nom+" : "+x.t.nom).join("\n"),eur(ht),"",""]]:[]),{columnStyles:{0:{cellWidth:18,fontStyle:'bold'},2:{halign:'right',cellWidth:26},3:{halign:'right',cellWidth:22},4:{halign:'right',cellWidth:20}}})}}
  {const mi=S.missions[ui.dossier]||{},ck=mi.checks||{};K.title("Préparation réglementaire du vol");K.tbl(["Point de contrôle","État"],MCHK.map(([k,l])=>[l,ck[k]?"fait":"à faire"]),{columnStyles:{1:{cellWidth:22}}})}
- R.forEach((x,i)=>{doc.addPage();if(doc.outline)K.bm=doc.outline.add(null,`${i+1}. ${x.b.nom}`,{pageNumber:doc.internal.getNumberOfPages()});writeBuilding(K,x.b,{n:i+1})});K.bm=null;
+ /* une fiche par bâtiment : la maquette affichée n'est restaurée qu'à la fin, et la page reste réactive (progression affichée) */
+ V.batch=true;try{for(const [i,x] of R.entries()){if(i%3===0){toast(`Rapport de synthèse : fiche ${i+1} sur ${R.length}…`);await new Promise(r=>setTimeout(r,0))}
+  doc.addPage();if(doc.outline)K.bm=doc.outline.add(null,`${i+1}. ${x.b.nom}`,{pageNumber:doc.internal.getNumberOfPages()});writeBuilding(K,x.b,{n:i+1})}}
+ finally{V.batch=false;if(V.force){V.force=null;build3D()}}K.bm=null;
  K.footer(ui.dossier);await saveFile(`SYNTHESE_${slug(ui.dossier)}_${stamp()}.pdf`,doc.output('blob'))}
 $('synthbtn').onclick=()=>makeSynth();
 const dms=x=>{const s=num(x)<0?-1:1,a=Math.abs(num(x)),d=Math.floor(a),mf=(a-d)*60,m=Math.floor(mf),sf=(mf-m)*60,se=Math.floor(sf),mi=Math.round((sf-se)*1e6);return `(${s*d},${s*m},${s*se},${s*mi})`};
