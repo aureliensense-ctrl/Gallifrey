@@ -291,6 +291,10 @@ const { chromium, open } = require('./lib');
       const c = [['05/12/2026', '2026-12-05'], ['5.12.2026', '2026-12-05'], ['05-12-26', '2026-12-05'], ['31/02/2026', ''], ['2026-03-01', '2026-03-01'], ['46361', '2026-12-05']];
       const ko = c.filter(([a, b]) => toISO(a) !== b); return !ko.length || ko.map(([a]) => a + ' → ' + toISO(a)).join(', ');
     });
+    t('Nombres à la française : espaces, milliers, virgule', () => {
+      const c = [['5 200', 5200], ['5\u202f200', 5200], ['1.234,5', 1234.5], ['1,234.5', 1234.5], ['12,5', 12.5], ['5 200 m²', 5200], ['abc', 0], [7, 7], [null, 0]];
+      const ko = c.filter(([a, b]) => num(a) !== b); return !ko.length || ko.map(([a]) => a + ' → ' + num(a)).join(', ');
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
