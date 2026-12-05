@@ -271,6 +271,9 @@ const { chromium, open } = require('./lib');
       const m = a => a.reduce((x, l) => x + +l[3], 0) / a.length;
       return (occ.length && m(occ) > m(nuit)) || 'profil décalé';
     });
+    t('Date du jour en heure locale', () => {
+      const d = new Date(2026, 0, 15, 0, 30); return isoD(d) === '2026-01-15' || isoD(d);
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';

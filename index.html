@@ -294,7 +294,8 @@ const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d,
 const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const today=()=>new Date().toISOString().slice(0,10);
+/* date du jour en heure locale (toISOString donne la date UTC : la veille entre minuit et 1 ou 2 h en France) */
+const isoD=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=()=>isoD(new Date());
 const frDate=d=>d?d.split('-').reverse().join('/'):'';
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+p(d.getMonth()+1)+'_'+p(d.getHours())+p(d.getMinutes())};
 const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase().slice(0,40);
@@ -559,7 +560,7 @@ function drawBottom(b,s){
   <ul class="hist">${H.map(h=>`<li class="${h.t==="Contrôle drone prévu"?'prev':''}"><time>${frDate(h.d)}</time> · <b>${esc(h.t)}</b>${A?` <button class="sm del" data-delh="${esc(h.id)}">Supprimer</button>`:''}<br><span>${esc(h.txt)}</span></li>`).join('')||'<li class="mute">Aucun historique.</li>'}</ul>
   ${A?`<div class="ident" style="margin-top:8px"><div><label>Date</label><input type="date" id="hd" value="${today()}"></div><div><label>Type</label><select id="ht">${HT.map(t=>`<option>${t}</option>`).join('')}</select></div><div style="grid-column:span 2"><label>Description</label><input id="hx"></div></div><div class="bar"><button class="sm" id="hadd">Ajouter à l'historique</button></div>`:''}</div>`;
  if($('clrsim'))$('clrsim').onclick=()=>{ui.sim[b.id]=[];drawFiche()};
- if($('planctl'))$('planctl').onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+6);b.hist.push({id:uid(),d:d.toISOString().slice(0,10),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
+ if($('planctl'))$('planctl').onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+6);b.hist.push({id:uid(),d:isoD(d),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
  if($('hadd'))$('hadd').onclick=()=>{const x=$('hx').value.trim();if(!x){toast("Ajoutez une description");return}b.hist.push({id:uid(),d:$('hd').value||today(),t:$('ht').value,txt:x});changed()};
  $('pdfbtn').onclick=()=>makePDF(b);
  if($('sondefile'))$('sondefile').onchange=e=>{const f=e.target.files[0];if(f)readSondes(f,b)};
