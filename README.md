@@ -5,6 +5,7 @@ Prototype numérique du projet Gallifrey Droning Diagnostic (Olympiades climat e
 Site : https://aureliensense-ctrl.github.io/Gallifrey/
 
 Démonstration (jury, QR code) : https://aureliensense-ctrl.github.io/Gallifrey/?demo ouvre une visite guidée en 8 étapes, environ 3 minutes : parc vu du drone, classement, pondération, fiche du bâtiment le plus prioritaire, maquette 3D, notes, travaux simulés, plan pluriannuel. Le bouton « Visite guidée en 3 minutes » en haut de la page la lance aussi.
+QR code de cette adresse, à imprimer sur un poster ou une diapositive : `icons/qr-demo.png` (656 × 656 pixels) ou `icons/qr-demo.svg` (vectoriel).
 
 Outil de diagnostic du bâti par drone (LiDAR, caméra thermique, sondes) : indice de priorité P = α × état physique + β × performance & confort + γ × enjeux, maquette 3D, préconisations de travaux chiffrées, contexte du site (Géorisques, ADEME), plans à jour, rapports PDF et export IFC.
 
