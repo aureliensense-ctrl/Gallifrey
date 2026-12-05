@@ -1017,7 +1017,7 @@ function applyImport(){if(!IMP)return;const p=IMP;IMP=null;const keep=ui.dossier
  p.add.forEach(o=>{const b=newBuilding(o.dossier||keep||"Import");const id=o.id;Object.assign(b,o);b.id=id;b.dossier=o.dossier||b.dossier});
  Object.entries(p.des).forEach(([id,list])=>{const b=S.parc.find(x=>x.id===id);if(b)b.des=list});
  p.his.forEach(([id,h])=>{const b=S.parc.find(x=>x.id===id);if(b&&!b.hist.some(x=>x.d===h.d&&x.t===h.t&&x.txt===h.txt))b.hist.push(h)});
- S.parc.forEach(b=>ui.scanned.add(b.id));if(p.add[0])ui.dossier=p.add[0].dossier||keep;else ui.dossier=keep;changed();toast("Données intégrées");$('ximpprev').innerHTML='';
+ S.parc.forEach(b=>{normB(b);ui.scanned.add(b.id)});if(p.add[0])ui.dossier=p.add[0].dossier||keep;else ui.dossier=keep;changed();toast("Données intégrées");if($('ximpprev'))$('ximpprev').innerHTML='';
 }
 
 /* ---------- sondes ---------- */

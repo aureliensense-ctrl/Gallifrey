@@ -261,6 +261,10 @@ const { chromium, open } = require('./lib');
       const b = normB({ id: 'zz', nom: '', L: 'x', P: -3, niv: 1e9, lat: 'n', lon: null });
       return (b.L === 20 && b.P === 12 && b.niv === 30 && b.nom === 'Bâtiment sans nom' && b.lat > 49 && b.lat < 51) || JSON.stringify([b.L, b.P, b.niv, b.nom, b.lat]);
     });
+    t('Import Excel : niveaux absurdes ramenés à 30', () => {
+      const b0 = S.parc[0], n0 = b0.niv; IMP = { types: [], upd: [[b0.id, { niv: 1e9 }]], add: [], des: {}, his: [] }; applyImport();
+      const v = b0.niv; b0.niv = n0; return v === 30 || 'niv = ' + v;
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
