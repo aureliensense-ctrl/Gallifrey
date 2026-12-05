@@ -1056,7 +1056,7 @@ async function readSondes(f,b){
 function sampleSondes(b){const r=rng(99),out=["date;temperature_C;humidite_pct;co2_ppm;cov_ug_m3;pm25_ug_m3"],d0=new Date();d0.setDate(d0.getDate()-7);d0.setMinutes(0,0,0);
  for(let i=0;i<7*24;i++){const d=new Date(d0.getTime()+i*36e5),h=d.getHours(),occ=h>=8&&h<=17&&d.getDay()%6!==0;
   const t=num(b.temp)-1+(occ?1.2:-.6)+(r()-.5),hu=num(b.hum)+(r()-.5)*6,c=occ?num(b.co2)*(.75+r()*.5):450+r()*120;
-  const cv=(opt(b.cov)??250)*(occ?1.1:.8)*(.85+r()*.3),pm=(opt(b.pm25)??12)*(.7+r()*.6);out.push(`${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,16)};${t.toFixed(1).replace('.',',')};${hu.toFixed(0)};${c.toFixed(0)};${cv.toFixed(0)};${pm.toFixed(1).replace('.',',')}`)}
+  const cv=(opt(b.cov)??250)*(occ?1.1:.8)*(.85+r()*.3),pm=(opt(b.pm25)??12)*(.7+r()*.6);const p2=x=>String(x).padStart(2,'0');out.push(`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(h)}:00;${t.toFixed(1).replace('.',',')};${hu.toFixed(0)};${c.toFixed(0)};${cv.toFixed(0)};${pm.toFixed(1).replace('.',',')}`)}
  return out.join("\n")}
 
 
