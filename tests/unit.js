@@ -287,6 +287,10 @@ const { chromium, open } = require('./lib');
     t('Ajout de mois sans débordement (31 août + 6 mois = fin février)', () => {
       const d = addMo(new Date(2026, 7, 31, 12), 6); return isoD(d) === '2027-02-28' || isoD(d);
     });
+    t('Dates importées : formats français, dates impossibles refusées', () => {
+      const c = [['05/12/2026', '2026-12-05'], ['5.12.2026', '2026-12-05'], ['05-12-26', '2026-12-05'], ['31/02/2026', ''], ['2026-03-01', '2026-03-01'], ['46361', '2026-12-05']];
+      const ko = c.filter(([a, b]) => toISO(a) !== b); return !ko.length || ko.map(([a]) => a + ' → ' + toISO(a)).join(', ');
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
