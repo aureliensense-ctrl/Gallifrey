@@ -1783,6 +1783,9 @@ const TOUR=[
  $('tourbtn').onclick=()=>show(0);$('tours').onclick=()=>show(ti+1);$('tourp').onclick=()=>show(ti-1);$('tourq').onclick=()=>show(-1);
  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape')show(-1)});
  if(/[?&]demo\b/.test(location.search))setTimeout(()=>show(0),400)}
+/* textes par défaut d'un nouveau bâtiment : sélectionnés au clic, la saisie les remplace */
+{const DEF=new Set(["Nouveau bâtiment","Adresse, code postal ville","Client"]);
+ document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[data-f]')&&DEF.has(t.value)){t.select();t.addEventListener('mouseup',ev=>ev.preventDefault(),{once:true})}})}
 /* clavier : après un re-rendu, le focus revient sur l'élément équivalent au lieu de repartir en haut de la page */
 {const fkey=e=>{if(!e||e===document.body)return null;if(e.id)return '#'+CSS.escape(e.id);
   for(const x of e.attributes)if(x.name.startsWith('data-'))return `${e.localName}[${x.name}="${CSS.escape(x.value)}"]`;return null};
