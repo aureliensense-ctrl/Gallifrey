@@ -703,7 +703,7 @@ function build3D(){
  if(pt){const m=new T.Mesh(new T.PlaneGeometry(L,P),new T.MeshBasicMaterial({map:pt,transparent:true,opacity:.95}));m.rotation.x=-Math.PI/2;m.position.y=.06;g.add(m);body.material.forEach(x=>{x.transparent=true;x.opacity=.22});g.traverse(o=>{if(o!==body&&o.material===glassM)o.visible=false})}
  addContext(g,b);addCloud(g,b);
  /* arbres autour de la parcelle */
- if(ui.filt.ctx&&!ot){const trunk=new T.MeshLambertMaterial({color:0x6b4f36}),leaf=new T.MeshLambertMaterial({color:0x4f7a3a,flatShading:true}),tg=new T.CylinderGeometry(.22,.3,3,7),cg=new T.IcosahedronGeometry(2.4,1);
+ if(ui.filt.ctx&&!ot){const trunk=new T.MeshLambertMaterial({color:0x6b4f36}),leaf=new T.MeshLambertMaterial({color:0x4f7a3a}),tg=new T.CylinderGeometry(.22,.3,3,7),cg=new T.IcosahedronGeometry(2.4,1);
   for(let i=0;i<9;i++){const a=r()*Math.PI*2,d=R/2+9+r()*18,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<L/2+5&&Math.abs(z)<P/2+5||V.nb.some(([a,c,rr])=>Math.hypot(x-a,z-c)<rr))continue;const s=.8+r()*.6,t=new T.Mesh(tg,trunk);t.position.set(x,1.5*s,z);t.scale.setScalar(s);t.castShadow=true;g.add(t);const c=new T.Mesh(cg,leaf);c.position.set(x,(3+1.6)*s,z);c.scale.setScalar(s);c.castShadow=true;g.add(c)}}
  V.o.ty=H/2;V.o.dist=Math.max(34,Math.max(L,P,H)*2.4);cam();
 }
