@@ -238,6 +238,11 @@ const { chromium, open } = require('./lib');
       for (const v of ['syn', 'trav', 'suivi']) { ui.tab = v; render(); const r = document.body.innerText.match(/[a-zéè]\((s|x)\)/g); if (r) m.push(v + ' : ' + r.join(', ')); }
       ui.tab = 'syn'; render(); return !m.length || m.join(' ; ');
     });
+    t('bâtiment sans relevé drone : signalé, premier relevé à programmer', () => {
+      const b = S.parc[0], h = b.hist; b.hist = h.filter(x => x.t !== 'Inspection drone'); ui.sel = b.id; render();
+      const ok = nextInsp(b).txt === 'premier relevé drone à programmer' && /Aucun relevé drone enregistré/.test($('fhead').textContent) && /sans relevé drone/.test($('rank').textContent);
+      b.hist = h; render(); return ok || 'non signalé';
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
