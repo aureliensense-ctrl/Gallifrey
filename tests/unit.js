@@ -248,6 +248,10 @@ const { chromium, open } = require('./lib');
       const fine = S.parc.find(b => { const m = score(b).m; return m.ouv > 0.2 && m.ouv <= 2 && m.nf; }), large = S.parc.find(b => score(b).m.ouv > 2);
       return (fine && large && f(fine) && !f(large)) || 'fine ' + (fine && f(fine)) + ', large ' + (large && f(large));
     });
+    t('PDF : chaque titre de section devient un signet', () => {
+      if (!window.jspdf) return true; const K = pdfKit(); K.title('Essai'); const n = K.doc.outline.root.children.length;
+      return n === 1 || 'signets : ' + n;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
