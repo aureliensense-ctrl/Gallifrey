@@ -252,6 +252,10 @@ const { chromium, open } = require('./lib');
       if (!window.jspdf) return true; const K = pdfKit(); K.title('Essai'); const n = K.doc.outline.root.children.length;
       return n === 1 || 'signets : ' + n;
     });
+    t('IFC : le site porte l’adresse postale', () => {
+      const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
+      return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
