@@ -1000,7 +1000,7 @@ async function readImport(f){
   if(k.startsWith("bat")||(h.includes("nom")&&!h.includes("ref_batiment")))bat=r;else if(k.startsWith("deso")||h.includes("facade"))des=r;else if(k.startsWith("hist")||h.includes("description"))his=r});
  const err=[],warn=[],plan={upd:[],add:[],des:{},his:[],types:[]},refMap={},blank=r=>!Object.values(r).some(v=>String(v).trim());
  bat.forEach((r,i)=>{const L=`Batiments ligne ${i+2}`;if(blank(r))return;if(!String(r.nom).trim()){err.push(L+" : nom manquant");return}
-  const o={};BAT_COLS.forEach(([h,k])=>{const v=r[nk(h)];if(k==="id"||v===undefined||String(v).trim()==="")return;if(NUMK.includes(k)){const x=parseFloat(String(v).replace(',','.'));if(isFinite(x))o[k]=x;else warn.push(`${L} : « ${v} » n'est pas un nombre (${h}), valeur ignorée`)}else o[k]=String(v).trim()});
+  const o={};BAT_COLS.forEach(([h,k])=>{const v=r[nk(h)];if(k==="id"||v===undefined||String(v).trim()==="")return;if(NUMK.includes(k)){const x=numNaN(v);if(isFinite(x))o[k]=x;else warn.push(`${L} : « ${v} » n'est pas un nombre (${h}), valeur ignorée`)}else o[k]=String(v).trim()});
   if(o.type&&!(o.type in S.config.types)&&!plan.types.includes(o.type)){plan.types.push(o.type);warn.push(`Type « ${o.type} » inconnu : ajouté avec une sensibilité de 50`)}
   const ref=String(r.ref||"").trim(),ex=S.parc.find(b=>b.id===ref)||S.parc.find(b=>nk(b.nom)===nk(o.nom)&&nk(b.dossier)===nk(o.dossier||ui.dossier));
   if(ex){plan.upd.push([ex.id,o]);if(ref)refMap[ref]=ex.id;refMap[ex.id]=ex.id}else{const id=ref&&!S.parc.some(b=>b.id===ref)?ref:"b"+uid();plan.add.push(Object.assign({id},o));if(ref)refMap[ref]=id}});
