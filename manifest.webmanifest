@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Gallifrey Droning Diagnostic",
   "short_name": "Gallifrey",
   "description": "Diagnostic du bâti par drone : indice de priorité, maquette 3D, préconisations de travaux et rapport client.",
@@ -9,8 +10,68 @@
   "background_color": "#ffffff",
   "theme_color": "#151515",
   "icons": [
-    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icons/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
+  "shortcuts": [
+    {
+      "name": "Visite guidée en 3 minutes",
+      "short_name": "Visite guidée",
+      "url": "./?demo",
+      "icons": [
+        {
+          "src": "icons/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/capture-large.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Plan du parc et classement des bâtiments par priorité"
+    },
+    {
+      "src": "icons/capture-mobile.jpg",
+      "sizes": "390x844",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Fiche d'un bâtiment : indice, alerte sécurité et rapport PDF"
+    }
   ]
 }
