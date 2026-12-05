@@ -279,7 +279,7 @@ footer{font-size:13px;color:var(--mute)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lin=(x,a,b)=>b===a?(x>=b?100:0):Math.max(0,Math.min(100,(x-a)/(b-a)*100));
-const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});const nb=(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?(p||s.split(" ").map(w=>w+"s").join(" ")):s);
 const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -371,7 +371,7 @@ function demoState(){
   const [nom,adresse,client,type,annee,surf,occ,niv,L,P,nf,ouv,def,th,inf,temp,hum,co2,con]=x,r=rng(i*7919+13);
   const sl=SLOTS[i%SLOTS.length],b={id:"b"+(i+1),dossier:DEMO_DOS(i),x:i<10?sl[0]+sl[2]/2:400,y:i<10?sl[1]+sl[3]/2:240,nom,adresse,client,type,annee,surf,occ,niv,L,P,temp,hum,co2,con,note:"",des:[],hist:[]};
   b.des=genDes(b,r,nf,ouv,def,th,inf);
-  b.hist=[{id:uid(),d:"2026-11-18",t:"Inspection drone",txt:`Relevé LiDAR + thermique complet : ${b.des.length} désordre(s) repéré(s).`},
+  b.hist=[{id:uid(),d:"2026-11-18",t:"Inspection drone",txt:`Relevé LiDAR + thermique complet : ${nb(b.des.length,'désordre repéré','désordres repérés')}.`},
    {id:uid(),d:"2026-11-20",t:"Pose de sondes",txt:"Sondes T°, humidité et CO₂ posées pour 7 jours dans les locaux occupés."}];
   if(i%3!==2)b.hist.push({id:uid(),d:`${2019+i%5}-0${1+i%8}-1${i%9}`,t:"Travaux",txt:OLDWORKS[i%OLDWORKS.length]+"."});
   if(i%2===0)b.hist.push({id:uid(),d:`${2015+i%4}-10-0${1+i%8}`,t:"Inspection classique",txt:"Visite visuelle depuis le sol et nacelle, rapport papier."});
@@ -1059,7 +1059,7 @@ const fsize=n=>n>1048576?fmt(n/1048576,1)+" Mo":fmt(Math.max(1,n/1024))+" ko";
 const azLabel=a=>{const x=((num(a)%360)+360)%360;return ["Nord","Nord-est","Est","Sud-est","Sud","Sud-ouest","Ouest","Nord-ouest"][Math.round(x/45)%8]+` (${fmt(x)}°)`};
 const eur=n=>fmt(Math.round(n))+" €";
 /* accord en nombre : nb(2,"bâtiment") → « 2 bâtiments » ; pluriel irrégulier en 3e argument */
-const nb=(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?(p||s.split(" ").map(w=>w+"s").join(" ")):s);
+
 
 function normState(o){o=normState1(o);const C=o.config;
  if((C.ver||0)<7){const d=defaultConfig();C.ind=d.ind;C.travaux.forEach(t=>{if(t.id==="t6"&&num(t.seuil)===65)t.seuil=70;if(t.id==="t7"&&num(t.seuil)===1200)t.seuil=1000});d.travaux.filter(t=>!C.travaux.some(x=>x.id===t.id)).forEach(t=>C.travaux.push(t));C.ver=7}
@@ -1314,7 +1314,7 @@ function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML=''
  <div class="card" data-drop><h3>Nuage de points LiDAR</h3><p class="small mute">Fichiers .las (non compressé), .xyz, .txt, .csv ou .ply texte. Le côté le plus long est pris comme façade principale.</p>
   <div class="ident" style="grid-template-columns:minmax(0,1fr)"><div>${fl("li",".las,.xyz,.txt,.csv,.ply,.laz")}</div></div>
   <div class="bar"><button class="main sm" data-ango="li">Analyser</button><button class="sm" data-anex="li">Essayer avec un exemple</button><button class="link" data-andl="li">télécharger le nuage d'exemple</button></div>
-  ${li?`<div class="prevw"><p style="margin:0 0 6px"><b>${fmt(li.n)} points</b> lus, ${fmt(li.nb)} sur le bâtiment · orientation ${li.ang}°</p><ul class="small"><li>Emprise mesurée : ${fmt(li.L,1)} × ${fmt(li.P,1)} m, hauteur ${fmt(li.H,1)} m (${li.niv} niveau(x))</li><li>Affaissement maximal de la toiture : ${fmt(li.roofSag)} mm</li>${li.fz.map(([f,mm])=>`<li>Façade ${esc(FACES[f])} : écart maximal ${fmt(mm)} mm</li>`).join('')}<li><b>${nb(li.des.length,"déformation")}</b> au-delà des seuils</li></ul><p class="small mute" style="margin:0">Le nuage est affiché dans la maquette 3D (case « Nuage de points »).</p>
+  ${li?`<div class="prevw"><p style="margin:0 0 6px"><b>${fmt(li.n)} points</b> lus, ${fmt(li.nb)} sur le bâtiment · orientation ${li.ang}°</p><ul class="small"><li>Emprise mesurée : ${fmt(li.L,1)} × ${fmt(li.P,1)} m, hauteur ${fmt(li.H,1)} m (${nb(li.niv,'niveau','niveaux')})</li><li>Affaissement maximal de la toiture : ${fmt(li.roofSag)} mm</li>${li.fz.map(([f,mm])=>`<li>Façade ${esc(FACES[f])} : écart maximal ${fmt(mm)} mm</li>`).join('')}<li><b>${nb(li.des.length,"déformation")}</b> au-delà des seuils</li></ul><p class="small mute" style="margin:0">Le nuage est affiché dans la maquette 3D (case « Nuage de points »).</p>
    ${impact(b,li.after)}<div class="bar"><button class="sm main" data-anap="li">Appliquer les dimensions et les déformations</button></div></div>`:''}</div>
  </div>
  <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="anarch" ${a.arch?'checked':''}> Ranger les fichiers analysés dans les documents du dossier</label></div>`}
@@ -1338,7 +1338,7 @@ $('fanalyse').addEventListener('click',async e=>{const el=e.target.closest('butt
  if(el.dataset.anap){const k=el.dataset.anap,r=a[k].res;if(!r)return;let txt="";
   if(k==="th"){b.des=b.des.filter(d=>!(d.face===r.face&&(d.t==="deperdition"||d.t==="infiltration"))).concat(r.res);txt=`Analyse thermographique automatique (façade ${FACES[r.face]}) : ${nb(r.nh,"zone")} de déperdition, ${nb(r.nc,"zone froide")}, ${fmt(r.pct,1)} % de la façade en déperdition.`}
   else if(k==="fi"){b.des=b.des.concat(r.res);txt=`Détection automatique sur photo (façade ${FACES[r.face]}) : ${nb(r.res.length,"fissure")}, ouverture maximale ≈ ${fmt(Math.max(...r.res.map(d=>d.ouv)),1)} mm.`}
-  else{b.L=r.L;b.P=r.P;b.niv=r.niv;b.des=b.des.filter(d=>d.t!=="deformation").concat(r.des);V.cloud={b:b.id,pts:r.pts,H:Hgt(b)};txt=`Analyse automatique du nuage LiDAR (${fmt(r.n)} points) : emprise ${fmt(r.L,1)} × ${fmt(r.P,1)} m, hauteur ${fmt(r.H,1)} m, ${r.des.length} déformation(s).`}
+  else{b.L=r.L;b.P=r.P;b.niv=r.niv;b.des=b.des.filter(d=>d.t!=="deformation").concat(r.des);V.cloud={b:b.id,pts:r.pts,H:Hgt(b)};txt=`Analyse automatique du nuage LiDAR (${fmt(r.n)} points) : emprise ${fmt(r.L,1)} × ${fmt(r.P,1)} m, hauteur ${fmt(r.H,1)} m, ${nb(r.des.length,'déformation','déformations')}.`}
   b.hist.push({id:uid(),d:today(),t:"Inspection drone",txt});a[k].res=null;changed();toast("Résultats intégrés au bâtiment")}
 });
 
@@ -1369,11 +1369,12 @@ function snapFor(b){if(!V.r)return null;if(cur()&&cur().id===b.id)return snap3D(
 function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,,hex]=cls(s.G),{T,M,W}=K;
  if(opt.single){K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text(T(C.textes.rapportTitre),M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(b.nom),M,K.y);K.y+=8}
  else{K.y=22;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(T(`${opt.n}. ${b.nom}`),M,K.y);K.y+=8}
- K.tbl(["Informations",""],[["Client",b.client],["Dossier",b.dossier],["Adresse",b.adresse],["Localisation",`${fmt(b.lat,5)}, ${fmt(b.lon,5)} · façade principale orientée ${azLabel(b.azim)}`],["Type",b.type],["Année de construction",b.annee],["Surface",fmt(b.surf)+" m²"],["Niveaux / emprise",`${b.niv} niveau(x) · ${fmt(b.L,1)} × ${fmt(b.P,1)} m`],["Occupants",fmt(b.occ)],["Dernier relevé drone",frDate(lastDrone(b))||"-"],["Diagnostiqueur",C.diagnostiqueur+(C.contact?" · "+C.contact:"")]],{theme:'plain',showHead:'never',columnStyles:{0:{fontStyle:'bold',cellWidth:48}},styles:{font:'helvetica',fontSize:10,cellPadding:1.5}});
+ K.tbl(["Informations",""],[["Client",b.client],["Dossier",b.dossier],["Adresse",b.adresse],["Localisation",`${fmt(b.lat,5)}, ${fmt(b.lon,5)} · façade principale orientée ${azLabel(b.azim)}`],["Type",b.type],["Année de construction",b.annee],["Surface",fmt(b.surf)+" m²"],["Niveaux / emprise",`${nb(b.niv,'niveau','niveaux')} · ${fmt(b.L,1)} × ${fmt(b.P,1)} m`],["Occupants",fmt(b.occ)],["Dernier relevé drone",frDate(lastDrone(b))||"-"],["Diagnostiqueur",C.diagnostiqueur+(C.contact?" · "+C.contact:"")]],{theme:'plain',showHead:'never',columnStyles:{0:{fontStyle:'bold',cellWidth:48}},styles:{font:'helvetica',fontSize:10,cellPadding:1.5}});
  K.need(40);doc.setFillColor(242,243,240);doc.roundedRect(M,K.y,W-2*M,34,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(34);doc.setTextColor(...K.rgb(hex));doc.text(String(Math.round(s.G)),M+6,K.y+19);doc.setFontSize(11);doc.setTextColor(90);doc.text('/100 - indice de priorité',M+6,K.y+27);
  doc.setFillColor(...K.rgb(hex));doc.roundedRect(M+58,K.y+8,32,8,4,4,'F');doc.setTextColor(255);doc.setFontSize(10);doc.text(T(cl),M+74,K.y+13.4,{align:'center'});
  ["P","F","E"].forEach((k,i)=>{const yy=K.y+8+i*8,x0=M+98;doc.setTextColor(40);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(T(BL[k]),x0,yy+3);doc.setFillColor(220,222,219);doc.rect(x0+38,yy,40,3.5,'F');doc.setFillColor(...K.rgb(cls(s[k])[2]));doc.rect(x0+38,yy,40*s[k]/100,3.5,'F');doc.text(String(Math.round(s[k])),x0+80,yy+3)});K.y+=40;
- if(s.alerte){K.need(12);doc.setFillColor(215,38,61);doc.rect(M,K.y,W-2*M,10,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T(`Alerte sécurité : ${m.ouv>=num(C.alerte.ouv)?'fissure de '+fmt(m.ouv,1)+' mm':'flèche de '+fmt(m.def)+' mm'}. Mise en sécurité à engager sans attendre.`),M+4,K.y+6.5);K.y+=16}
+ if(s.alerte){const tt=C.W.p+C.W.f+C.W.e||1,raw=(C.W.p*s.P+C.W.f*s.F+C.W.e*s.E)/tt;K.need(17);doc.setFillColor(215,38,61);doc.rect(M,K.y,W-2*M,15,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T(`Alerte sécurité : ${m.ouv>=num(C.alerte.ouv)?'fissure de '+fmt(m.ouv,1)+' mm':'flèche de '+fmt(m.def)+' mm'}. Mise en sécurité à engager sans attendre.`),M+4,K.y+6);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(T(raw<s.G-0.5?`L'indice pondéré (${fmt(raw,1)}) est relevé au plancher d'urgence (${fmt(s.G)}) quelle que soit la pondération.`:`Le bâtiment est classé urgent quelle que soit la pondération.`),M+4,K.y+11.5);K.y+=21}
  const im=snapFor(b);if(im){const w=W-2*M;let h=Math.min(w/im.ar,266-K.y);if(h<55){doc.addPage();K.y=20;h=Math.min(w/im.ar,120)}const iw=Math.min(w,h*im.ar);doc.addImage(im.url,'JPEG',M+(w-iw)/2,K.y,iw,h);K.y+=h+5;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text(T("Maquette 3D issue du relevé LiDAR, désordres relevés en surimpression."),W/2,K.y,{align:'center'});K.y+=6}
  doc.addPage();K.y=20;K.title("Mesures relevées");
  K.tbl(["Indicateur","Source","Valeur","Note /100"],C.ind.filter(i=>i.blk!=="E").map(i=>[i.id==="tdev"?"Température intérieure (confort 18 à 26 °C)":i.id==="hum"?"Humidité relative (confort 30 à 70 %)":i.lab,i.src,i.id==="tdev"?fmt(m.temp,1)+" °C":i.id==="hum"?fmt(m.hum)+" %":i.id==="dpe"?(m.dpe!=null?DPEL[m.dpe]:DPEL[dpeEst(m.con)]+" (estimée)"):m[i.id]==null?"non mesuré":fmt(m[i.id],1)+" "+i.u,s.n[i.id]==null?"-":String(Math.round(s.n[i.id]))]),{columnStyles:{2:{halign:'right'},3:{halign:'right'}}});
@@ -1538,7 +1539,7 @@ async function plansPages(K,b){const doc=K.doc,{T,M,W}=K,list=[],aw=W-2*M-8;
  return list.length}
 async function makePlans(b){if(!await needLib('pdf'))return;const K=pdfKit(),doc=K.doc,{T,M}=K;
  K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text(T("Plans de relevé à jour"),M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(b.nom),M,K.y);K.y+=10;
- K.tbl(["Cartouche",""],[["Adresse",b.adresse],["Client",b.client],["Relevé",`Drone LiDAR + caméra thermique, ${frDate(lastDrone(b))||"date à préciser"}`],["Emprise",`${fmt(b.L,1)} x ${fmt(b.P,1)} m, ${b.niv} niveau(x), hauteur ${fmt(Hgt(b),1)} m`],["Plan d'origine",planDoc(b)?planDoc(b).nom:"aucun plan rangé dans les documents"],["Établi par",S.config.diagnostiqueur]],{theme:'plain',showHead:'never',columnStyles:{0:{fontStyle:'bold',cellWidth:42}}});
+ K.tbl(["Cartouche",""],[["Adresse",b.adresse],["Client",b.client],["Relevé",`Drone LiDAR + caméra thermique, ${frDate(lastDrone(b))||"date à préciser"}`],["Emprise",`${fmt(b.L,1)} x ${fmt(b.P,1)} m, ${nb(b.niv,'niveau','niveaux')}, hauteur ${fmt(Hgt(b),1)} m`],["Plan d'origine",planDoc(b)?planDoc(b).nom:"aucun plan rangé dans les documents"],["Établi par",S.config.diagnostiqueur]],{theme:'plain',showHead:'never',columnStyles:{0:{fontStyle:'bold',cellWidth:42}}});
  await plansPages(K,b);K.footer(b.nom);await saveFile(`PLANS_${slug(b.nom)}_${stamp()}.pdf`,doc.output('blob'))}
 $('plansbtn').onclick=()=>{const b=cur();if(b)makePlans(b)};
 
