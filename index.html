@@ -848,7 +848,7 @@ function render0(){
  $('htitle').textContent=S.config.textes.titre;$('htext').textContent=S.config.textes.intro;drawDos(solo);
  document.body.classList.toggle('isadm',ui.admin);$('brand').textContent=S.config.societe;
  $('admbtn').textContent=ui.admin?"Quitter le mode admin":"Mode admin";$('admbtn').classList.toggle('on',ui.admin);
- $('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures de démonstration.`;
+ {const v=new Date(document.lastModified);$('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures de démonstration.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}`}
  syncW();drawMap();drawRank();drawPPI();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
@@ -1750,7 +1750,7 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',docum
 /* barre de navigation : la partie à l'écran est mise en évidence */
 {const links=[...document.querySelectorAll('#navlinks a')],nl=$('navlinks'),io=new IntersectionObserver(es=>{es.forEach(x=>{if(x.isIntersecting)links.forEach(a=>{const on=a.getAttribute('href')==='#'+x.target.id;a.classList.toggle('cur',on);
   /* sur téléphone, le lien de la section affichée reste visible dans le menu qui défile */
-  if(on&&(a.offsetLeft<nl.scrollLeft||a.offsetLeft+a.offsetWidth>nl.scrollLeft+nl.clientWidth))nl.scrollTo({left:a.offsetLeft-nl.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})})})},{rootMargin:'-40% 0px -55% 0px'});
+  if(on&&(a.offsetLeft<nl.scrollLeft||a.offsetLeft+a.offsetWidth>nl.scrollLeft+nl.clientWidth))nl.scrollTo({left:a.offsetLeft-nl.clientWidth/2+a.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})})},{rootMargin:'-40% 0px -55% 0px'});
  ['parcband','ppiband','objband','fiche-band','docband','adminpanel','explain'].forEach(id=>$(id)&&io.observe($(id)))}
 /* menus qui débordent : fondu sur le bord droit tant qu'il reste des onglets à faire défiler */
 {const fade=()=>document.querySelectorAll('.navlinks,.tabs').forEach(e=>e.classList.toggle('more',e.scrollLeft+e.clientWidth<e.scrollWidth-4));
