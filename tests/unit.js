@@ -295,6 +295,10 @@ const { chromium, open } = require('./lib');
       const c = [['5 200', 5200], ['5\u202f200', 5200], ['1.234,5', 1234.5], ['1,234.5', 1234.5], ['12,5', 12.5], ['5 200 m²', 5200], ['abc', 0], [7, 7], [null, 0]];
       const ko = c.filter(([a, b]) => num(a) !== b); return !ko.length || ko.map(([a]) => a + ' → ' + num(a)).join(', ');
     });
+    t('Sondes : CO₂ « 1 250 » lu 1 250 ppm, cellule vide ignorée', () => {
+      const rows = [{ co2: '1 250' }, { co2: '' }, { co2: '1 800' }, { co2: 'n/a' }], ic = iconeSondes(rows, 'co2', null);
+      return (ic && ic.n === 2 && ic.f1 === 0.5 && ic.f2 === 0.5) || JSON.stringify(ic);
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
