@@ -9,7 +9,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
    fusionner soi-même la pull request (autorisé par l'utilisateur le 05/12/2026), puis créer une nouvelle branche `claude/hebdo-<mmjjhhmm>` depuis `main` à jour.
    Pour reprendre : la branche de travail est celle de la PR ouverte la plus récente, sinon une nouvelle depuis `main`.
    Après chaque fusion, publier le même `index.html` sur l'artefact claude.ai (le site GitHub Pages et l'artefact restent identiques).
-2. Le site reste un seul fichier `index.html`, sans étape de build (seuls `sw.js`, `manifest.webmanifest` et `icons/` l'accompagnent pour l'installation hors ligne ; `index.html` fonctionne sans eux). Les données de démonstration restent fictives.
+2. Le site reste un seul fichier `index.html`, sans étape de build (seuls `sw.js`, `manifest.webmanifest` et `icons/` (dont `apercu.png`, image de partage) l'accompagnent pour l'installation hors ligne ; `index.html` fonctionne sans eux). Les données de démonstration restent fictives.
 3. Avant chaque commit : `node tests/smoke.js` (« Aucune erreur JS »), `node tests/unit.js`, `node tests/parcours.js` et `node tests/accessibilite.js` doivent tout réussir.
    Une fois par conteneur : `cd tests && npm install` (copies locales des bibliothèques du CDN, bloqué dans le bac à sable).
 4. Un commit par tâche, message en français qui dit ce qui change pour l'utilisateur du site.

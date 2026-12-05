@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#151515">
 <title>Gallifrey – diagnostic du parc</title>
+<meta name="description" content="Prototype CESI Arras : diagnostic du bâti par drone (LiDAR, caméra thermique, sondes). Indice de priorité, maquette 3D, travaux chiffrés, plan pluriannuel et rapport client. Données de démonstration fictives.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Gallifrey Droning Diagnostic">
+<meta property="og:description" content="Prototype CESI Arras : diagnostic du bâti par drone (LiDAR, caméra thermique, sondes). Indice de priorité, maquette 3D, travaux chiffrés, plan pluriannuel et rapport client. Données de démonstration fictives.">
+<meta property="og:url" content="https://aureliensense-ctrl.github.io/Gallifrey/">
+<meta property="og:image" content="https://aureliensense-ctrl.github.io/Gallifrey/icons/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Plan du parc coloré selon la priorité et classement des bâtiments">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -149,7 +160,7 @@ td input,td select{min-height:34px;padding:4px 6px;font-size:15px}
 textarea{min-height:90px;line-height:1.45}
 textarea.code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:160px}
 .scroll{overflow-x:auto}
-#tour{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px #0004;z-index:8}#tour h3{margin:2px 0 6px}#tour p{margin:0 0 6px}#tour .bar{margin-top:8px;flex-wrap:wrap}
+#tour{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px #0004;z-index:8}#tour.gauche{right:auto;left:20px}#tour h3{margin:2px 0 6px}#tour p{margin:0 0 6px}#tour .bar{margin-top:8px;flex-wrap:wrap}
 @media(max-width:760px){#tour{right:8px;bottom:8px;left:8px;width:auto;padding:10px 12px;font-size:15px}#tour .bar{flex-wrap:nowrap;gap:6px}#tour .bar button{padding:0 10px}}
 .tourhi{outline:4px solid var(--warnline);outline-offset:4px;border-radius:6px;scroll-margin-top:124px}
 @media print{.nav,.skip,#tour,#toast,#tourbtn,.bar button,.presets,.views,.adm-only{display:none!important}
@@ -1767,7 +1778,7 @@ const TOUR=[
   ti=i;const[sel,t,x,act,box]=TOUR[i];if(act)act();const el=document.querySelector(sel),h=box?el&&el.closest(box):el;hi=h;
   $('tourn').textContent=`Étape ${i+1} sur ${TOUR.length}`;$('tourt').textContent=t;$('tourx').textContent=x;
   $('tourp').disabled=i===0;$('tours').textContent=i===TOUR.length-1?"Terminer":"Suivant";$('tour').hidden=false;
-  if(h){h.classList.add('tourhi');requestAnimationFrame(()=>{const r=h.getBoundingClientRect();h.scrollIntoView({block:r.height<innerHeight*.6&&innerWidth>760?'center':'start',behavior:reduce()||innerWidth<761?'auto':'smooth'})})}$('tours').focus({preventScroll:true})};
+  if(h){h.classList.add('tourhi');requestAnimationFrame(()=>{const r=h.getBoundingClientRect();h.scrollIntoView({block:r.height<innerHeight*.6&&innerWidth>760?'center':'start',behavior:reduce()||innerWidth<761?'auto':'smooth'});setTimeout(()=>{const r=h.getBoundingClientRect(),c=$('tour').getBoundingClientRect();$('tour').classList.toggle('gauche',innerWidth>760&&r.right>c.left-8&&r.left>c.width+40&&r.bottom>c.top)},reduce()?0:600)})}$('tours').focus({preventScroll:true})};
  $('tourbtn').onclick=()=>show(0);$('tours').onclick=()=>show(ti+1);$('tourp').onclick=()=>show(ti-1);$('tourq').onclick=()=>show(-1);
  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape')show(-1)});
  if(/[?&]demo\b/.test(location.search))setTimeout(()=>show(0),400)}
