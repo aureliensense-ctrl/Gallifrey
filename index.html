@@ -969,10 +969,10 @@ async function exportXlsx(tpl){
  const des=[];parc.forEach(b=>b.des.forEach(d=>des.push({ref_batiment:b.id,type:d.t,facade:d.face,pos_u:d.u,pos_v:d.v,longueur_m:d.t==="fissure"||d.t==="deformation"?d.l:"",ouverture_mm:d.t==="fissure"?d.ouv:"",largeur_m:d.w??"",hauteur_m:d.h??"",fleche_mm:d.t==="deformation"?d.def:""})));
  const his=[];parc.forEach(b=>b.hist.forEach(h=>his.push({ref_batiment:b.id,date:h.d,type:h.t,description:h.txt})));
  const lis=[["Modèle d'import Gallifrey"],[""],["Onglet Batiments : une ligne par bâtiment. La colonne ref relie les autres onglets. Pour un nouveau bâtiment, inventez une ref (ex. B12) et reprenez-la dans les autres onglets. Pour mettre à jour un bâtiment existant, gardez sa ref."],["Types de bâtiment reconnus : "+Object.keys(S.config.types).join(", ")+". Un type inconnu est ajouté avec une sensibilité de 50."],[""],["Onglet Desordres : une ligne par désordre. type = fissure, deperdition, infiltration ou deformation. facade = S, N, E, O ou T (toiture). pos_u et pos_v = position de 0 à 1 sur la façade (de gauche à droite, de bas en haut)."],["Fissure : longueur_m et ouverture_mm. Déperdition ou infiltration : largeur_m et hauteur_m. Déformation : longueur_m (diamètre) et fleche_mm."],["Si un bâtiment a des lignes dans cet onglet, elles remplacent ses désordres actuels."],[""],["Onglet Historique : date au format AAAA-MM-JJ ou JJ/MM/AAAA. Types : "+HT.join(", ")+"."]];
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(lis),"Lisez-moi");
- XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(bat,{header:BAT_COLS.map(c=>c[0])}),"Batiments");
- XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(des,{header:DES_H}),"Desordres");
- XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(his,{header:HIS_H}),"Historique");
+ {const lw=XLSX.utils.aoa_to_sheet(lis);lw["!cols"]=[{wch:110}];XLSX.utils.book_append_sheet(wb,lw,"Lisez-moi")}
+ XLSX.utils.book_append_sheet(wb,xSheet(bat,{header:BAT_COLS.map(c=>c[0])}),"Batiments");
+ XLSX.utils.book_append_sheet(wb,xSheet(des,{header:DES_H}),"Desordres");
+ XLSX.utils.book_append_sheet(wb,xSheet(his,{header:HIS_H}),"Historique");
  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
  saveFile(`${tpl?"MODELE_IMPORT_GALLIFREY":"EXPORT_DOSSIERS_GALLIFREY"}_${stamp()}.xlsx`,new Blob([out]));
 }
@@ -1069,6 +1069,10 @@ const DOCCAT=["Plan","Inspection","Travaux","Analyse de sol","Diagnostic amiante
 const fsize=n=>n>1048576?fmt(n/1048576,1)+" Mo":fmt(Math.max(1,n/1024))+" ko";
 const azLabel=a=>{const x=((num(a)%360)+360)%360;return ["Nord","Nord-est","Est","Sud-est","Sud","Sud-ouest","Ouest","Nord-ouest"][Math.round(x/45)%8]+` (${fmt(x)}°)`};
 const eur=n=>fmt(Math.round(n))+" €";
+/* feuille Excel avec des colonnes assez larges pour être lues sans redimensionner */
+const xSheet=(data,opt)=>{const ws=XLSX.utils.json_to_sheet(data,opt),r=XLSX.utils.decode_range(ws['!ref']||'A1'),w=[];
+ for(let c=r.s.c;c<=r.e.c;c++){let m=6;for(let y=r.s.r;y<=Math.min(r.e.r,500);y++){const v=ws[XLSX.utils.encode_cell({r:y,c})];if(v&&v.v!=null)m=Math.max(m,String(v.v).length)}w.push({wch:Math.min(m+2,60)})}
+ ws['!cols']=w;return ws};
 /* accord en nombre : nb(2,"bâtiment") → « 2 bâtiments » ; pluriel irrégulier en 3e argument */
 
 
@@ -1698,7 +1702,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
   const rows=[];P.Y.forEach((y,i)=>y.items.forEach(x=>rows.push({annee:cfg.an0+i,batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom+(x.tranche?` (tranche ${x.tranche})`:""),montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""})));
   P.hors.forEach(x=>rows.push({annee:"après "+(cfg.an0+cfg.n-1),batiment:x.b.nom,type:x.b.type,indice:Math.round(x.G),travaux:x.t.nom,montant_ttc:Math.round(x.c),alerte_securite:x.secu?"oui":""}));
   const syn=P.Y.map((y,i)=>({annee:cfg.an0+i,montant_ttc:Math.round(y.tot),budget:Math.round(cfg.budget),indice_moyen_apres:Math.round(E.rows[i].g),urgents_apres:E.rows[i].urg,conso_mwh_an_apres:Math.round(E.rows[i].mwh)}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(syn),"Synthese");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Travaux");
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xSheet(syn),"Synthese");XLSX.utils.book_append_sheet(wb,xSheet(rows),"Travaux");
   saveFile(`PLAN_TRAVAUX_${String(D||"dossier").replace(/[^\wÀ-ÿ-]+/g,"_").toUpperCase()}_${stamp()}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))};
 }
 function drawObj(){const el=$('obj'),D=ui.dossier,B=inDos(),A=ui.admin,mi=S.missions[D]||{},ck=mi.checks||{},nOK=MCHK.filter(([k])=>ck[k]).length,v=valStats(B);
