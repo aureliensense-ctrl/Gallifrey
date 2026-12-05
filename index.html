@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151515">
 <title>Gallifrey – diagnostic du parc</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1677,6 +1678,10 @@ function goLocal(){ui.mode="local";try{const t=localStorage.getItem(LSK);if(t){c
 S=demoExtras(normState(S));
 render();resetUndo();
 lib('three').then(()=>{$('v3d').querySelector('.loading')?.remove();initViewer();hookViewer();build3D();draw3()});
+/* application installable et utilisable sans réseau, seulement sur le site publié (pas en fichier local ni dans l'artefact claude.ai) */
+if('serviceWorker' in navigator&&(location.protocol==='https:'&&/github\.io$/.test(location.hostname)||location.hostname==='localhost')){
+ for(const[rel,href]of[["manifest","manifest.webmanifest"],["apple-touch-icon","icons/icone-180.png"]]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)}
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 
 /* glisser-déposer : un fichier lâché sur un cadre marqué data-drop va dans son champ fichier.
    Ailleurs, le dépôt est ignoré (sinon le navigateur ouvrirait le fichier et quitterait l'outil). */
