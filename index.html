@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grote
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:700}
 h2{font-size:26px;line-height:1.15;margin:0 0 14px;text-wrap:balance}
-h3{font-size:17px;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 10px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 p{margin:0 0 12px;max-width:70ch}
 .mute{color:var(--mute)}.small{font-size:13px}
 .nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -198,6 +198,7 @@ footer{font-size:13px;color:var(--mute)}
   <div class="adminbar"><span id="save"></span><button id="undobtn" class="sm adm-only" disabled title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button><button id="admbtn" class="hide">Mode admin</button></div>
 </div></nav>
 
+<main>
 <section class="band" id="top" tabindex="-1"><div class="wrap">
   <h1 id="htitle"></h1>
   <p class="mute" id="htext"></p>
@@ -205,7 +206,6 @@ footer{font-size:13px;color:var(--mute)}
   <div class="bar" style="margin-top:10px"><button id="tourbtn" aria-haspopup="dialog">Visite guidée en 3 minutes</button></div>
   <div class="dosbar" id="dosbar"></div>
 </div></section>
-<div id="tour" role="dialog" aria-modal="false" aria-labelledby="tourt" hidden><p class="small mute" id="tourn"></p><h3 id="tourt"></h3><p id="tourx"></p><div class="bar"><button id="tourp">Précédent</button><button class="main" id="tours">Suivant</button><button id="tourq">Quitter</button></div></div>
 
 <section class="band" style="padding-top:0" id="parcband"><div class="wrap grid">
   <div>
@@ -213,7 +213,7 @@ footer{font-size:13px;color:var(--mute)}
     <div class="bar"><button class="main" id="fly">Rejouer le relevé drone</button><button id="synthbtn">Rapport de synthèse du dossier (PDF)</button><span id="status" class="mute" aria-live="polite"></span></div>
     <div class="legend"><span><b style="background:var(--u)"></b>Urgent ≥ 70</span><span><b style="background:var(--p)"></b>Prioritaire 50–69</span><span><b style="background:var(--a)"></b>À programmer 30–49</span><span><b style="background:var(--s)"></b>Surveillance &lt; 30</span></div>
     <div class="box">
-      <h3>Pondération des trois blocs</h3>
+      <h2 style="font-size:17px;margin:0 0 10px">Pondération des trois blocs</h2>
       <p class="small" id="wform" style="font-weight:600;margin-bottom:4px"></p>
       <p class="small mute" style="margin-bottom:4px" id="wnote">Faites bouger les curseurs : le classement se recalcule tout de suite.</p>
       <div class="w"><label for="wp">État physique</label><input type="range" id="wp" min="0" max="100" step="5"><output id="op"></output></div>
@@ -264,8 +264,11 @@ footer{font-size:13px;color:var(--mute)}
 
 <section class="band" id="explain"><div class="wrap" id="explainw"></div></section>
 
+</main>
+
 <footer class="band"><div class="wrap" id="foot"></div></footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="tour" role="dialog" aria-modal="false" aria-labelledby="tourt" hidden><p class="small mute" id="tourn"></p><h3 id="tourt"></h3><p id="tourx"></p><div class="bar"><button id="tourp">Précédent</button><button class="main" id="tours">Suivant</button><button id="tourq">Quitter</button></div></div>
 
 <script>
 {
@@ -495,7 +498,7 @@ function drawDes(b){
   <td>pos. ${f('u',62)} ${f('v',62)}</td><td>${d.t==="fissure"?`L ${f('l')} m · ${f('ouv')} mm <span class="small mute">${fisCls(d.ouv)}</span>`:d.t==="deformation"?`Ø ${f('l')} m · ${f('def')} mm`:`${f('w')} × ${f('h')} m`}</td>
   <td><button class="sm del" data-deldes="${i}" aria-label="Supprimer le désordre ${i+1}">Supprimer</button></td></tr>`};
  const tgt=A?$('fdes2'):$('fdes');(A?$('fdes'):$('fdes2')).innerHTML='';tgt.innerHTML=`<div class="card"><h3>Désordres relevés (${b.des.length})</h3>
-  ${!A&&b.des.length>6?`<p class="small">${Object.entries(DT).map(([k,v])=>[v,b.des.filter(d=>d.t===k).length]).filter(x=>x[1]).map(([v,n])=>`<span class="sw" style="background:${v.col};margin-right:4px;vertical-align:-1px"></span>${n} ${esc((n>1?v.lab.replace(/^(\S+)/,'$1s'):v.lab).toLowerCase())}`).join(' · ')}</p><details class="desd"${matchMedia('(min-width:901px)').matches?' open':''}><summary style="cursor:pointer">Voir le détail des ${b.des.length} désordres</summary>`:''}<div class="scroll"><table class="${A?'':'stack'}"><thead><tr><th>Type</th><th>Façade</th>${A?'<th>Position (0 à 1)</th><th>Dimensions</th><th></th>':'<th>Dimensions</th><th>Source</th>'}</tr></thead><tbody>
+  ${!A&&b.des.length>6?`<p class="small">${Object.entries(DT).map(([k,v])=>[v,b.des.filter(d=>d.t===k).length]).filter(x=>x[1]).map(([v,n])=>`<span class="sw" style="background:${v.col};margin-right:4px;vertical-align:-1px"></span>${n} ${esc((n>1?v.lab.replace(/^(\S+)/,'$1s'):v.lab).toLowerCase())}`).join(' · ')}</p><details class="desd"${matchMedia('(min-width:901px)').matches?' open':''}><summary style="cursor:pointer">Voir le détail des ${b.des.length} désordres</summary>`:''}<div class="scroll"><table class="${A?'':'stack'}"><thead><tr><th>Type</th><th>Façade</th>${A?'<th>Position (0 à 1)</th><th>Dimensions</th><th><span class="sr">Actions</span></th>':'<th>Dimensions</th><th>Source</th>'}</tr></thead><tbody>
   ${b.des.map((d,i)=>A?ed(d,i):`<tr><td><span class="sw" style="background:${DT[d.t].col};margin-right:6px;vertical-align:-1px"></span>${DT[d.t].lab}</td><td>${FACES[d.face]}</td><td>${dims(d)}</td><td>${DT[d.t].src}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">Aucun désordre.</td></tr>'}</tbody></table></div>${!A&&b.des.length>6?'</details>':''}
   ${A?`<div class="bar">${Object.entries(DT).map(([k,v])=>`<button class="sm" data-adddes="${k}">+ ${v.lab}</button>`).join('')}</div>`:''}</div>`;
 }
@@ -758,7 +761,7 @@ function drawAdmin(){
  <div class="card" data-atab="ind"><h3>Sensibilité par type de bâtiment</h3><div class="ident">${Object.entries(C.types).map(([t,v])=>`<div><label>${esc(t)}</label><div style="display:flex;gap:6px"><input data-ty="${esc(t)}" type="number" step="any" value="${esc(v)}"><button class="sm del" data-delty="${esc(t)}" aria-label="Supprimer ${esc(t)}">×</button></div></div>`).join('')}</div>
   <div class="bar"><input id="newty" placeholder="Nouveau type (ex. Hôpital)" style="max-width:260px"><button class="sm" id="addty">Ajouter</button></div></div>
  <div class="card" data-atab="trav"><h3>Catalogue des travaux</h3><p class="small mute">Effet simulé : une ou plusieurs règles séparées par « ; ». Exemples : <code>con*0.7</code> (consommation × 0,7), <code>th=5</code>, <code>hum-3</code>. Champs : ouv, def, th, inf, temp, hum, co2, con.</p>
-  <div class="scroll"><table><thead><tr><th>Travaux</th><th>Description</th><th>Déclencheur</th><th></th><th class="r">Seuil</th><th>Effet simulé</th><th>Quantité</th><th>Unité</th><th class="r">PU HT (€)</th><th></th></tr></thead><tbody>
+  <div class="scroll"><table><thead><tr><th>Travaux</th><th>Description</th><th>Déclencheur</th><th><span class="sr">Actions</span></th><th class="r">Seuil</th><th>Effet simulé</th><th>Quantité</th><th>Unité</th><th class="r">PU HT (€)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
   ${C.travaux.map((t,j)=>`<tr data-tj="${j}"><td><input data-tk="nom" value="${esc(t.nom)}" style="min-width:200px"></td><td><input data-tk="desc" value="${esc(t.desc)}" style="min-width:220px"></td><td>${indSel(t.ind)}</td><td><select data-tk="op"><option ${t.op===">="?'selected':''}>&gt;=</option><option ${t.op==="<"?'selected':''}>&lt;</option></select></td><td><input data-tk="seuil" type="number" step="any" value="${esc(t.seuil)}" style="width:80px"></td><td><input data-tk="eff" value="${esc(t.eff)}" style="min-width:150px"></td><td><select data-tk="base">${Object.entries(BASES).map(([k,v])=>`<option value="${k}" ${k===t.base?'selected':''}>${esc(v[0])}</option>`).join('')}</select></td><td><input data-tk="unite" value="${esc(t.unite||'')}" style="width:80px"></td><td class="r"><input data-tk="pu" type="number" step="any" value="${esc(t.pu??0)}" style="width:100px"></td><td><button class="sm del" data-deltv="${j}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>
   <div class="bar"><button class="sm" id="addtv">+ Ajouter des travaux</button></div></div>
  <div class="card" data-atab="don"><h3>Dossiers et bâtiments</h3><p class="small mute">Un dossier regroupe les bâtiments d'un même client ou d'une même mission. Un dossier avec un seul bâtiment s'affiche comme un bâtiment isolé. Sur le plan, glissez un bâtiment pour le déplacer.</p>
@@ -1093,7 +1096,7 @@ function demoExtras(o){const az={b3:200,b9:170,b2:150,b8:90};
 function costLines(b,ids){ids=effIds(ids);return S.config.travaux.filter(t=>ids.includes(t.id)).map(t=>{const ov=b.cout[t.id]||{},auto=(BASES[t.base]||BASES.forfait)[1](b),q=ov.q!=null?num(ov.q):Math.round(auto*10)/10,pu=ov.pu!=null?num(ov.pu):num(t.pu);return{t,q,pu,tot:q*pu,ov}})}
 function costTot(L){const ht=L.reduce((a,l)=>a+l.tot,0),al=ht*num(S.config.aleas)/100,ht2=ht+al,tva=ht2*num(S.config.tva)/100;return{ht,al,ht2,tva,ttc:ht2+tva}}
 function costHTML(b,ids){const L=costLines(b,ids),T=costTot(L),A=ui.admin,mod=l=>l.ov.q!=null||l.ov.pu!=null,e=A?'<td></td>':'';
- return `<h3 style="margin-top:20px">Estimation du coût des travaux</h3><div class="scroll"><table><thead><tr><th>Travaux</th><th class="r">Quantité</th><th class="r">PU HT</th><th class="r">Total HT</th>${A?'<th></th>':''}</tr></thead><tbody>
+ return `<h3 style="margin-top:20px">Estimation du coût des travaux</h3><div class="scroll"><table><thead><tr><th>Travaux</th><th class="r">Quantité</th><th class="r">PU HT</th><th class="r">Total HT</th>${A?'<th><span class="sr">Actions</span></th>':''}</tr></thead><tbody>
  ${L.map(l=>`<tr><td>${esc(l.t.nom)}<br><span class="small mute">${esc((BASES[l.t.base]||BASES.forfait)[0])}${mod(l)?' · valeur modifiée':''}</span></td><td class="r">${A?`<input data-cq="${esc(l.t.id)}" type="number" step="any" value="${esc(l.q)}" style="width:90px">`:fmt(l.q,1)} ${esc(l.t.unite||'')}</td><td class="r">${A?`<input data-cp="${esc(l.t.id)}" type="number" step="any" value="${esc(l.pu)}" style="width:90px">`:eur(l.pu)}</td><td class="r">${eur(l.tot)}</td>${A?`<td>${mod(l)?`<button class="sm" data-crs="${esc(l.t.id)}">Valeurs auto</button>`:''}</td>`:''}</tr>`).join('')}
  <tr><td>Aléas et imprévus (${fmt(S.config.aleas)} %)</td><td></td><td></td><td class="r">${eur(T.al)}</td>${e}</tr>
  <tr><td><b>Total HT</b></td><td></td><td></td><td class="r"><b>${eur(T.ht2)}</b></td>${e}</tr>
@@ -1168,7 +1171,7 @@ function drawDocs(){const el=$('docs'),A=ui.admin,b=cur(),D=S.docs.filter(d=>d.d
  const L=D.filter(d=>f==="all"||(f==="bat"&&b&&d.bat===b.id)||(f==="dos"&&!d.bat)).sort((x,y)=>String(y.date).localeCompare(String(x.date)));
  el.innerHTML=`<h2>Documents du dossier</h2><p class="mute">Plans, rapports d'inspection, travaux, analyses de sol… rangés par dossier et rattachés si besoin à un bâtiment.</p>
  <div class="bar" style="margin-bottom:10px"><select id="docf" style="width:auto"><option value="all">Tous les documents (${D.length})</option>${b?`<option value="bat" ${f==="bat"?'selected':''}>${esc(b.nom)} (${D.filter(d=>d.bat===b.id).length})</option>`:''}<option value="dos" ${f==="dos"?'selected':''}>Documents généraux du dossier (${D.filter(d=>!d.bat).length})</option></select></div>
- <div class="scroll"><table class="stack"><thead><tr><th>Catégorie</th><th>Document</th><th>Bâtiment</th><th>Date</th><th class="r">Taille</th><th></th></tr></thead><tbody>
+ <div class="scroll"><table class="stack"><thead><tr><th>Catégorie</th><th>Document</th><th>Bâtiment</th><th>Date</th><th class="r">Taille</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
  ${L.map(d=>`<tr><td>${esc(d.cat)}</td><td>${d.store==="asset"&&/^image\//.test(d.type)?`<img src="/_blob/${esc(d.ref)}" alt="" style="height:38px;vertical-align:middle;border-radius:4px;margin-right:8px">`:''}<b>${esc(d.nom)}</b>${d.note?`<br><span class="small mute">${esc(d.note)}</span>`:''}</td><td>${esc(bn(d.bat)||'Tout le dossier')}</td><td>${frDate(d.date)}</td><td class="r">${fsize(d.size)}</td><td style="white-space:nowrap"><button class="sm" data-dopen="${esc(d.id)}">Ouvrir</button> <button class="sm" data-ddl="${esc(d.id)}">Télécharger</button>${A?` <button class="sm del" data-ddel="${esc(d.id)}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Aucun document pour l\'instant.</td></tr>'}</tbody></table></div>
  ${A?`<div class="card" data-drop style="margin-top:16px;background:var(--panel)"><h3>Ajouter un document</h3><p class="drophint" style="margin-top:-6px">Choisissez un fichier ou glissez-le sur ce cadre.</p><div class="ident"><div><label>Fichier</label><input type="file" id="dfile"></div><div><label>Catégorie</label><select id="dcat">${DOCCAT.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label>Rattaché à</label><select id="dbat"><option value="">Tout le dossier</option>${inDos().map(x=>`<option value="${esc(x.id)}" ${b&&x.id===b.id?'selected':''}>${esc(x.nom)}</option>`).join('')}</select></div><div><label>Date du document</label><input type="date" id="ddate" value="${today()}"></div><div style="grid-column:1/-1"><label>Note</label><input id="dnote" placeholder="Ex. plan de structure R+1, étude de sol G2, facture ravalement…"></div></div>
  <div class="bar"><button class="main sm" id="dadd">Ajouter le document</button><span class="small mute">${ui.mode==="shared"?"En ligne : PDF, images, CSV et texte, 20 Mo maximum par fichier.":"Les fichiers restent dans ce navigateur (non inclus dans la sauvegarde .json)."}</span></div></div>`:''}`}
