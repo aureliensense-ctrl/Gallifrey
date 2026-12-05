@@ -719,9 +719,9 @@ function makeIFC(b){
  const u=[add("IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)"),add("IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)"),add("IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)"),add("IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)")];
  const ua=add(`IFCUNITASSIGNMENT((${u.join(',')}))`),ctx=add(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${ax([0,0,0])},${add(`IFCDIRECTION((${R(Math.sin(num(b.azim)*Math.PI/180))},${R(-Math.cos(num(b.azim)*Math.PI/180))}))`)})`),bodyC=add(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctx},$,.MODEL_VIEW.,$)`);
  const proj=add(`IFCPROJECT(${G()},$,${Q(b.client+' - '+b.nom)},${Q('Relevé '+S.config.societe)},$,$,$,(${ctx}),${ua})`);
- const sitePl=lp(null,[0,0,0]),site=add(`IFCSITE(${G()},$,'Site',$,$,${sitePl},$,$,.ELEMENT.,${dms(b.lat)},${dms(b.lon)},0.,$,$)`);
  const ad=String(b.adresse).split(','),cp=(ad[1]||'').trim().match(/^(\d{5})\s*(.*)$/);
  const addr=add(`IFCPOSTALADDRESS($,$,$,$,(${Q(ad[0].trim())}),$,${Q(cp?cp[2]:(ad[1]||'').trim())},$,${Q(cp?cp[1]:'')},'France')`);
+ const sitePl=lp(null,[0,0,0]),site=add(`IFCSITE(${G()},$,'Site',${Q('Terrain : '+b.adresse)},$,${sitePl},$,$,.ELEMENT.,${dms(b.lat)},${dms(b.lon)},0.,$,${addr})`);
  const bPl=lp(sitePl,[0,0,0]),bld=add(`IFCBUILDING(${G()},$,${Q(b.nom)},${Q(b.type)},$,${bPl},$,${Q(b.client)},.ELEMENT.,$,$,${addr})`);
  add(`IFCRELAGGREGATES(${G()},$,$,$,${proj},(${site}))`);add(`IFCRELAGGREGATES(${G()},$,$,$,${site},(${bld}))`);
  const shape=items=>add(`IFCPRODUCTDEFINITIONSHAPE($,$,(${add(`IFCSHAPEREPRESENTATION(${bodyC},'Body','SweptSolid',(${items}))`)}))`);
