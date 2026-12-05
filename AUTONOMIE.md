@@ -45,7 +45,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Séisme : zone de sismicité (Géorisques) et vérification parasismique des travaux (arrêté du 22 octobre 2010, NF EN 1998).
 - [x] ERP : autorisation de travaux (CCH art. L. 122-3, accessibilité et sécurité incendie), registre de sécurité et Ad'AP signalés dans les investigations et le tableau des normes.
 - [ ] Garde-corps (NF P 01-012) visibles au drone : il faudrait un type de désordre « garde-corps » (hauteur < 1 m, absence) dans le relevé ; à proposer à l'utilisateur.
-- [ ] Guide d'utilisation pas à pas (dans le README et/ou une vue « Démo jury » qui déroule un scénario en 3 minutes).
+- [x] Visite guidée « Démo jury » en 8 étapes (bouton en haut de page, ou `?demo` dans l'adresse pour un QR code), décrite dans le README.
 
 ## Questions pour l'utilisateur
 

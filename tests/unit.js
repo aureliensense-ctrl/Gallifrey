@@ -207,6 +207,13 @@ const { chromium, open } = require('./lib');
       const has = b => investig(b, score(b)).some(x => /L\. 122-3/.test(x[1]));
       return (has(e) && !has(l)) || 'ERP ' + has(e) + ', logement ' + has(l);
     });
+    t('visite guidée : 8 étapes, cibles présentes, Échap ferme', () => {
+      $('tourbtn').click(); const seen = [];
+      for (let i = 0; i < TOUR.length; i++) { const h = document.querySelector('.tourhi'); seen.push(!!h); $('tours').click(); }
+      const closed = $('tour').hidden; $('tourbtn').click(); $('tour').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      ui.tab = 'syn'; render();
+      return (TOUR.length === 8 && seen.every(Boolean) && closed && $('tour').hidden) || 'cibles ' + seen + ', fermé ' + closed;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
