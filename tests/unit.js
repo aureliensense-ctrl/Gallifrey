@@ -221,6 +221,13 @@ const { chromium, open } = require('./lib');
       const ok2 = document.activeElement && document.activeElement.id === cb.id; cb.click(); ui.tab = 'syn'; render();
       return (ok1 && ok2) || 'onglet ' + ok1 + ', case ' + ok2;
     });
+    t('onglets de la fiche : flèche droite passe à l\'onglet suivant, un seul onglet dans l\'ordre de tabulation', () => {
+      ui.tab = 'syn'; render(); const b0 = document.querySelector('#ftabs [data-ftab="syn"]'); b0.focus();
+      b0.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const a = document.activeElement, tabbable = document.querySelectorAll('#ftabs [tabindex="0"]').length, pan = $('tp-trav');
+      const ok = ui.tab === 'trav' && a.dataset.ftab === 'trav' && tabbable === 1 && pan.getAttribute('aria-labelledby') === 'tb-trav';
+      ui.tab = 'syn'; render(); return ok || 'onglet ' + ui.tab + ', focus ' + a.dataset.ftab + ', tabbables ' + tabbable;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);

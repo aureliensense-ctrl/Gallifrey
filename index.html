@@ -236,7 +236,7 @@ footer{font-size:13px;color:var(--mute)}
 <section class="band fiche" id="fiche-band"><div class="wrap">
   <div id="fhead"></div>
   <div class="tabs" id="ftabs" role="tablist" aria-label="Parties de la fiche"></div>
-  <div data-tab="syn">
+  <div data-tab="syn" id="tp-syn" role="tabpanel" aria-labelledby="tb-syn">
   <div class="grid2">
     <div id="fleft"></div>
     <div>
@@ -253,9 +253,9 @@ footer{font-size:13px;color:var(--mute)}
   </div>
   <div id="fdes2"></div>
   </div>
-  <div data-tab="trav"><div id="fbottom"></div></div>
-  <div data-tab="suivi"><div id="fhist"></div><div id="fsuivi"></div></div>
-  <div data-tab="ana"><div id="fanalyse"></div></div>
+  <div data-tab="trav" id="tp-trav" role="tabpanel" aria-labelledby="tb-trav"><div id="fbottom"></div></div>
+  <div data-tab="suivi" id="tp-suivi" role="tabpanel" aria-labelledby="tb-suivi"><div id="fhist"></div><div id="fsuivi"></div></div>
+  <div data-tab="ana" id="tp-ana" role="tabpanel" aria-labelledby="tb-ana"><div id="fanalyse"></div></div>
 </div></section>
 
 <section class="band" id="docband"><div class="wrap" id="docs"></div></section>
@@ -484,10 +484,14 @@ function drawFiche(){
 function drawTabs(b,s){const A=ui.admin,reco=S.config.travaux.filter(t=>trig(t,s.m,b)).length,sim=(ui.sim[b.id]||[]).length;
  if(!A&&ui.tab==="ana")ui.tab="syn";if(!ui.tab)ui.tab="syn";
  const T=[["syn","Vue d'ensemble",b.des.length,s.alerte],["trav","Travaux et coût",sim?sim+" simulé"+(sim>1?"s":""):reco,false],["suivi","Historique et suivi",b.hist.length,false]].concat(A?[["ana","Analyse des fichiers drone","",false]]:[]);
- $('ftabs').innerHTML=T.map(([k,l,n,hot])=>`<button role="tab" aria-selected="${ui.tab===k}" class="${ui.tab===k?'on':''}" data-ftab="${k}">${l}${n!==""&&n!=null?`<span class="cnt ${hot?'hot':''}">${n}</span>`:''}</button>`).join('');
+ $('ftabs').innerHTML=T.map(([k,l,n,hot])=>`<button role="tab" id="tb-${k}" aria-controls="tp-${k}" aria-selected="${ui.tab===k}" tabindex="${ui.tab===k?0:-1}" class="${ui.tab===k?'on':''}" data-ftab="${k}">${l}${n!==""&&n!=null?`<span class="cnt ${hot?'hot':''}">${n}</span>`:''}</button>`).join('');
  document.querySelectorAll('#fiche-band [data-tab]').forEach(d=>d.classList.toggle('on',d.dataset.tab===ui.tab))}
 $('ftabs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.ftab;if(!k)return;ui.tab=k;drawTabs(cur(),score(cur()));
  const r=$('ftabs').getBoundingClientRect();if(r.top<70)$('ftabs').scrollIntoView({block:'start',behavior:'auto'})});
+/* onglets au clavier (modèle ARIA) : flèches gauche et droite, Début et Fin */
+$('ftabs').addEventListener('keydown',e=>{const bs=[...$('ftabs').querySelectorAll('[role=tab]')],i=bs.indexOf(document.activeElement);if(i<0)return;
+ const j={ArrowRight:(i+1)%bs.length,ArrowLeft:(i-1+bs.length)%bs.length,Home:0,End:bs.length-1}[e.key];if(j==null)return;e.preventDefault();
+ ui.tab=bs[j].dataset.ftab;drawTabs(cur(),score(cur()));$('ftabs').querySelector(`[data-ftab="${ui.tab}"]`).focus()});
 function drawDes(b){
  const A=ui.admin,cnt=t=>b.des.filter(d=>d.t===t).length;
  $('filters').innerHTML=Object.entries(DT).map(([k,v])=>`<label><input type="checkbox" data-filt="${k}" ${ui.filt[k]?'checked':''}><span class="sw" style="background:${v.col}"></span>${v.lab} (${cnt(k)})</label>`).join('')+`<label><input type="checkbox" data-filt="ctx" ${ui.filt.ctx?'checked':''}>Contexte (nord, voisins, arbres)</label>${planDoc(b)?`<label><input type="checkbox" data-filt="plan" ${ui.filt.plan?'checked':''}>Plan « ${esc(planDoc(b).nom)} » au sol</label>`:''}${b.site?`<label><input type="checkbox" data-filt="ortho" ${ui.filt.ortho?'checked':''}>Vue aérienne IGN au sol</label>`:''}${V.cloud&&V.cloud.b===b.id?`<label><input type="checkbox" data-filt="cloud" ${ui.filt.cloud?'checked':''}>Nuage de points</label>`:''}`;

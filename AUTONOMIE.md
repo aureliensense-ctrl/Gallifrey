@@ -41,7 +41,8 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Confort intérieur par catégorie (NF EN 16798-1 : CO₂ et température, I à IV).
 - [x] Accessibilité du site (RGAA 4.1 / WCAG 2.1 AA) : audit automatique `tests/accessibilite.js` (axe-core) à zéro erreur ; étiquettes des champs, contrastes, lien d'évitement.
 - [x] Maquette 3D au clavier (flèches, + / −) et zoom à deux doigts sur téléphone, libellé lu par les lecteurs d'écran ; en-tête sur une ligne à 360 px.
-- [ ] Accessibilité, vérifications manuelles restantes : ordre de lecture, test avec un lecteur d'écran (NVDA).
+- [x] Revue au clavier seul : focus conservé après chaque re-rendu, Entrée/Espace sur un bâtiment ouvre sa fiche, onglets de la fiche au modèle ARIA (flèches), zone `<main>`, ordre des titres ; audit automatique étendu à WCAG 2.2 et aux bonnes pratiques.
+- [ ] Accessibilité, à faire par une personne : test avec un lecteur d'écran (NVDA ou VoiceOver).
 - [x] Séisme : zone de sismicité (Géorisques) et vérification parasismique des travaux (arrêté du 22 octobre 2010, NF EN 1998).
 - [x] ERP : autorisation de travaux (CCH art. L. 122-3, accessibilité et sécurité incendie), registre de sécurité et Ad'AP signalés dans les investigations et le tableau des normes.
 - [ ] Garde-corps (NF P 01-012) visibles au drone : il faudrait un type de désordre « garde-corps » (hauteur < 1 m, absence) dans le relevé ; à proposer à l'utilisateur.
