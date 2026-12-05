@@ -284,6 +284,9 @@ const { chromium, open } = require('./lib');
       const ok = li.length >= 1 && li.every(x => /résidence/i.test(x.innerText)) && li.some(x => x.querySelector('.num').textContent !== '1' || li.length === 1);
       q.value = ''; drawRank(); return ok || li.map(x => x.innerText.slice(0, 40)).join(' | ');
     });
+    t('Ajout de mois sans débordement (31 août + 6 mois = fin février)', () => {
+      const d = addMo(new Date(2026, 7, 31, 12), 6); return isoD(d) === '2027-02-28' || isoD(d);
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';

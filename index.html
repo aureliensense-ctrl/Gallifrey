@@ -297,7 +297,8 @@ const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?
 const uid=()=>Math.random().toString(36).slice(2,9);
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* date du jour en heure locale (toISOString donne la date UTC : la veille entre minuit et 1 ou 2 h en France) */
-const isoD=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=()=>isoD(new Date());
+/* ajoute n mois sans déborder : 31 août + 6 mois = 28 ou 29 février, pas le 3 mars */
+const addMo=(d,n)=>{const j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d},isoD=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=()=>isoD(new Date());
 const frDate=d=>d?d.split('-').reverse().join('/'):'';
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+p(d.getMonth()+1)+'_'+p(d.getHours())+p(d.getMinutes())};
 const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').toUpperCase().slice(0,40);
@@ -566,7 +567,7 @@ function drawBottom(b,s){
   <ul class="hist">${H.map(h=>`<li class="${h.t==="Contrôle drone prévu"?'prev':''}"><time>${frDate(h.d)}</time> · <b>${esc(h.t)}</b>${A?` <button class="sm del" data-delh="${esc(h.id)}">Supprimer</button>`:''}<br><span>${esc(h.txt)}</span></li>`).join('')||'<li class="mute">Aucun historique.</li>'}</ul>
   ${A?`<div class="ident" style="margin-top:8px"><div><label>Date</label><input type="date" id="hd" value="${today()}"></div><div><label>Type</label><select id="ht">${HT.map(t=>`<option>${t}</option>`).join('')}</select></div><div style="grid-column:span 2"><label>Description</label><input id="hx"></div></div><div class="bar"><button class="sm" id="hadd">Ajouter à l'historique</button></div>`:''}</div>`;
  if($('clrsim'))$('clrsim').onclick=()=>{ui.sim[b.id]=[];drawFiche()};
- if($('planctl'))$('planctl').onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+6);b.hist.push({id:uid(),d:isoD(d),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
+ if($('planctl'))$('planctl').onclick=()=>{const d=addMo(new Date(),6);b.hist.push({id:uid(),d:isoD(d),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
  if($('hadd'))$('hadd').onclick=()=>{const x=$('hx').value.trim();if(!x){toast("Ajoutez une description");return}b.hist.push({id:uid(),d:$('hd').value||today(),t:$('ht').value,txt:x});changed()};
  $('pdfbtn').onclick=()=>makePDF(b);
  $('linkbtn').onclick=()=>{const u=location.origin+location.pathname+'#b='+encodeURIComponent(b.id);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Lien copié : il ouvre directement la fiche « '+b.nom+' »'+(ui.mode==='local'?'. Les données restant dans ce navigateur, il fonctionne sur cet appareil ou chez une personne qui a restauré la même sauvegarde.':'.')),()=>prompt('Lien direct vers cette fiche :',u))};
@@ -1581,7 +1582,7 @@ function nextInsp(b,s=score(b)){if(s.alerte)return{txt:"immédiate, après mise 
  const[l]=cls(s.G);let mo={"Urgent":6,"Prioritaire":12,"À programmer":24,"Surveillance":36}[l],why="classe "+l.toLowerCase();
  const R=[...b.releves].sort((x,y)=>x.d.localeCompare(y.d)),prev=R[R.length-1];
  if(prev){const dv=Math.max(0,...matchFis(prev.des.filter(d=>d.t==="fissure"),b.des.filter(d=>d.t==="fissure")).filter(([d,p])=>d&&p).map(([d,p])=>num(d.ouv)-num(p.ouv)));if(dv>0.2&&mo>6){mo=6;why=`fissures qui s'ouvrent (+${fmt(dv,1)} mm)`}}
- const d=new Date((lastDrone(b)||today())+"T12:00:00");d.setMonth(d.getMonth()+mo);return{txt:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),d:d.toISOString().slice(0,10),why,mo}}
+ const d=new Date((lastDrone(b)||today())+"T12:00:00");addMo(d,mo);return{txt:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),d:d.toISOString().slice(0,10),why,mo}}
 /* indice de qualité de l'air : le paramètre le plus dégradé fixe la classe */
 function iqa(m){const L=[m.co2<=1000?0:m.co2<=1500?1:m.co2<=2000?2:3];if(m.cov!=null)L.push(m.cov<=300?0:m.cov<=600?1:m.cov<=1000?2:3);if(m.pm25!=null)L.push(m.pm25<=15?0:m.pm25<=25?1:m.pm25<=50?2:3);
  return["Bon","Moyen","Dégradé","Mauvais"][Math.max(...L)]}
