@@ -265,6 +265,12 @@ const { chromium, open } = require('./lib');
       const b0 = S.parc[0], n0 = b0.niv; IMP = { types: [], upd: [[b0.id, { niv: 1e9 }]], add: [], des: {}, his: [] }; applyImport();
       const v = b0.niv; b0.niv = n0; return v === 30 || 'niv = ' + v;
     });
+    t('Exemple de relevé de sondes : heures locales, CO₂ élevé aux heures de bureau', () => {
+      const L = sampleSondes(S.parc[0]).split('\n').slice(1).map(l => l.split(';')), h = l => +l[0].slice(11, 13);
+      const occ = L.filter(l => h(l) >= 9 && h(l) <= 16 && new Date(l[0].replace(' ', 'T')).getDay() % 6), nuit = L.filter(l => h(l) <= 5);
+      const m = a => a.reduce((x, l) => x + +l[3], 0) / a.length;
+      return (occ.length && m(occ) > m(nuit)) || 'profil décalé';
+    });
     t('IFC : le site porte l’adresse postale', () => {
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
