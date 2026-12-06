@@ -122,7 +122,7 @@ input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;paddin
 .fiche{background:var(--panel)}
 .fhead{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}
 .big{font-size:clamp(44px,7vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.badge{display:inline-block;padding:4px 12px;border-radius:99px;color:#fff;font-weight:600;font-size:15px}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;color:#fff;font-weight:600;font-size:15px}.badge[style*="var(--a)"]{color:#1c1c1c}
 .alert{background:var(--u);color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-weight:600}
 .warnbox{background:var(--warn);border-left:5px solid var(--warnline);border-radius:8px;padding:12px 16px;margin:12px 0;font-weight:500}
 .blocks{display:grid;gap:12px}
@@ -171,7 +171,8 @@ textarea.code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:16
 footer{font-size:13px;color:var(--mute)}
 .dosbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.dosbar:empty{display:none}.dosw{padding:0 max(5vw,16px)}
 /* pages : un onglet du menu affiche sa partie, les autres sont masquées */
-.pgoff{display:none!important}main>section.band:focus,main:focus{outline:none}main>section.band:not(#top){padding-top:28px}
+.pgoff{display:none!important}.admtag{display:none!important}body.isadm .nav{box-shadow:none}body.client .no-client{display:none!important}
+#clientpop{position:fixed;z-index:60;right:max(2vw,8px);top:calc(var(--navh,64px) + 8px);width:min(460px,calc(100vw - 16px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:16px}#clientpop input[readonly]{width:100%;font-size:13px}main>section.band:focus,main:focus{outline:none}main>section.band:not(#top){padding-top:28px}
 .dosbar select{width:auto;min-width:240px;min-height:44px}
 .pill{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--mute)}
 .exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:8px}
@@ -206,12 +207,12 @@ footer{font-size:13px;color:var(--mute)}
 <a class="skip" href="#contenu">Aller au contenu</a>
 
 <nav class="nav" aria-label="Navigation principale"><div class="navin">
-  <a class="logo" href="#top" style="color:inherit;text-decoration:none">
+  <a class="logo" href="#top" style="color:inherit;text-decoration:none" aria-label="Gallifrey Droning Diagnostic">
     <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="5" width="24" height="24" transform="rotate(45 17 17)" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="17" cy="17" r="6" fill="var(--green)"/><circle cx="17" cy="17" r="2.5" fill="var(--mag)"/></svg>
     <span id="brand">Gallifrey Droning Diagnostic</span><span class="admtag">ADMIN</span>
   </a>
-  <div class="navlinks" id="navlinks"><a href="#parcband" id="nl-parc">Parc</a><a href="#ppiband" id="nl-ppi">Plan de travaux</a><a href="#objband">Mode opératoire</a><a href="#fiche-band">Fiche bâtiment</a><a href="#docband">Documents</a><a href="#adminpanel" class="adm-only">Paramètres</a><a href="#explain">Méthode</a></div>
-  <div class="adminbar"><span id="save"></span><button id="undobtn" class="sm adm-only" disabled title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button><button id="admbtn" class="hide">Mode admin</button></div>
+  <div class="navlinks" id="navlinks"><a href="#parcband" id="nl-parc">Parc</a><a href="#ppiband" id="nl-ppi">Plan de travaux</a><a href="#objband" class="no-client">Mode opératoire</a><a href="#fiche-band">Fiche bâtiment</a><a href="#docband">Documents</a><a href="#adminpanel" class="adm-only">Paramètres</a><a href="#explain">Méthode</a></div>
+  <div class="adminbar"><span id="save"></span><button id="undobtn" class="sm adm-only" disabled title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button><button id="clientbtn" class="sm adm-only" aria-haspopup="dialog" aria-controls="clientpop">Lien client</button></div>
 </div></nav>
 
 <main id="contenu" tabindex="-1">
@@ -250,7 +251,7 @@ footer{font-size:13px;color:var(--mute)}
 
 <section class="band" id="ppiband"><div class="wrap" id="ppi"></div></section>
 
-<section class="band" id="objband"><div class="wrap" id="obj"></div></section>
+<section class="band no-client" id="objband"><div class="wrap" id="obj"></div></section>
 
 <section class="band fiche" id="fiche-band"><div class="wrap">
   <div id="fhead"></div>
@@ -287,6 +288,7 @@ footer{font-size:13px;color:var(--mute)}
 
 <footer class="band"><div class="wrap" id="foot"></div></footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="clientpop" role="dialog" aria-labelledby="cpt" hidden></div>
 <div id="tour" role="dialog" aria-modal="false" aria-labelledby="tourt" hidden><p class="small mute" id="tourn"></p><h3 id="tourt"></h3><p id="tourx"></p><div class="bar"><button id="tourp">Précédent</button><button class="main" id="tours">Suivant</button><button id="tourq">Quitter</button></div></div>
 
 <script>
@@ -406,19 +408,19 @@ function demoState(){
 
 /* ---------- état ---------- */
 let S=demoState();
-const ui={page:'parcband',dossier:null,mode:"init",sel:null,admin:false,scanned:null,sim:{},filt:{fissure:true,deperdition:true,infiltration:true,deformation:true,gardecorps:true,ctx:true,cloud:true,plan:true,ortho:false},place:null,docf:"all",canWrite:null,db:null,dl:null};
+const ui={page:'parcband',dossier:null,mode:"init",sel:null,admin:true,client:null,scanned:null,sim:{},filt:{fissure:true,deperdition:true,infiltration:true,deformation:true,gardecorps:true,ctx:true,cloud:true,plan:true,ortho:false},place:null,docf:"all",canWrite:null,db:null,dl:null};
 ui.scanned=new Set(S.parc.map(b=>b.id));
 const dossiers=()=>[...new Set(S.parc.map(b=>b.dossier))];
 const inDos=()=>S.parc.filter(b=>b.dossier===ui.dossier);
 /* pages du site (onglets du menu) */
 const PAGES=['parcband','ppiband','objband','fiche-band','docband','adminpanel','explain'];
-function pageOk(id){const e=$(id);return !!e&&!e.classList.contains('hide')&&!(id==='adminpanel'&&!ui.admin)}
+function pageOk(id){const e=$(id);return !!e&&!e.classList.contains('hide')&&!(id==='adminpanel'&&!ui.admin)&&!(ui.client&&(id==='objband'||id==='docband'&&!S.docs.length))}
 function applyPage(){if(!pageOk(ui.page))ui.page=pageOk('parcband')?'parcband':'fiche-band';
  document.querySelectorAll('main>section.band').forEach(x=>x.classList.toggle('pgoff',x.id==='top'?ui.page!=='parcband':PAGES.includes(x.id)&&x.id!==ui.page));
  $('h1alt').hidden=ui.page==='parcband';
- document.querySelectorAll('#navlinks a').forEach(a=>{const on=a.getAttribute('href')==='#'+ui.page;a.classList.toggle('cur',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+ document.querySelectorAll('#navlinks a').forEach(a=>{const id=a.getAttribute('href').slice(1),on=id===ui.page;a.classList.toggle('hide',!pageOk(id));a.classList.toggle('cur',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function showPage(id,keep){const ch=id!==ui.page;ui.page=id;applyPage();if(ch&&!keep)scrollTo({top:0});
- try{const h=id==='fiche-band'?(ui.sel?'#b='+encodeURIComponent(ui.sel):''):id==='parcband'?'':'#'+id;if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}catch(_){}
+ if(!ui.client)try{const h=id==='fiche-band'?(ui.sel?'#b='+encodeURIComponent(ui.sel):''):id==='parcband'?'':'#'+id;if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}catch(_){}
  const nl=$('navlinks'),a=nl.querySelector('a.cur');if(a&&(a.offsetLeft<nl.scrollLeft||a.offsetLeft+a.offsetWidth>nl.scrollLeft+nl.clientWidth))nl.scrollLeft=a.offsetLeft-nl.clientWidth/2+a.offsetWidth/2}
 const cur=()=>inDos().find(b=>b.id===ui.sel)||inDos()[0];
 
@@ -480,7 +482,7 @@ function drawMap(){
  $('map').innerHTML=s;
  $('map').querySelectorAll('.bt').forEach(g=>{g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
-function select(id,scroll){ui.sel=id;try{history.replaceState(null,'',location.pathname+location.search+'#b='+encodeURIComponent(id))}catch(_){}render();if(scroll){showPage('fiche-band');return}$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+function select(id,scroll){ui.sel=id;if(!ui.client)try{history.replaceState(null,'',location.pathname+location.search+'#b='+encodeURIComponent(id))}catch(_){}render();if(scroll){showPage('fiche-band');return}$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
 const deacc=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 $('rankq').addEventListener('input',()=>drawRank());
@@ -501,7 +503,7 @@ function drawFiche(){
  const s=score(b),m=s.m,[l,c]=cls(s.G),pos=ranked().findIndex(x=>x.b.id===b.id)+1,A=ui.admin;
  $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0" id="fnom" tabindex="-1">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
   <div style="text-align:right"><div class="big">${fmt(s.G)}<span style="font-size:22px;color:var(--mute)">/100</span></div><span class="badge" style="background:${c}">${l}</span><div class="small mute" style="margin-top:8px">Prochaine inspection : <b style="color:var(--ink)">${nextInsp(b,s).txt}</b></div></div></div>
-  <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button><button id="linkbtn">Copier le lien de cette fiche</button></div>
+  <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button><button id="linkbtn">Copier le lien</button></div>
   ${s.alerte?`<div class="alert">Alerte sécurité : ${alTxt(m)}. Le bâtiment passe en urgent quelle que soit la pondération.</div>`:''}${lastDrone(b)?'':`<div class="warnbox">Aucun relevé drone enregistré : l'indice est calculé sur les valeurs saisies dans la fiche, pas sur une mesure.${A?" Importez les fichiers du drone (onglet « Analyse des fichiers drone ») ou ajoutez l'inspection drone à l'historique.":""}</div>`}${postSinistre(b,s)}`;
  const types=Object.keys(S.config.types);
  const ident=A?`<div class="ident">
@@ -592,7 +594,7 @@ function drawBottom(b,s){
  if($('planctl'))$('planctl').onclick=()=>{const d=addMo(new Date(),6);b.hist.push({id:uid(),d:isoD(d),t:"Contrôle drone prévu",txt:"Nouveau relevé drone après travaux : "+T.filter(t=>sel.includes(t.id)).map(t=>t.nom.toLowerCase()).join(", ")+"."});changed();toast("Contrôle drone ajouté à l'historique")};
  if($('hadd'))$('hadd').onclick=()=>{const x=$('hx').value.trim();if(!x){toast("Ajoutez une description");return}b.hist.push({id:uid(),d:$('hd').value||today(),t:$('ht').value,txt:x});changed()};
  $('pdfbtn').onclick=()=>makePDF(b);
- $('linkbtn').onclick=()=>{const u=location.origin+location.pathname+'#b='+encodeURIComponent(b.id);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Lien copié : il ouvre directement la fiche « '+b.nom+' »'+(ui.mode==='local'?'. Les données restant dans ce navigateur, il fonctionne sur cet appareil ou chez une personne qui a restauré la même sauvegarde.':'.')),()=>prompt('Lien direct vers cette fiche :',u))};
+ $('linkbtn').onclick=()=>{const u=ui.client?location.href:location.origin+location.pathname+'#b='+encodeURIComponent(b.id);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(ui.client?'Lien de l\'espace client copié.':'Lien copié : il ouvre directement la fiche « '+b.nom+' »'+(ui.mode==='local'?'. Les données restant dans ce navigateur, il fonctionne sur cet appareil ou chez une personne qui a restauré la même sauvegarde.':'.')),()=>prompt('Lien direct vers cette fiche :',u))};
  if($('sondefile'))$('sondefile').onchange=e=>{const f=e.target.files[0];if(f)readSondes(f,b)};
  if($('sondeex'))$('sondeex').onclick=()=>saveFile(`EXEMPLE_SONDES_${stamp()}.csv`,sampleSondes(b));
 }
@@ -880,8 +882,8 @@ function render0(){
  if(!inDos().find(b=>b.id===ui.sel))ui.sel=ranked()[0]?.b.id;
  const solo=inDos().length<=1;$('parcband').classList.toggle('hide',solo);$('nl-parc').classList.toggle('hide',solo);$('ppiband').classList.toggle('hide',solo);$('nl-ppi').classList.toggle('hide',solo);
  $('htitle').textContent=S.config.textes.titre;$('h1alt').textContent=S.config.textes.titre;$('htext').textContent=S.config.textes.intro;drawDos(solo);
- document.body.classList.toggle('isadm',ui.admin);$('brand').textContent=S.config.societe;
- $('admbtn').textContent=ui.admin?"Quitter le mode admin":"Mode admin";$('admbtn').classList.toggle('on',ui.admin);
+ document.body.classList.toggle('isadm',ui.admin);$('brand').textContent=S.config.societe;document.querySelector('.logo').setAttribute('aria-label',S.config.societe+', accueil');
+ document.body.classList.toggle('client',!!ui.client);
  {const v=new Date(document.lastModified);$('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}`}
  applyPage();syncW();drawMap();drawRank();drawPPI();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
@@ -907,8 +909,7 @@ $('undobtn').onclick=undo;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==="z"&&ui.admin){const t=e.target;if(t.matches&&t.matches('input:not([type=checkbox]):not([type=range]),textarea'))return;e.preventDefault();undo()}});
 function persist(){if(!ui.admin)return;snapshot();dirty=true;setSave("Modifications en cours…");clearTimeout(saveT);saveT=setTimeout(doSave,700)}
 function doSave(){if(!docRef){try{localStorage.setItem(LSK,JSON.stringify(S));setSave("Enregistré")}catch(_){setSave("Impossible d'enregistrer dans ce navigateur : téléchargez une sauvegarde")}dirty=false;return}const js=JSON.stringify(S);if(js===lastJs){dirty=false;setSave("Enregistré");return}
- chain=chain.then(()=>docRef.set({v:1,json:js,at:new Date().toISOString()})).then(()=>{lastJs=js;dirty=false;setSave("Enregistré")}).catch(e=>{setSave(e&&e.code==="quota_exceeded"?"Espace de stockage plein":"Échec de l'enregistrement");if(e&&e.code==="invalid_argument"){ui.canWrite=false;ui.admin=false;$('admbtn').classList.add('hide');render()}})}
-$('admbtn').onclick=()=>{ui.admin=!ui.admin;render();if(ui.admin){setSave(docRef?"Enregistrement partagé":"Enregistrement local");toast("Mode administrateur : tous les champs sont modifiables. Réglages dans « Paramètres ».")}else{setSave('');toast("Mode consultation")}};
+ chain=chain.then(()=>docRef.set({v:1,json:js,at:new Date().toISOString()})).then(()=>{lastJs=js;dirty=false;setSave("Enregistré")}).catch(e=>{setSave(e&&e.code==="quota_exceeded"?"Espace de stockage plein":"Échec de l'enregistrement");if(e&&e.code==="invalid_argument"){ui.canWrite=false;ui.admin=false ;render()}})}
 
 /* ---------- animation du relevé ---------- */
 let anim=null;
@@ -972,7 +973,7 @@ function drawExplain(){const C=S.config,T=C.textes;
 /* ---------- dossiers ---------- */
 function drawDos(solo){const D=dossiers();
  $('dosbar').innerHTML=`<label for="dossel" style="font-weight:600">Dossier</label><select id="dossel">${D.map(d=>`<option ${d===ui.dossier?'selected':''}>${esc(d)}</option>`).join('')}</select>
-  <span class="pill">${solo?'Bâtiment isolé':inDos().length+' bâtiments'}</span><span class="small mute">${ui.mode==="shared"?"Données partagées en ligne":ui.mode==="local"?"Données enregistrées dans ce navigateur":""}</span>`;
+  <span class="pill">${solo?'Bâtiment isolé':inDos().length+' bâtiments'}</span><span class="small mute">${ui.client?`Espace client de <b>${esc(ui.client)}</b> · consultation de l'état de vos bâtiments et exports (PDF, IFC, Excel) · données du ${esc(frDate(ui.clientAt||today()))}`:ui.mode==="shared"?"Données partagées en ligne":ui.mode==="local"?"Données enregistrées dans ce navigateur":""}</span>`;
  $('dossel').onchange=e=>{ui.dossier=e.target.value;ui.sel=null;render()};
 }
 function freeSpot(){const R0=inDos().map(rectOf);for(let y=60;y<=440;y+=60)for(let x=70;x<=740;x+=70){if(Math.abs(x-407)<60||Math.abs(y-237)<40)continue;if(!R0.some(([a,b,w,h])=>x>a-60&&x<a+w+60&&y>b-40&&y<b+h+40))return[x,y]}return[400,120]}
@@ -1802,10 +1803,46 @@ $('obj').addEventListener('keydown',e=>{const bs=[...$('obj').querySelectorAll('
 $('obj').addEventListener('change',e=>{if(!ui.admin)return;const el=e.target,D=ui.dossier,mi=S.missions[D]=S.missions[D]||{checks:{}};mi.checks=mi.checks||{};
  if(el.dataset.mk){mi.checks[el.dataset.mk]=el.checked?1:0;changed()}else if(el.dataset.ms==="on"){mi.sinistre=el.checked?{type:"",d:today()}:null;changed()}else if(el.dataset.ms&&mi.sinistre){mi.sinistre[el.dataset.ms]=el.value;changed()}});
 
+/* ---------- espace client : lien de consultation d'un parc ----------
+   Le site n'a pas de serveur : le lien porte une copie compressée des bâtiments du client (après #c=, partie de l'adresse
+   qui n'est jamais envoyée au serveur). Le client consulte et exporte, sans rien pouvoir modifier ni enregistrer. */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const clientsOf=()=>[...new Set(S.parc.map(b=>String(b.client||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+async function packClient(name){const P=clone(S.parc.filter(b=>String(b.client||'').trim()===name)),C=clone(S.config);
+ let u=new TextEncoder().encode(JSON.stringify({v:1,client:name,at:today(),config:C,parc:P})),z='j';
+ if(window.CompressionStream){u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());z='z'}
+ return{h:z+b64u(u),n:P.length}}
+async function unpackClient(t){const u=unb64u(t.slice(1));const js=t[0]==='z'?await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(u);
+ const o=JSON.parse(js);if(!o||!Array.isArray(o.parc)||!o.config)throw new Error('contenu');return o}
+const clientUrl=h=>location.href.split('#')[0].split('?')[0]+'#c='+h;
+function drawClientPop(){const C=clientsOf(),sel=C.includes(ui.cpSel)?ui.cpSel:C[0],n=c=>S.parc.filter(b=>String(b.client||'').trim()===c).length;
+ $('clientpop').innerHTML=`<h3 id="cpt" style="margin:0 0 6px">Lien pour un client</h3>
+ <p class="small mute" style="margin:0 0 10px">Le client ouvre ses seuls bâtiments en consultation : état, fiches, maquette 3D, plan de travaux et exports (PDF, IFC, Excel). Il ne voit ni le mode opératoire ni les paramètres, et ne peut rien modifier.</p>
+ ${C.length?`<label for="cpsel">Client</label><select id="cpsel" style="width:100%">${C.map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(c)} (${nb(n(c),'bâtiment')})</option>`).join('')}</select>
+ <div class="bar"><button class="main" id="cpgo">Créer le lien</button><button id="cpx">Fermer</button></div><div id="cpout"></div>`:'<p>Aucun client renseigné dans les fiches.</p><div class="bar"><button id="cpx">Fermer</button></div>'}
+ <p class="small mute" style="margin:10px 0 0">Le lien contient une copie des données du jour : refaites-le après une mise à jour. Toute personne qui a le lien voit ces données ; transmettez-le comme un document confidentiel. Les documents déposés (plans, rapports) ne sont pas inclus : envoyez-les à part.</p>`}
+function clientPop(open){const p=$('clientpop');if(open===undefined)open=p.hidden;p.hidden=!open;$('clientbtn').setAttribute('aria-expanded',open);if(open){drawClientPop();($('cpsel')||$('cpx')).focus()}else $('clientbtn').focus()}
+$('clientbtn').onclick=()=>clientPop();
+$('clientpop').addEventListener('keydown',e=>{if(e.key==='Escape')clientPop(false)});
+$('clientpop').addEventListener('change',e=>{if(e.target.id==='cpsel'){ui.cpSel=e.target.value;$('cpout').innerHTML=''}});
+$('clientpop').addEventListener('click',async e=>{const id=e.target.id;if(id==='cpx')return clientPop(false);
+ if(id==='cpgo'){const c=$('cpsel').value;ui.cpSel=c;const{h,n}=await packClient(c),u=clientUrl(h);
+  $('cpout').innerHTML=`<label for="cpurl" style="margin-top:10px">Lien de l'espace client</label><input id="cpurl" readonly value="${esc(u)}"><p class="small mute" style="margin:4px 0 0">${nb(n,'bâtiment')} · ${fmt(u.length/1024,1)} ko</p><div class="bar"><button class="main" id="cpcopy">Copier le lien</button><button id="cpopen">Ouvrir l'espace client</button></div>`;$('cpurl').select()}
+ if(id==='cpcopy'){const u=$('cpurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Lien client copié'),()=>{$('cpurl').select();toast('Copiez le lien sélectionné (Ctrl+C)')})}
+ if(id==='cpopen')window.open($('cpurl').value,'_blank','noopener')});
+document.addEventListener('pointerdown',e=>{const p=$('clientpop');if(!p.hidden&&!p.contains(e.target)&&e.target.id!=='clientbtn')clientPop(false)});
+async function loadClient(t){try{const o=await unpackClient(t);S=normState({config:o.config,parc:o.parc,docs:[],missions:{}});ui.client=String(o.client||'Client');ui.clientAt=o.at;}
+ catch(_){S=normState({config:S.config,parc:[],docs:[],missions:{}});ui.client='lien illisible';toast("Ce lien client est incomplet ou abîmé : demandez-en un nouveau.")}
+ ui.mode="client";ui.admin=false;ui.page="parcband";ui.dossier=null;ui.sel=null;ui.scanned=new Set(S.parc.map(b=>b.id));render()}
+/* un lien client collé dans un onglet déjà ouvert : rechargement pour l'ouvrir en consultation */
+addEventListener('hashchange',()=>{if(/^#c=/.test(location.hash)!==!!ui.client)location.reload()});
+const CLIENT_HASH=(location.hash.match(/^#c=([jz][A-Za-z0-9_-]+)/)||[])[1];
 /* ---------- démarrage ---------- */
 function goLocal(){ui.mode="local";try{const t=localStorage.getItem(LSK);if(t){const o=JSON.parse(t);if(o.config&&Array.isArray(o.parc)){S=normState(o);ui.scanned=new Set(S.parc.map(b=>b.id))}}}catch(_){}resetUndo();
- $('admbtn').classList.remove('hide');render()}
+ render()}
 S=demoExtras(normState(S));
+if(CLIENT_HASH){ui.admin=false;ui.client=' ';ui.mode='client';S.parc=[]}
 render();resetUndo();
 lib('three').then(()=>{$('v3d').querySelector('.loading')?.remove();initViewer();hookViewer();build3D();draw3()});
 /* application installable et utilisable sans réseau, seulement sur le site publié (pas en fichier local ni dans l'artefact claude.ai) */
@@ -1829,7 +1866,9 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',docum
  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
   const id=a.getAttribute('href').slice(1),el=id&&document.getElementById(id);if(!el)return;
   if(id==='top'||PAGES.includes(id)){e.preventDefault();showPage(id==='top'?'parcband':id);if(a.closest('#navlinks')||a.classList.contains('logo'))$(ui.page)?.focus?.({preventScroll:true});return}
-  const sec=el.closest('main>section.band');if(sec&&sec.classList.contains('pgoff'))showPage(sec.id==='top'?'parcband':sec.id,true)});
+  const sec=el.closest('main>section.band');if(sec&&sec.classList.contains('pgoff'))showPage(sec.id==='top'?'parcband':sec.id,true);
+  /* espace client : l'adresse porte les données, elle ne doit pas changer */
+  if(ui.client){e.preventDefault();el.scrollIntoView({block:'start'});if(el.tabIndex>=0||el.hasAttribute('tabindex'))el.focus({preventScroll:true})}});
  PAGES.forEach(id=>{const s=$(id);if(s&&!s.hasAttribute('tabindex'))s.setAttribute('tabindex','-1')});
  const m=location.hash.match(/^#([\w-]+)$/);if(m&&PAGES.includes(m[1]))showPage(m[1],true)}
 /* menus qui débordent : fondu sur le bord droit tant qu'il reste des onglets à faire défiler */
@@ -1837,13 +1876,14 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',docum
  document.addEventListener('scroll',e=>{if(e.target.classList&&(e.target.classList.contains('tabs')||e.target.classList.contains('navlinks')))fade()},true);
  addEventListener('resize',fade);const mo=new MutationObserver(fade);document.querySelectorAll('.tabs').forEach(t=>mo.observe(t,{childList:true}));fade()}
 (async()=>{
+ if(CLIENT_HASH){loadClient(CLIENT_HASH);return}
  if(!window.claude||!claude.use){goLocal();return}
  const [db,user,dl,as]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("downloads"),claude.use("assets")]);
  ui.dl=dl;ui.assets=as;
  if(!db){goLocal();return}
  ui.mode="shared";
  let cw=null;try{cw=user?await user.can("data.write"):null}catch(_){}
- ui.canWrite=cw;if(cw!==false)$('admbtn').classList.remove('hide');else setSave("Consultation seule");render();
+ ui.canWrite=cw;ui.admin=cw!==false;if(!ui.admin)setSave("Consultation seule");render();
  docRef=db.doc("gallifrey/etat");
  const timer=setTimeout(()=>setSave("Données partagées injoignables pour l'instant"),10000);
  docRef.onSnapshot(snap=>{

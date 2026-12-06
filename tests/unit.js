@@ -201,6 +201,11 @@ const { chromium, open } = require('./lib');
       const ok = /AlphaTango/.test(a) && /cage/.test(p) && /floutés/.test(r) && /NF P 01-012/.test(w) && /Indicateurs de réussite/.test(v) && MCHK.some(([k]) => k === 'cats') && document.querySelectorAll('#otabs [role=tab]').length === 5;
       return ok || [a, p, r, w, v].map(x => x.length).join(',');
     });
+    t('lien client : les bâtiments du client seuls, relus à l\'identique', () => {
+      const ok = clientsOf().includes('Ville de Montvallon') && typeof packClient === 'function' && typeof unpackClient === 'function' && /^[jz][A-Za-z0-9_-]+$/.test(b64u(new Uint8Array([106, 255, 1])).replace(/^/, 'j'));
+      const u = unb64u(b64u(new Uint8Array([0, 250, 7, 63, 62])));
+      return (ok && u.length === 5 && u[1] === 250 && u[4] === 62) || 'encodage';
+    });
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
       const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });

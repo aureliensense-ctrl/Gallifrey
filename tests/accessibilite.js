@@ -23,8 +23,10 @@ const detail = process.argv.includes('--detail');
     for (const id of ['ppiband', 'objband', 'docband', 'explain']) { await go(id); await audit(id); }
     await go('fiche-band');
     for (const tab of ['Travaux', 'Historique', "Vue d'"]) { await page.click(`#ftabs >> text=${tab}`); await page.waitForTimeout(300); await audit('fiche/' + tab); }
-    await page.click('#admbtn'); await page.waitForTimeout(400); await audit('admin');
-    for (const id of ['adminpanel', 'objband', 'docband']) { await go(id); await audit('admin/' + id); }
+    await go('adminpanel'); await audit('adminpanel');
+    await page.click('#clientbtn'); await page.waitForTimeout(200); await page.selectOption('#cpsel', 'Ville de Montvallon'); await page.click('#cpgo'); await page.waitForTimeout(500); await audit('lien client');
+    const u = await page.inputValue('#cpurl'); await page.goto('about:blank'); await page.goto(u); await page.waitForTimeout(1200); await page.addScriptTag({ path: AXE }); await audit('espace client');
+    await page.locator('#rank .row').first().click(); await page.waitForTimeout(500); await audit('espace client/fiche');
     await ctx.close();
   }
   await browser.close();
