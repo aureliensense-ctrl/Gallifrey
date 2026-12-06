@@ -309,7 +309,9 @@ function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/214
 /* ---------- référentiels ---------- */
 const SLOTS=[[30,30,170,100],[440,30,190,80],[30,280,90,170],[170,388,180,72],[240,40,110,70],[450,135,150,60],[660,40,110,75],[240,140,110,55],[440,280,240,120],[150,290,200,70],[660,135,110,60],[710,290,70,110]];
 const FACES={S:"Sud (principale)",N:"Nord",E:"Est",O:"Ouest",T:"Toiture"};
-const DT={fissure:{lab:"Fissure",src:"LiDAR",col:"#2a2a2a"},deperdition:{lab:"Zone de déperdition",src:"Thermique",col:"#e8532b"},infiltration:{lab:"Infiltration",src:"Thermique",col:"#2f7fd1"},deformation:{lab:"Déformation",src:"LiDAR",col:"#b4479e"}};
+const DT={fissure:{lab:"Fissure",src:"LiDAR",col:"#2a2a2a"},deperdition:{lab:"Zone de déperdition",src:"Thermique",col:"#e8532b"},infiltration:{lab:"Infiltration",src:"Thermique",col:"#2f7fd1"},deformation:{lab:"Déformation",src:"LiDAR",col:"#b4479e"},gardecorps:{lab:"Garde-corps non conforme",src:"Photo / LiDAR",col:"#0f8b8d"}};
+/* garde-corps (NF P 01-012) : w = longueur, h = hauteur mesurée (0 = absent), non conforme sous 1 m */
+const GCH=1,gcTxt=d=>num(d.h)>0?`hauteur ${fmt(d.h,2)} m sur ${fmt(d.w,1)} m (1 m minimum)`:`absent sur ${fmt(d.w,1)} m`;
 const HT=["Inspection drone","Pose de sondes","Inspection classique","Étude documentaire","Travaux","Contrôle drone prévu"];
 const BL={P:"État physique",F:"Performance & confort",E:"Enjeux d'usage"};
 const MKEYS={cov:"COV (µg/m³)",pm25:"PM2.5 (µg/m³)",dpe:"Classe DPE (0 = A … 6 = G)",ale:"Exposition aux aléas (0 à 100)",ouv:"Ouverture max. fissure (mm)",def:"Flèche max. (mm)",th:"Déperditions (% façade)",inf:"Infiltrations (0-2)",temp:"T° hiver (°C)",hum:"Humidité (%)",co2:"CO₂ (ppm)",con:"Conso (kWh/m²/an)"};
@@ -325,6 +327,7 @@ function defaultConfig(){return{
   {id:"def",blk:"P",lab:"Flèche / déformation",src:"LiDAR",u:"mm",a:5,z:40,w:25},
   {id:"th",blk:"P",lab:"Surface de façade en déperdition",src:"Caméra thermique",u:"%",a:5,z:40,w:30},
   {id:"inf",blk:"P",lab:"Infiltrations repérées",src:"Caméra thermique",u:"niveau",a:0,z:2,w:15},
+  {id:"gc",blk:"P",lab:"Garde-corps absents ou trop bas (NF P 01-012 : 1 m minimum)",src:"Photo / LiDAR",u:"nb",a:0,z:3,w:15},
   {id:"tdev",blk:"F",lab:"Écart de T° à la plage de confort 18–26 °C (NF EN 16798-1, ex-EN 15251)",src:"Sonde",u:"°C",a:0,z:4,w:20},
   {id:"hum",blk:"F",lab:"Écart d'humidité à la plage 30–70 % (OMS)",src:"Sonde",u:"%",a:0,z:15,w:15},
   {id:"co2",blk:"F",lab:"Concentration en CO₂ (seuil 1 000 ppm)",src:"Sonde",u:"ppm",a:1000,z:2000,w:20},
@@ -335,7 +338,7 @@ function defaultConfig(){return{
   {id:"sen",blk:"E",lab:"Sensibilité du public accueilli",src:"Base patrimoine",u:"note",a:0,z:100,w:45},
   {id:"occ",blk:"E",lab:"Nombre d'occupants",src:"Base patrimoine",u:"pers.",a:20,z:400,w:30},
   {id:"ale",blk:"E",lab:"Exposition aux aléas naturels (argiles, mouvements de terrain, cavités, nappe)",src:"Géorisques",u:"/100",a:0,z:100,w:25}],
- ver:8,perf:{coutDrone:225,coutClassique:1500,hDrone:0.5,hClassique:4},
+ ver:9,perf:{coutDrone:225,coutClassique:1500,hDrone:0.5,hClassique:4},
  travaux:[
   {id:"t1",nom:"Mise en sécurité provisoire",desc:"Périmètre de sécurité, étaiement si besoin, en attendant l'étude structure.",ind:"ouv",op:">=",seuil:5,eff:""},
   {id:"t2",nom:"Reprise des fissures et confortement",desc:"Après étude d'un BET structure : agrafage, injection, reprise en sous-œuvre selon la cause.",ind:"ouv",op:">=",seuil:2,eff:"ouv=0.1"},
@@ -348,6 +351,7 @@ function defaultConfig(){return{
   {id:"t9",nom:"Vérification et réglage du chauffage",desc:"Confort d'hiver insuffisant : contrôle de la régulation et de l'équilibrage.",ind:"temp",op:"<",seuil:18,eff:"temp=20"},
   {id:"t10",nom:"Traitement de la qualité de l'air intérieur",desc:"Recherche des sources de COV (produits, mobilier, chantier récent), filtration et ventilation adaptées.",ind:"cov",op:">=",seuil:300,eff:"cov=150; pm25*0.6"},
   {id:"t11",nom:"Rénovation énergétique globale (objectif niveau RE2020)",desc:"Passoire énergétique (DPE F ou G) : isolation, menuiseries, ventilation et chauffage traités ensemble après audit énergétique.",ind:"dpe",op:">=",seuil:5,eff:"con*0.45; dpe=1"},
+  {id:"t13",nom:"Mise en conformité des garde-corps",desc:"Pose ou rehausse à 1 m minimum (NF P 01-012), barreaudage espacé de 11 cm au plus ; mise en sécurité immédiate de l'accès en attendant.",ind:"gc",op:">=",seuil:1,eff:"gc=0"},
   {id:"t12",nom:"Étude géotechnique (mission G5)",desc:"Sol exposé aux aléas naturels : rechercher la cause des désordres avant toute reprise structurelle.",ind:"ale",op:">=",seuil:60,eff:""}]
 }}
 
@@ -387,6 +391,9 @@ function demoState(){
   const [nom,adresse,client,type,annee,surf,occ,niv,L,P,nf,ouv,def,th,inf,temp,hum,co2,con]=x,r=rng(i*7919+13);
   const sl=SLOTS[i%SLOTS.length],b={id:"b"+(i+1),dossier:DEMO_DOS(i),x:i<10?sl[0]+sl[2]/2:400,y:i<10?sl[1]+sl[3]/2:240,nom,adresse,client,type,annee,surf,occ,niv,L,P,temp,hum,co2,con,note:"",des:[],hist:[]};
   b.des=genDes(b,r,nf,ouv,def,th,inf);
+  /* garde-corps relevés : balcons de la Résidence Pasteur, terrasse accessible du collège */
+  if(nom==="Résidence Pasteur")b.des.push({id:uid(),t:"gardecorps",face:"S",u:.3,v:.72,w:4.2,h:.86});
+  if(nom==="Collège Van Gogh")b.des.push({id:uid(),t:"gardecorps",face:"T",u:.8,v:.92,w:6,h:0});
   b.hist=[{id:uid(),d:"2026-11-18",t:"Inspection drone",txt:`Relevé LiDAR + thermique complet : ${nb(b.des.length,'désordre repéré','désordres repérés')}.`},
    {id:uid(),d:"2026-11-20",t:"Pose de sondes",txt:"Sondes T°, humidité et CO₂ posées pour 7 jours dans les locaux occupés."}];
   if(i%3!==2)b.hist.push({id:uid(),d:`${2019+i%5}-0${1+i%8}-1${i%9}`,t:"Travaux",txt:OLDWORKS[i%OLDWORKS.length]+"."});
@@ -396,7 +403,7 @@ function demoState(){
 
 /* ---------- état ---------- */
 let S=demoState();
-const ui={dossier:null,mode:"init",sel:null,admin:false,scanned:null,sim:{},filt:{fissure:true,deperdition:true,infiltration:true,deformation:true,ctx:true,cloud:true,plan:true,ortho:false},place:null,docf:"all",canWrite:null,db:null,dl:null};
+const ui={dossier:null,mode:"init",sel:null,admin:false,scanned:null,sim:{},filt:{fissure:true,deperdition:true,infiltration:true,deformation:true,gardecorps:true,ctx:true,cloud:true,plan:true,ortho:false},place:null,docf:"all",canWrite:null,db:null,dl:null};
 ui.scanned=new Set(S.parc.map(b=>b.id));
 const dossiers=()=>[...new Set(S.parc.map(b=>b.dossier))];
 const inDos=()=>S.parc.filter(b=>b.dossier===ui.dossier);
@@ -404,8 +411,8 @@ const cur=()=>inDos().find(b=>b.id===ui.sel)||inDos()[0];
 
 /* ---------- calcul ---------- */
 function meas(b){
- const f=b.des.filter(d=>d.t==="fissure"),dp=b.des.filter(d=>d.t==="deperdition"),inf=b.des.filter(d=>d.t==="infiltration"),df=b.des.filter(d=>d.t==="deformation");
- return{nf:f.length,ouv:f.length?Math.max(...f.map(d=>num(d.ouv))):0,def:df.length?Math.max(...df.map(d=>num(d.def))):0,
+ const f=b.des.filter(d=>d.t==="fissure"),dp=b.des.filter(d=>d.t==="deperdition"),inf=b.des.filter(d=>d.t==="infiltration"),df=b.des.filter(d=>d.t==="deformation"),gc=b.des.filter(d=>d.t==="gardecorps"&&num(d.h)<GCH);
+ return{nf:f.length,gc:gc.length,ouv:f.length?Math.max(...f.map(d=>num(d.ouv))):0,def:df.length?Math.max(...df.map(d=>num(d.def))):0,
   th:Math.min(100,dp.filter(d=>d.face!=="T").reduce((a,d)=>a+num(d.w)*num(d.h),0)/facArea(b)*100),inf:Math.min(2,inf.length),
   temp:num(b.temp),hum:num(b.hum),co2:num(b.co2),con:num(b.con),cov:opt(b.cov),pm25:opt(b.pm25),dpe:dpeIdx(b.dpe)};
 }
@@ -426,15 +433,16 @@ function score(b,m=meas(b)){
  C.ind.forEach(i=>{const v=val(i.id,m,b);if(v==null||!isFinite(v)){n[i.id]=null;return}n[i.id]=i.id==="sen"?Math.max(0,Math.min(100,v)):lin(v,num(i.a),num(i.z));B[i.blk]+=num(i.w)*n[i.id];ws[i.blk]+=num(i.w)});
  ["P","F","E"].forEach(k=>B[k]=ws[k]?B[k]/ws[k]:0);
  const W=C.W,t=W.p+W.f+W.e||1;let G=(W.p*B.P+W.f*B.F+W.e*B.E)/t;
- const alerte=m.ouv>=num(C.alerte.ouv)||m.def>=num(C.alerte.def);if(alerte)G=Math.max(G,num(C.alerte.plancher));
+ const alerte=m.ouv>=num(C.alerte.ouv)||m.def>=num(C.alerte.def)||m.gc>0;if(alerte)G=Math.max(G,num(C.alerte.plancher));
  return{n,P:B.P,F:B.F,E:B.E,G,alerte,m};
 }
 const txc=c=>String(c).replace(/var\(--(s|p|a|u|mag)\)/,'var(--$1-tx)');
+const alTxt=m=>m.ouv>=num(S.config.alerte.ouv)?`fissure de ${fmt(m.ouv,1)} mm`:m.def>=num(S.config.alerte.def)?`flèche de ${fmt(m.def)} mm`:`${m.gc>1?m.gc+" garde-corps absents ou trop bas":"garde-corps absent ou trop bas"} (risque de chute)`;
 const cls=g=>g>=70?["Urgent","var(--u)","#d7263d"]:g>=50?["Prioritaire","var(--p)","#ee8a1f"]:g>=30?["À programmer","var(--a)","#e2bd12"]:["Surveillance","var(--s)","#2b9a5a"];
 const ranked=()=>inDos().map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G);
-const RAWK=["ouv","def","th","inf","temp","hum","co2","con","cov","pm25"];
+const RAWK=["ouv","def","th","inf","gc","temp","hum","co2","con","cov","pm25"];
 const trig=(t,m,b)=>{const v=RAWK.includes(t.ind)?m[t.ind]:val(t.ind,m,b);if(v==null)return false;return t.op==="<"?v<num(t.seuil):v>=num(t.seuil)};
-const EFFL={ouv:["ouverture des fissures","mm"],def:["flèche","mm"],th:["surface en déperdition","%"],inf:["infiltrations","niveau"],temp:["température","°C"],hum:["humidité","points"],co2:["CO₂","ppm"],cov:["COV","µg/m³"],pm25:["PM2.5","µg/m³"],con:["consommation","kWh/m²/an"],dpe:["classe DPE",""],ale:["exposition aux aléas",""]};
+const EFFL={ouv:["ouverture des fissures","mm"],def:["flèche","mm"],th:["surface en déperdition","%"],inf:["infiltrations","niveau"],gc:["anomalies de garde-corps","nb"],temp:["température","°C"],hum:["humidité","points"],co2:["CO₂","ppm"],cov:["COV","µg/m³"],pm25:["PM2.5","µg/m³"],con:["consommation","kWh/m²/an"],dpe:["classe DPE",""],ale:["exposition aux aléas",""]};
 function effTxt(eff){return String(eff||"").split(/[;\n]/).map(p=>{const x=p.trim().match(/^([a-z0-9]+)\s*([=*+\-])\s*([\d.,]+)$/i);if(!x)return"";const[l,u]=EFFL[x[1]]||[x[1],""],v=num(x[3]);
  if(x[1]==="dpe"&&x[2]==="=")return`classe DPE ${DPEL[Math.round(v)]||v}`;
  if(x[2]==="="&&v===0)return`${l} supprimées`;
@@ -481,7 +489,7 @@ function drawFiche(){
  $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0" id="fnom" tabindex="-1">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
   <div style="text-align:right"><div class="big">${fmt(s.G)}<span style="font-size:22px;color:var(--mute)">/100</span></div><span class="badge" style="background:${c}">${l}</span><div class="small mute" style="margin-top:8px">Prochaine inspection : <b style="color:var(--ink)">${nextInsp(b,s).txt}</b></div></div></div>
   <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button><button id="linkbtn">Copier le lien de cette fiche</button></div>
-  ${s.alerte?`<div class="alert">Alerte sécurité : ${m.ouv>=num(S.config.alerte.ouv)?`fissure de ${fmt(m.ouv,1)} mm`:`flèche de ${fmt(m.def)} mm`}. Le bâtiment passe en urgent quelle que soit la pondération.</div>`:''}${lastDrone(b)?'':`<div class="warnbox">Aucun relevé drone enregistré : l'indice est calculé sur les valeurs saisies dans la fiche, pas sur une mesure.${A?" Importez les fichiers du drone (onglet « Analyse des fichiers drone ») ou ajoutez l'inspection drone à l'historique.":""}</div>`}${postSinistre(b,s)}`;
+  ${s.alerte?`<div class="alert">Alerte sécurité : ${alTxt(m)}. Le bâtiment passe en urgent quelle que soit la pondération.</div>`:''}${lastDrone(b)?'':`<div class="warnbox">Aucun relevé drone enregistré : l'indice est calculé sur les valeurs saisies dans la fiche, pas sur une mesure.${A?" Importez les fichiers du drone (onglet « Analyse des fichiers drone ») ou ajoutez l'inspection drone à l'historique.":""}</div>`}${postSinistre(b,s)}`;
  const types=Object.keys(S.config.types);
  const ident=A?`<div class="ident">
    <div><label>Dossier</label><input data-f="dossier" list="doslist" value="${esc(b.dossier)}"><datalist id="doslist">${dossiers().map(d=>`<option value="${esc(d)}">`).join('')}</datalist></div><div><label>Nom</label>${inp("nom",b.nom)}</div><div><label>Adresse</label>${inp("adresse",b.adresse)}</div><div><label>Client</label>${inp("client",b.client)}</div>
@@ -519,11 +527,11 @@ $('ftabs').addEventListener('keydown',e=>{const bs=[...$('ftabs').querySelectorA
 function drawDes(b){
  const A=ui.admin,cnt=t=>b.des.filter(d=>d.t===t).length;
  $('filters').innerHTML=Object.entries(DT).map(([k,v])=>`<label><input type="checkbox" data-filt="${k}" ${ui.filt[k]?'checked':''}><span class="sw" style="background:${v.col}"></span>${v.lab} (${cnt(k)})</label>`).join('')+`<label><input type="checkbox" data-filt="ctx" ${ui.filt.ctx?'checked':''}>Contexte (nord, voisins, arbres)</label>${planDoc(b)?`<label><input type="checkbox" data-filt="plan" ${ui.filt.plan?'checked':''}>Plan « ${esc(planDoc(b).nom)} » au sol</label>`:''}${b.site?`<label><input type="checkbox" data-filt="ortho" ${ui.filt.ortho?'checked':''}>Vue aérienne IGN au sol</label>`:''}${V.cloud&&V.cloud.b===b.id?`<label><input type="checkbox" data-filt="cloud" ${ui.filt.cloud?'checked':''}>Nuage de points</label>`:''}`;
- const dims=d=>d.t==="fissure"?`${fmt(d.l,1)} m · ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`Ø ${fmt(d.l,1)} m · flèche ${fmt(d.def)} mm`:`${fmt(d.w,1)} × ${fmt(d.h,1)} m`;
+ const dims=d=>d.t==="fissure"?`${fmt(d.l,1)} m · ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`Ø ${fmt(d.l,1)} m · flèche ${fmt(d.def)} mm`:d.t==="gardecorps"?gcTxt(d):`${fmt(d.w,1)} × ${fmt(d.h,1)} m`;
  const ed=(d,i)=>{const f=(k,w=70)=>`<input data-d="${i}:${k}" type="number" step="any" value="${esc(d[k])}" style="width:${w}px" aria-label="${({u:"Position horizontale, de 0 à 1",v:"Position verticale, de 0 à 1",l:"Longueur en m",ouv:"Ouverture en mm",def:"Flèche en mm",w:"Largeur en m",h:"Hauteur en m"})[k]||k}, désordre ${i+1}">`;
   return `<tr><td><select data-d="${i}:t" aria-label="Type du désordre ${i+1}">${Object.entries(DT).map(([k,v])=>`<option value="${k}" ${k===d.t?'selected':''}>${v.lab}</option>`).join('')}</select></td>
   <td><select data-d="${i}:face" aria-label="Façade du désordre ${i+1}">${Object.entries(FACES).map(([k,v])=>`<option value="${k}" ${k===d.face?'selected':''}>${v}</option>`).join('')}</select></td>
-  <td>pos. ${f('u',62)} ${f('v',62)}</td><td>${d.t==="fissure"?`L ${f('l')} m · ${f('ouv')} mm <span class="small mute">${fisCls(d.ouv)}</span>`:d.t==="deformation"?`Ø ${f('l')} m · ${f('def')} mm`:`${f('w')} × ${f('h')} m`}</td>
+  <td>pos. ${f('u',62)} ${f('v',62)}</td><td>${d.t==="fissure"?`L ${f('l')} m · ${f('ouv')} mm <span class="small mute">${fisCls(d.ouv)}</span>`:d.t==="deformation"?`Ø ${f('l')} m · ${f('def')} mm`:d.t==="gardecorps"?`L ${f('w')} m · h ${f('h')} m <span class="small mute">0 = absent</span>`:`${f('w')} × ${f('h')} m`}</td>
   <td><button class="sm del" data-deldes="${i}" aria-label="Supprimer le désordre ${i+1}">Supprimer</button></td></tr>`};
  const tgt=A?$('fdes2'):$('fdes');(A?$('fdes'):$('fdes2')).innerHTML='';tgt.innerHTML=`<div class="card"><h3>Désordres relevés (${b.des.length})</h3>
   ${!A&&b.des.length>6?`<p class="small">${Object.entries(DT).map(([k,v])=>[v,b.des.filter(d=>d.t===k).length]).filter(x=>x[1]).map(([v,n])=>`<span class="sw" style="background:${v.col};margin-right:4px;vertical-align:-1px"></span>${n} ${esc((n>1?v.lab.replace(/^(\S+)/,'$1s'):v.lab).toLowerCase())}`).join(' · ')}</p><details class="desd"${matchMedia('(min-width:901px)').matches?' open':''}><summary style="cursor:pointer">Voir le détail des ${b.des.length} désordres</summary>`:''}<div class="scroll"><table class="${A?'':'stack'}"><thead><tr><th>Type</th><th>Façade</th>${A?'<th>Position (0 à 1)</th><th>Dimensions</th><th><span class="sr">Actions</span></th>':'<th>Dimensions</th><th>Source</th>'}</tr></thead><tbody>
@@ -589,7 +597,7 @@ function onEdit(e){
 function onClick(e){
  const el=e.target.closest('button');if(!el)return;const b=cur();
  if(el.dataset.deldes!==undefined&&ui.admin){b.des.splice(+el.dataset.deldes,1);changed();toast("Désordre supprimé")}
- else if(el.dataset.adddes&&ui.admin){const t=el.dataset.adddes;b.des.push(Object.assign({id:uid(),t,face:t==="deformation"?"T":"S",u:.5,v:.5},t==="fissure"?{l:1.5,ouv:0.5}:t==="deformation"?{l:4,def:15}:{w:3,h:2}));changed();toast(DT[t].lab+" ajoutée : réglez sa position dans le tableau")}
+ else if(el.dataset.adddes&&ui.admin){const t=el.dataset.adddes;b.des.push(Object.assign({id:uid(),t,face:t==="deformation"?"T":"S",u:.5,v:.5},t==="fissure"?{l:1.5,ouv:0.5}:t==="deformation"?{l:4,def:15}:t==="gardecorps"?{w:4,h:.9}:{w:3,h:2}));changed();toast(DT[t].lab+(t==="gardecorps"?" ajouté":" ajoutée")+" : réglez sa position dans le tableau")}
  else if(el.dataset.delh&&ui.admin){b.hist=b.hist.filter(h=>h.id!==el.dataset.delh);changed()}
 }
 ['fleft','fdes','fdes2','fbottom','fhist','filters'].forEach(id=>{$(id).addEventListener('change',e=>{if(e.target.type!=='file')onEdit(e)});$(id).addEventListener('click',onClick)});
@@ -706,6 +714,8 @@ function build3D(){
   else if(d.t==="fissure"){const grp=new T.Group();place(grp,fr,off+.01);const l=Math.max(1.5,num(d.l)*1.6),o=num(d.ouv),c=o>=num(S.config.alerte.ouv)?0xd7263d:o>=2?0xee8a1f:0x1c1c1c,th=0.14+Math.min(.4,o*0.07),mat=new T.MeshBasicMaterial({color:c});
    const pts=[];for(let i=0;i<=6;i++)pts.push([(i%2?1:-1)*0.35*(i&&i<6?1:0),-l/2+i*l/6]);
    for(let i=0;i<6;i++){const[a0,b0]=pts[i],[a1,b1]=pts[i+1],len=Math.hypot(a1-a0,b1-b0),s=new T.Mesh(new T.BoxGeometry(th,len,0.03),mat);s.position.set((a0+a1)/2,(b0+b1)/2,0);s.rotation.z=-Math.atan2(a1-a0,b1-b0);grp.add(s)}g.add(grp)}
+  else if(d.t==="gardecorps"){const grp=new T.Group();place(grp,fr,off+.02);const w=Math.max(.6,num(d.w)),hh=Math.max(.15,num(d.h)),mat=new T.MeshBasicMaterial({color:num(d.h)>0?col:new T.Color(0xd7263d)}),bar=(x,y,bw,bh)=>{const m=new T.Mesh(new T.BoxGeometry(bw,bh,.05),mat);m.position.set(x,y,0);grp.add(m)};
+   if(num(d.h)>0){bar(0,hh/2,w,.08);for(let i=0;i<=Math.ceil(w/1.2);i++)bar(-w/2+i*w/Math.ceil(w/1.2),hh/4,.05,hh/2)}else for(let i=0;i<Math.ceil(w/.5);i++)bar(-w/2+(i+.5)*w/Math.ceil(w/.5),0,.3,.08);g.add(grp)}
   else{const rr=Math.max(.5,num(d.l)/2),ring=new T.Mesh(new T.RingGeometry(rr*.75,rr,40),new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));place(ring,fr,off+.02);g.add(ring);
    const disc=new T.Mesh(new T.CircleGeometry(rr*.75,40),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false}));place(disc,fr,off+.01);g.add(disc)}});
  /* plan du bâtiment superposé au sol, volume rendu transparent pour le voir */
@@ -748,15 +758,16 @@ function makeIFC(b){
  inSt[niv-1].push(add(`IFCSLAB(${G()},$,'Toiture',$,$,${lp(stPl[niv-1],[0,0,h])},${shape(box(L,P,0.3))},$,.ROOF.)`));
  const date=lastDrone(b)||today();let k=0;
  b.des.forEach(d=>{if(!ui.filt[d.t])return;k++;const fr=ifcFrame(b,d.face,num(d.u),num(d.v)),lev=d.face==="T"?niv-1:Math.max(0,Math.min(niv-1,Math.floor(fr.p[2]/h)));
-  const g=d.t==="fissure"?box(Math.max(.01,num(d.ouv)/1000),num(d.l),0.03):d.t==="deformation"?box(num(d.l),num(d.l),0.05):box(num(d.w),num(d.h),0.05);
+  const g=d.t==="fissure"?box(Math.max(.01,num(d.ouv)/1000),num(d.l),0.03):d.t==="deformation"?box(num(d.l),num(d.l),0.05):d.t==="gardecorps"?box(Math.max(.1,num(d.w)),Math.max(.05,num(d.h)),0.05):box(num(d.w),num(d.h),0.05);
   const px=add(`IFCBUILDINGELEMENTPROXY(${G()},$,${Q(DT[d.t].lab+' '+k)},${Q(FACES[d.face])},${Q(DT[d.t].lab)},${lp(bPl,fr.p,fr.n,fr.a)},${shape(g)},$,.NOTDEFINED.)`);inSt[lev].push(px);
   pset(px,'Gallifrey_Desordre',[["Type",DT[d.t].lab,'L'],["Façade",FACES[d.face],'L'],["Source",DT[d.t].src,'L'],["Date du relevé",frDate(date),'L'],
    ["Ouverture (mm)",d.t==="fissure"?num(d.ouv):undefined,'IFCREAL'],["Longueur",d.t==="fissure"?num(d.l):undefined,'IFCLENGTHMEASURE'],
-   ["Flèche (mm)",d.t==="deformation"?num(d.def):undefined,'IFCREAL'],["Surface",d.t==="deperdition"||d.t==="infiltration"?num(d.w)*num(d.h):undefined,'IFCAREAMEASURE']])});
+   ["Flèche (mm)",d.t==="deformation"?num(d.def):undefined,'IFCREAL'],["Surface",d.t==="deperdition"||d.t==="infiltration"?num(d.w)*num(d.h):undefined,'IFCAREAMEASURE'],
+   ["Hauteur mesurée",d.t==="gardecorps"?num(d.h):undefined,'IFCLENGTHMEASURE'],["Longueur",d.t==="gardecorps"?num(d.w):undefined,'IFCLENGTHMEASURE'],["Conforme NF P 01-012",d.t==="gardecorps"?(num(d.h)>=GCH?"oui":"non"):undefined,'L']])});
  inSt.forEach((els,i)=>{if(els.length)add(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${storeys[i]})`)});
  const sc=score(b);pset(bld,'Gallifrey_Diagnostic',[["Indice de priorité",sc.G,'IFCREAL'],["Classe",cls(sc.G)[0],'L'],["Client",b.client,'L'],["Date du relevé drone",frDate(date),'L'],["Diagnostiqueur",S.config.societe,'L'],["Désordres exportés",Object.keys(DT).filter(x=>ui.filt[x]).map(x=>DT[x].lab).join(', '),'L']]);
  const fn=`MAQUETTE_${slug(b.nom)}_${stamp()}`;
- return{fn,txt:`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\nFILE_NAME(${Q(fn+'.ifc')},'${new Date().toISOString().slice(0,19)}',(${Q(S.config.diagnostiqueur)}),(${Q(S.config.societe)}),'','Gallifrey prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${out.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`};
+ return{fn,txt:`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\nFILE_NAME(${Q(fn+'.ifc')},'${new Date().toISOString().slice(0,19)}',(${Q(S.config.diagnostiqueur)}),(${Q(S.config.societe)}),'','Gallifrey','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${out.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`};
 }
 function nativeSave(filename,data){const blob=data instanceof Blob?data:new Blob([data],{type:'application/octet-stream'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("Téléchargement : "+filename)}
 async function saveFile(filename,data){
@@ -858,7 +869,7 @@ function render0(){
  $('htitle').textContent=S.config.textes.titre;$('htext').textContent=S.config.textes.intro;drawDos(solo);
  document.body.classList.toggle('isadm',ui.admin);$('brand').textContent=S.config.societe;
  $('admbtn').textContent=ui.admin?"Quitter le mode admin":"Mode admin";$('admbtn').classList.toggle('on',ui.admin);
- {const v=new Date(document.lastModified);$('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures de démonstration.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}`}
+ {const v=new Date(document.lastModified);$('foot').textContent=`${S.config.societe} · ${S.config.sousTitre}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}`}
  syncW();drawMap();drawRank();drawPPI();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
@@ -942,7 +953,7 @@ function drawExplain(){const C=S.config,T=C.textes;
    <details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Prix unitaires et quantités utilisés</summary><table class="stack" style="margin-top:6px"><thead><tr><th>Travaux</th><th>Quantité mesurée</th><th class="r">Prix unitaire HT</th></tr></thead><tbody>${C.travaux.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc((BASES[t.base]||BASES.forfait)[0])}</td><td class="r">${eur(num(t.pu))} / ${esc(t.unite||"forfait")}</td></tr>`).join('')}</tbody></table>
    <p class="small mute" style="margin:6px 0 0">Prix moyens de rénovation constatés en France (ordre de grandeur, hors aides). Les quantités viennent du relevé : surfaces en déperdition, longueur des fissures, nombre d'infiltrations, périmètre et surfaces du bâtiment.</p></details></div></div>
   ${ui.admin?'<p class="small mute" style="margin-top:12px">Ces textes se modifient dans les paramètres, rubrique « Textes du site et du rapport ».</p>':''}
-  <div class="card" style="margin-top:20px"><h3>Normes et réglementation prises en compte</h3><p class="small mute">L'outil applique ces textes pour un diagnostic de premier niveau ; ils ne remplacent ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.</p><div class="scroll"><table class="stack"><thead><tr><th>Sujet</th><th>Référence</th><th>Utilisation dans Gallifrey</th></tr></thead><tbody><tr><td>Fissures</td><td><b>NF P 10-202 (DTU 20.1)</b></td><td>classes microfissure, fissure, lézarde selon l'ouverture</td></tr><tr><td>Thermographie</td><td><b>NF EN ISO 6781</b></td><td>conditions de prise de vue : écart de 10 °C, locaux chauffés, sans soleil ni pluie</td></tr><tr><td>Confort intérieur</td><td><b>NF EN 16798-1</b></td><td>catégories d'ambiance I à IV d'après le CO₂ et la température</td></tr><tr><td>Confinement de l'air</td><td><b>Indice ICONE (CSTB), décret n° 2022-1689</b></td><td>surveillance de l'air intérieur des écoles et crèches</td></tr><tr><td>Énergie</td><td><b>Décret tertiaire n° 2019-771, plateforme OPERAT</b></td><td>objectifs −40 % en 2030, −50 % en 2040, −60 % en 2050</td></tr><tr><td>Amiante</td><td><b>NF X 46-020, code du travail art. R. 4412-97</b></td><td>repérage avant travaux, bâtiments antérieurs au 1er juillet 1997</td></tr><tr><td>Plomb</td><td><b>Code de la santé publique (CREP)</b></td><td>bâtiments antérieurs à 1949</td></tr><tr><td>Plan de travaux</td><td><b>Loi du 10 juillet 1965, art. 14-2 (PPPT des copropriétés)</b></td><td>plan pluriannuel sur 3 à 10 ans : travaux, coût TTC et échéancier selon la priorité</td></tr><tr><td>Établissements recevant du public</td><td><b>Code de la construction et de l'habitation, art. L. 122-3</b></td><td>autorisation de travaux (accessibilité et sécurité incendie), registre de sécurité, attestation d'accessibilité ou Ad'AP</td></tr><tr><td>Étiquette énergie</td><td><b>Diagnostic de performance énergétique (DPE, code de la construction et de l'habitation, art. L. 126-26)</b></td><td>sans DPE fourni, classe estimée en comparant la consommation aux seuils d'énergie primaire (70, 110, 180, 250, 330, 420 kWh/m²/an), sans le seuil d'émissions de gaz à effet de serre ; le facteur de conversion de l'électricité ayant changé (1er janvier 2026, puis arrêté du 19 août 2026), seul un DPE récent fait foi</td></tr><tr><td>Logements rénovés</td><td><b>Code de la construction et de l'habitation, art. L. 126-35-2 et suivants</b></td><td>carnet d'information du logement : travaux de rénovation énergétique reportés depuis 2023</td></tr><tr><td>Séisme</td><td><b>Arrêté du 22 octobre 2010, NF EN 1998 (Eurocode 8)</b></td><td>zone de sismicité et vérification des travaux</td></tr><tr><td>Aléas naturels</td><td><b>Géorisques (BRGM, ministère de la Transition écologique)</b></td><td>retrait-gonflement des argiles, cavités, inondation, radon</td></tr><tr><td>Vol du drone</td><td><b>Règlement (UE) 2019/947, DGAC (scénarios STS)</b></td><td>préparation réglementaire de la mission</td></tr><tr><td>Accessibilité du site</td><td><b>RGAA 4.1 (WCAG 2.1 niveau AA)</b></td><td>audit automatique sans erreur, étiquettes, contrastes, clavier</td></tr></tbody></table></div></div>`;
+  <div class="card" style="margin-top:20px"><h3>Normes et réglementation prises en compte</h3><p class="small mute">L'outil applique ces textes pour un diagnostic de premier niveau ; ils ne remplacent ni les diagnostics réglementaires faits par des opérateurs certifiés, ni l'avis d'un bureau d'études.</p><div class="scroll"><table class="stack"><thead><tr><th>Sujet</th><th>Référence</th><th>Utilisation dans Gallifrey</th></tr></thead><tbody><tr><td>Fissures</td><td><b>NF P 10-202 (DTU 20.1)</b></td><td>classes microfissure, fissure, lézarde selon l'ouverture</td></tr><tr><td>Thermographie</td><td><b>NF EN ISO 6781</b></td><td>conditions de prise de vue : écart de 10 °C, locaux chauffés, sans soleil ni pluie</td></tr><tr><td>Confort intérieur</td><td><b>NF EN 16798-1</b></td><td>catégories d'ambiance I à IV d'après le CO₂ et la température</td></tr><tr><td>Confinement de l'air</td><td><b>Indice ICONE (CSTB), décret n° 2022-1689</b></td><td>surveillance de l'air intérieur des écoles et crèches</td></tr><tr><td>Énergie</td><td><b>Décret tertiaire n° 2019-771, plateforme OPERAT</b></td><td>objectifs −40 % en 2030, −50 % en 2040, −60 % en 2050</td></tr><tr><td>Amiante</td><td><b>NF X 46-020, code du travail art. R. 4412-97</b></td><td>repérage avant travaux, bâtiments antérieurs au 1er juillet 1997</td></tr><tr><td>Plomb</td><td><b>Code de la santé publique (CREP)</b></td><td>bâtiments antérieurs à 1949</td></tr><tr><td>Plan de travaux</td><td><b>Loi du 10 juillet 1965, art. 14-2 (PPPT des copropriétés)</b></td><td>plan pluriannuel sur 3 à 10 ans : travaux, coût TTC et échéancier selon la priorité</td></tr><tr><td>Établissements recevant du public</td><td><b>Code de la construction et de l'habitation, art. L. 122-3</b></td><td>autorisation de travaux (accessibilité et sécurité incendie), registre de sécurité, attestation d'accessibilité ou Ad'AP</td></tr><tr><td>Garde-corps</td><td><b>NF P 01-012</b> (dimensions des garde-corps)</td><td>hauteur d'au moins 1 m au-dessus de la zone de stationnement ; un garde-corps absent ou trop bas déclenche l'alerte sécurité (risque de chute)</td></tr><tr><td>Étiquette énergie</td><td><b>Diagnostic de performance énergétique (DPE, code de la construction et de l'habitation, art. L. 126-26)</b></td><td>sans DPE fourni, classe estimée en comparant la consommation aux seuils d'énergie primaire (70, 110, 180, 250, 330, 420 kWh/m²/an), sans le seuil d'émissions de gaz à effet de serre ; le facteur de conversion de l'électricité ayant changé (1er janvier 2026, puis arrêté du 19 août 2026), seul un DPE récent fait foi</td></tr><tr><td>Logements rénovés</td><td><b>Code de la construction et de l'habitation, art. L. 126-35-2 et suivants</b></td><td>carnet d'information du logement : travaux de rénovation énergétique reportés depuis 2023</td></tr><tr><td>Séisme</td><td><b>Arrêté du 22 octobre 2010, NF EN 1998 (Eurocode 8)</b></td><td>zone de sismicité et vérification des travaux</td></tr><tr><td>Aléas naturels</td><td><b>Géorisques (BRGM, ministère de la Transition écologique)</b></td><td>retrait-gonflement des argiles, cavités, inondation, radon</td></tr><tr><td>Vol du drone</td><td><b>Règlement (UE) 2019/947, DGAC (scénarios STS)</b></td><td>préparation réglementaire de la mission</td></tr><tr><td>Accessibilité du site</td><td><b>RGAA 4.1 (WCAG 2.1 niveau AA)</b></td><td>audit automatique sans erreur, étiquettes, contrastes, clavier</td></tr></tbody></table></div></div>`;
 }
 
 /* ---------- dossiers ---------- */
@@ -978,7 +989,7 @@ async function exportXlsx(tpl){
  const bat=parc.map(b=>Object.fromEntries(BAT_COLS.map(([h,k])=>[h,b[k]??""])));
  const des=[];parc.forEach(b=>b.des.forEach(d=>des.push({ref_batiment:b.id,type:d.t,facade:d.face,pos_u:d.u,pos_v:d.v,longueur_m:d.t==="fissure"||d.t==="deformation"?d.l:"",ouverture_mm:d.t==="fissure"?d.ouv:"",largeur_m:d.w??"",hauteur_m:d.h??"",fleche_mm:d.t==="deformation"?d.def:""})));
  const his=[];parc.forEach(b=>b.hist.forEach(h=>his.push({ref_batiment:b.id,date:h.d,type:h.t,description:h.txt})));
- const lis=[["Modèle d'import Gallifrey"],[""],["Onglet Batiments : une ligne par bâtiment. La colonne ref relie les autres onglets. Pour un nouveau bâtiment, inventez une ref (ex. B12) et reprenez-la dans les autres onglets. Pour mettre à jour un bâtiment existant, gardez sa ref."],["Types de bâtiment reconnus : "+Object.keys(S.config.types).join(", ")+". Un type inconnu est ajouté avec une sensibilité de 50."],[""],["Onglet Desordres : une ligne par désordre. type = fissure, deperdition, infiltration ou deformation. facade = S, N, E, O ou T (toiture). pos_u et pos_v = position de 0 à 1 sur la façade (de gauche à droite, de bas en haut)."],["Fissure : longueur_m et ouverture_mm. Déperdition ou infiltration : largeur_m et hauteur_m. Déformation : longueur_m (diamètre) et fleche_mm."],["Si un bâtiment a des lignes dans cet onglet, elles remplacent ses désordres actuels."],[""],["Onglet Historique : date au format AAAA-MM-JJ ou JJ/MM/AAAA. Types : "+HT.join(", ")+"."]];
+ const lis=[["Modèle d'import Gallifrey"],[""],["Onglet Batiments : une ligne par bâtiment. La colonne ref relie les autres onglets. Pour un nouveau bâtiment, inventez une ref (ex. B12) et reprenez-la dans les autres onglets. Pour mettre à jour un bâtiment existant, gardez sa ref."],["Types de bâtiment reconnus : "+Object.keys(S.config.types).join(", ")+". Un type inconnu est ajouté avec une sensibilité de 50."],[""],["Onglet Desordres : une ligne par désordre. type = fissure, deperdition, infiltration, deformation ou garde_corps. facade = S, N, E, O ou T (toiture). pos_u et pos_v = position de 0 à 1 sur la façade (de gauche à droite, de bas en haut)."],["Fissure : longueur_m et ouverture_mm. Déperdition ou infiltration : largeur_m et hauteur_m. Déformation : longueur_m (diamètre) et fleche_mm. Garde-corps : largeur_m (longueur) et hauteur_m (hauteur mesurée, 0 si absent)."],["Si un bâtiment a des lignes dans cet onglet, elles remplacent ses désordres actuels."],[""],["Onglet Historique : date au format AAAA-MM-JJ ou JJ/MM/AAAA. Types : "+HT.join(", ")+"."]];
  {const lw=XLSX.utils.aoa_to_sheet(lis);lw["!cols"]=[{wch:110}];XLSX.utils.book_append_sheet(wb,lw,"Lisez-moi")}
  XLSX.utils.book_append_sheet(wb,xSheet(bat,{header:BAT_COLS.map(c=>c[0])}),"Batiments");
  XLSX.utils.book_append_sheet(wb,xSheet(des,{header:DES_H}),"Desordres");
@@ -987,7 +998,7 @@ async function exportXlsx(tpl){
  saveFile(`${tpl?"MODELE_IMPORT_GALLIFREY":"EXPORT_DOSSIERS_GALLIFREY"}_${stamp()}.xlsx`,new Blob([out]));
 }
 const nk=s=>String(s??"").normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-const TMAP={fissure:"fissure",deperdition:"deperdition",zone_de_deperdition:"deperdition",infiltration:"infiltration",deformation:"deformation",fleche:"deformation"};
+const TMAP={fissure:"fissure",deperdition:"deperdition",zone_de_deperdition:"deperdition",infiltration:"infiltration",deformation:"deformation",fleche:"deformation",gardecorps:"gardecorps",garde_corps:"gardecorps"};
 const FMAP={s:"S",sud:"S",sud_principale:"S",n:"N",nord:"N",e:"E",est:"E",o:"O",ouest:"O",w:"O",t:"T",toit:"T",toiture:"T"};
 function toISO(v){if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()-v.getTimezoneOffset()*60000).toISOString().slice(0,10);const s=String(v??"").trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/);if(m){const y=m[3].length===2?(+m[3]>50?1900:2000)+ +m[3]:+m[3],d=new Date(y,m[2]-1,m[1]);return d.getMonth()===m[2]-1&&d.getDate()===+m[1]?`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:""}if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+Number(s)*864e5);return d.toISOString().slice(0,10)}return""}
 let IMP=null;
@@ -1073,10 +1084,10 @@ function sampleSondes(b){const r=rng(99),out=["date;temperature_C;humidite_pct;c
 
 
 /* ================= v4 : coûts, suivi, localisation, documents, analyse, synthèse ================= */
-const COSTDEF={t10:{base:"surf",unite:"m²",pu:12},t11:{base:"surf",unite:"m²",pu:450},t12:{base:"forfait",unite:"forfait",pu:3500},t1:{base:"forfait",unite:"forfait",pu:4000},t2:{base:"fis_ml",unite:"ml",pu:220},t3:{base:"def_m2",unite:"m²",pu:350},t4:{base:"dep_m2",unite:"m²",pu:170},t5:{base:"inf_u",unite:"u",pu:2800},t6:{base:"per_ml",unite:"ml",pu:180},t7:{base:"surf",unite:"m²",pu:25},t8:{base:"surf",unite:"m²",pu:85},t9:{base:"forfait",unite:"forfait",pu:1500}};
+const COSTDEF={t10:{base:"surf",unite:"m²",pu:12},t11:{base:"surf",unite:"m²",pu:450},t12:{base:"forfait",unite:"forfait",pu:3500},t1:{base:"forfait",unite:"forfait",pu:4000},t2:{base:"fis_ml",unite:"ml",pu:220},t3:{base:"def_m2",unite:"m²",pu:350},t4:{base:"dep_m2",unite:"m²",pu:170},t5:{base:"inf_u",unite:"u",pu:2800},t6:{base:"per_ml",unite:"ml",pu:180},t7:{base:"surf",unite:"m²",pu:25},t8:{base:"surf",unite:"m²",pu:85},t9:{base:"forfait",unite:"forfait",pu:1500},t13:{base:"gc_ml",unite:"ml",pu:320}};
 const BASES={forfait:["Forfait",b=>1],surf:["Surface de plancher",b=>num(b.surf)],fac_m2:["Surface des façades",b=>facArea(b)],toit_m2:["Surface de toiture",b=>num(b.L)*num(b.P)],per_ml:["Périmètre (pied de mur)",b=>2*(num(b.L)+num(b.P))],
  dep_m2:["Surface en déperdition",b=>b.des.filter(d=>d.t==="deperdition").reduce((a,d)=>a+num(d.w)*num(d.h),0)],fis_ml:["Longueur de fissures",b=>b.des.filter(d=>d.t==="fissure").reduce((a,d)=>a+num(d.l),0)],
- inf_u:["Nombre d'infiltrations",b=>b.des.filter(d=>d.t==="infiltration").length],def_m2:["Surface déformée",b=>b.des.filter(d=>d.t==="deformation").reduce((a,d)=>a+Math.PI*(num(d.l)/2)**2,0)]};
+ inf_u:["Nombre d'infiltrations",b=>b.des.filter(d=>d.t==="infiltration").length],def_m2:["Surface déformée",b=>b.des.filter(d=>d.t==="deformation").reduce((a,d)=>a+Math.PI*(num(d.l)/2)**2,0)],gc_ml:["Longueur de garde-corps à reprendre",b=>b.des.filter(d=>d.t==="gardecorps"&&num(d.h)<GCH).reduce((a,d)=>a+num(d.w),0)]};
 const DOCCAT=["Plan","Inspection","Travaux","Analyse de sol","Diagnostic amiante / plomb","Photo","Rapport","Autre"];
 const fsize=n=>n>1048576?fmt(n/1048576,1)+" Mo":fmt(Math.max(1,n/1024))+" ko";
 const azLabel=a=>{const x=((num(a)%360)+360)%360;return ["Nord","Nord-est","Est","Sud-est","Sud","Sud-ouest","Ouest","Nord-ouest"][Math.round(x/45)%8]+` (${fmt(x)}°)`};
@@ -1098,6 +1109,7 @@ function normState(o){o=normState1(o);const C=o.config;
  /* v8 : humidité chiffrée au mètre linéaire de pied de mur, VMC à 25 €/m², confort selon NF EN 16798-1 (seulement si l'utilisateur n'a pas modifié ces valeurs) */
  if((C.ver||0)<8){C.travaux.forEach(t=>{if(t.id==="t6"&&t.base==="fac_m2"&&num(t.pu)===35)Object.assign(t,COSTDEF.t6);if(t.id==="t7"&&t.base==="surf"&&num(t.pu)===40)t.pu=25;if(t.id==="t6"&&t.desc==="Recherche de la cause, drainage ou traitement des murs.")t.desc=defaultConfig().travaux.find(x=>x.id==="t6").desc});
   const td=C.ind.find(i=>i.id==="tdev");if(td&&/\(EN 15251\)$/.test(td.lab))td.lab=defaultConfig().ind.find(i=>i.id==="tdev").lab;C.ver=8}
+ if((C.ver||0)<9){const d=defaultConfig();if(!C.ind.some(i=>i.id==="gc"))C.ind.splice(Math.max(0,C.ind.findIndex(i=>i.id==="inf")+1),0,d.ind.find(i=>i.id==="gc"));if(!C.travaux.some(t=>t.id==="t13"))C.travaux.push(Object.assign({},d.travaux.find(t=>t.id==="t13"),COSTDEF.t13));C.ver=9}
  o.docs=Array.isArray(o.docs)?o.docs:[];
  o.parc.forEach(normB);
  return o}
@@ -1188,7 +1200,7 @@ function placeAt(e){const b=cur();if(!b||!V.body)return;const r=V.r.domElement.g
  if(!hit){toast("Cliquez sur une façade ou sur la toiture");return}
  const n=hit.face.normal.clone().transformDirection(V.body.matrixWorld),p=hit.point,L=b.L,P=b.P,H=Hgt(b);let face,u,v;
  if(n.y>.7){face="T";u=(p.x+L/2)/L;v=(-p.z+P/2)/P}else if(n.z>.7){face="S";u=(p.x+L/2)/L;v=p.y/H}else if(n.z<-.7){face="N";u=(L/2-p.x)/L;v=p.y/H}else if(n.x>.7){face="E";u=(-p.z+P/2)/P;v=p.y/H}else if(n.x<-.7){face="O";u=(p.z+P/2)/P;v=p.y/H}else return;
- const t=ui.place,c=x=>Math.round(Math.max(0,Math.min(1,x))*1000)/1000;b.des.push(Object.assign({id:uid(),t,face,u:c(u),v:c(v)},t==="fissure"?{l:1.5,ouv:0.5}:t==="deformation"?{l:4,def:15}:{w:3,h:2}));changed();toast(`${DT[t].lab} placée (${FACES[face]}) : ajustez ses dimensions dans le tableau`)}
+ const t=ui.place,c=x=>Math.round(Math.max(0,Math.min(1,x))*1000)/1000;b.des.push(Object.assign({id:uid(),t,face,u:c(u),v:c(v)},t==="fissure"?{l:1.5,ouv:0.5}:t==="deformation"?{l:4,def:15}:t==="gardecorps"?{w:4,h:.9}:{w:3,h:2}));changed();toast(`${DT[t].lab} placé${t==="gardecorps"?"":"e"} (${FACES[face]}) : ajustez ses dimensions dans le tableau`)}
 function drawPlace(){const el=$('placebar');if(!ui.admin){el.innerHTML='';ui.place=null;if(V.r)V.r.domElement.style.cursor='grab';return}
  el.innerHTML=`<span class="small" style="font-weight:600">Placer en cliquant sur la maquette :</span>${Object.entries(DT).map(([k,v])=>`<button class="sm ${ui.place===k?'on':''}" data-place="${k}">${v.lab}</button>`).join('')}`;
  if(V.r)V.r.domElement.style.cursor=ui.place?'crosshair':'grab'}
@@ -1403,14 +1415,14 @@ function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,
  K.need(40);doc.setFillColor(242,243,240);doc.roundedRect(M,K.y,W-2*M,34,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(34);doc.setTextColor(...K.rgb(hex));doc.text(String(Math.round(s.G)),M+6,K.y+19);doc.setFontSize(11);doc.setTextColor(90);doc.text('/100 - indice de priorité',M+6,K.y+27);
  doc.setFillColor(...K.rgb(hex));doc.roundedRect(M+58,K.y+8,32,8,4,4,'F');doc.setTextColor(255);doc.setFontSize(10);doc.text(T(cl),M+74,K.y+13.4,{align:'center'});
  ["P","F","E"].forEach((k,i)=>{const yy=K.y+8+i*8,x0=M+98;doc.setTextColor(40);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(T(BL[k]),x0,yy+3);doc.setFillColor(220,222,219);doc.rect(x0+38,yy,40,3.5,'F');doc.setFillColor(...K.rgb(cls(s[k])[2]));doc.rect(x0+38,yy,40*s[k]/100,3.5,'F');doc.text(String(Math.round(s[k])),x0+80,yy+3)});K.y+=40;
- if(s.alerte){const tt=C.W.p+C.W.f+C.W.e||1,raw=(C.W.p*s.P+C.W.f*s.F+C.W.e*s.E)/tt;K.need(17);doc.setFillColor(215,38,61);doc.rect(M,K.y,W-2*M,15,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T(`Alerte sécurité : ${m.ouv>=num(C.alerte.ouv)?'fissure de '+fmt(m.ouv,1)+' mm':'flèche de '+fmt(m.def)+' mm'}. Mise en sécurité à engager sans attendre.`),M+4,K.y+6);
+ if(s.alerte){const tt=C.W.p+C.W.f+C.W.e||1,raw=(C.W.p*s.P+C.W.f*s.F+C.W.e*s.E)/tt;K.need(17);doc.setFillColor(215,38,61);doc.rect(M,K.y,W-2*M,15,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T(`Alerte sécurité : ${alTxt(m)}. Mise en sécurité à engager sans attendre.`),M+4,K.y+6);
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(T(raw<s.G-0.5?`L'indice pondéré (${fmt(raw,1)}) est relevé au plancher d'urgence (${fmt(s.G)}) quelle que soit la pondération.`:`Le bâtiment est classé urgent quelle que soit la pondération.`),M+4,K.y+11.5);K.y+=21}
  const im=snapFor(b);if(im){const w=W-2*M;let h=Math.min(w/im.ar,266-K.y);if(h<55){doc.addPage();K.y=20;h=Math.min(w/im.ar,120)}const iw=Math.min(w,h*im.ar);doc.addImage(im.url,'JPEG',M+(w-iw)/2,K.y,iw,h);K.y+=h+5;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text(T("Maquette 3D issue du relevé LiDAR, désordres relevés en surimpression."),W/2,K.y,{align:'center'});K.y+=6}
  doc.addPage();K.y=20;K.title("Mesures relevées");
  K.tbl(["Indicateur","Source","Valeur","Note /100"],C.ind.filter(i=>i.blk!=="E").map(i=>[i.id==="tdev"?"Température intérieure (confort 18 à 26 °C)":i.id==="hum"?"Humidité relative (confort 30 à 70 %)":i.lab,i.src,i.id==="tdev"?fmt(m.temp,1)+" °C":i.id==="hum"?fmt(m.hum)+" %":i.id==="dpe"?(m.dpe!=null?DPEL[m.dpe]:DPEL[dpeEst(m.con)]+" (estimée)"):m[i.id]==null?"non mesuré":fmt(m[i.id],1)+" "+i.u,s.n[i.id]==null?"-":String(Math.round(s.n[i.id]))]),{columnStyles:{2:{halign:'right'},3:{halign:'right'}}});
  K.title("Indicateurs calculés");K.tbl(["Bloc","Indicateur","Valeur"],calcInd(b,s),{columnStyles:{0:{cellWidth:38}}});
  K.title(`Désordres relevés (${b.des.length})`);
- K.tbl(["Type","Façade","Dimensions","Source"],b.des.map(d=>[DT[d.t].lab,FACES[d.face],d.t==="fissure"?`longueur ${fmt(d.l,1)} m, ouverture ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`diamètre ${fmt(d.l,1)} m, flèche ${fmt(d.def)} mm`:`${fmt(d.w,1)} x ${fmt(d.h,1)} m`,DT[d.t].src]).concat(b.des.length?[]:[["Aucun désordre","","",""]]));
+ K.tbl(["Type","Façade","Dimensions","Source"],b.des.map(d=>[DT[d.t].lab,FACES[d.face],d.t==="fissure"?`longueur ${fmt(d.l,1)} m, ouverture ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`diamètre ${fmt(d.l,1)} m, flèche ${fmt(d.def)} mm`:d.t==="gardecorps"?gcTxt(d):`${fmt(d.w,1)} x ${fmt(d.h,1)} m`,DT[d.t].src]).concat(b.des.length?[]:[["Aucun désordre","","",""]]));
  K.title("Préconisations");const reco=C.travaux.filter(t=>trig(t,m,b));
  if(reco.length){const ids=effIds(reco.map(t=>t.id)),ct=t=>ids.includes(t.id)?costTot(costLines(b,[t.id])).ttc:0,tot=costTot(costLines(b,ids)).ttc;
   K.tbl(["Travaux préconisés","Motif","Estimation TTC"],reco.map(t=>[t.nom,t.desc+(ids.includes(t.id)?"":" (compris dans la rénovation globale)"),ct(t)>0?eur(ct(t)):"-"]).concat([["Total estimé","",eur(tot)]]),{columnStyles:{0:{fontStyle:'bold',cellWidth:58},2:{halign:'right',cellWidth:28}},didParseCell:d=>{if(d.section==='body'&&d.row.index===reco.length)d.cell.styles.fontStyle='bold'}});
@@ -1555,6 +1567,7 @@ function elev(K,b,f,x0,y0,maxW,maxH,list){const doc=K.doc,len=faceLen(b,f),ht=fa
  b.des.filter(d=>d.face===f).forEach(d=>{const n=list.length+1;list.push([n,d]);const cx=X(num(d.u)),cy=Y(num(d.v)),c=d.t==="fissure"?(num(d.ouv)>=num(S.config.alerte.ouv)?"#d7263d":num(d.ouv)>=2?"#ee8a1f":"#222222"):DT[d.t].col;doc.setDrawColor(...rgb(c));doc.setFillColor(...rgb(c));
   if(d.t==="deperdition"||d.t==="infiltration"){const w=num(d.w)*s,h=num(d.h)*s;doc.setGState(new doc.GState({opacity:.38}));doc.rect(cx-w/2,cy-h/2,w,h,'F');doc.setGState(new doc.GState({opacity:1}));doc.setLineWidth(.3);doc.rect(cx-w/2,cy-h/2,w,h)}
   else if(d.t==="fissure"){const l=Math.max(3,num(d.l)*s);doc.setLineWidth(Math.min(1.2,.35+num(d.ouv)*.12));let px=cx,py=cy-l/2;for(let i=1;i<=6;i++){const nx=cx+(i%2?1:-1)*(i<6?.9:0),ny=cy-l/2+i*l/6;doc.line(px,py,nx,ny);px=nx;py=ny}}
+  else if(d.t==="gardecorps"){const w=Math.max(3,num(d.w)*s);doc.setLineWidth(.8);if(num(d.h)>0)doc.line(cx-w/2,cy,cx+w/2,cy);else{doc.setLineDashPattern([1,1],0);doc.line(cx-w/2,cy,cx+w/2,cy);doc.setLineDashPattern([],0)}}
   else{doc.setLineWidth(.4);doc.setGState(new doc.GState({opacity:.3}));doc.circle(cx,cy,Math.max(1.5,num(d.l)/2*s),'F');doc.setGState(new doc.GState({opacity:1}));doc.circle(cx,cy,Math.max(1.5,num(d.l)/2*s))}
   doc.setFillColor(255,255,255);doc.setDrawColor(...rgb(c));doc.setLineWidth(.3);doc.circle(cx+2.6,cy-2.6,2,'FD');doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(21);doc.text(String(n),cx+2.6,cy-1.9,{align:'center'})});
  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90);doc.setDrawColor(120);doc.setLineWidth(.2);doc.line(x0,y0+H+3,x0+W,y0+H+3);doc.text(K.T(`${fmt(len,1)} m`),x0+W/2,y0+H+6.5,{align:'center'});
@@ -1563,7 +1576,7 @@ async function plansPages(K,b){const doc=K.doc,{T,M,W}=K,list=[],aw=W-2*M-8;
  doc.addPage();K.y=20;K.title("Relevé des façades à jour");K.para(`Façades et toiture redessinées d'après le relevé drone du ${frDate(lastDrone(b))||frDate(today())}, désordres numérotés. Dessin schématique : les ouvertures sont représentées de façon régulière.`,8.5,[110,110,110]);
  let y=K.y+8;const h1=elev(K,b,"S",M+6,y,aw,95,list);y+=h1+18;elev(K,b,"N",M+6,y,aw,Math.min(95,272-y),list);
  doc.addPage();y=26;const h2=elev(K,b,"E",M+6,y,aw*.46,90,list);elev(K,b,"O",M+6+aw*.52,y,aw*.46,90,list);y+=Math.max(h2,10)+20;elev(K,b,"T",M+6,y,aw,Math.min(110,262-y),list);
- doc.addPage();K.y=20;K.title("Désordres reportés sur les plans");K.tbl(["N°","Type","Façade","Position","Dimensions"],list.map(([n,d])=>[String(n),DT[d.t].lab,FACES[d.face],`${fmt(num(d.u)*100)} % / ${fmt(num(d.v)*100)} %`,d.t==="fissure"?`L ${fmt(d.l,1)} m, ouverture ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`diamètre ${fmt(d.l,1)} m, flèche ${fmt(d.def)} mm`:`${fmt(d.w,1)} x ${fmt(d.h,1)} m`]).concat(list.length?[]:[["","Aucun désordre","","",""]]),{columnStyles:{0:{cellWidth:12,halign:'right'}}});
+ doc.addPage();K.y=20;K.title("Désordres reportés sur les plans");K.tbl(["N°","Type","Façade","Position","Dimensions"],list.map(([n,d])=>[String(n),DT[d.t].lab,FACES[d.face],`${fmt(num(d.u)*100)} % / ${fmt(num(d.v)*100)} %`,d.t==="fissure"?`L ${fmt(d.l,1)} m, ouverture ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`diamètre ${fmt(d.l,1)} m, flèche ${fmt(d.def)} mm`:d.t==="gardecorps"?gcTxt(d):`${fmt(d.w,1)} x ${fmt(d.h,1)} m`]).concat(list.length?[]:[["","Aucun désordre","","",""]]),{columnStyles:{0:{cellWidth:12,halign:'right'}}});
  const pd=planDoc(b);if(pd){try{const im=await imgData(await docBlob(pd));doc.addPage();K.y=20;K.title("Plan d'origine mis à jour");K.para(`Plan « ${pd.nom} » (document du ${frDate(pd.date)}), complété avec les désordres du dernier relevé. Positions reportées en supposant le plan cadré sur l'emprise du bâtiment, façade principale en bas.`,8.5,[110,110,110]);
   const bw=W-2*M-24,bh=170,s=Math.min(bw/im.ar,bh),iw=s*im.ar,ih=s,x0=M+12+(bw-iw)/2,y0=K.y+10;doc.addImage(im.url,'JPEG',x0,y0,iw,ih);doc.setDrawColor(180,71,158);doc.setLineWidth(.5);doc.rect(x0,y0,iw,ih);
   list.forEach(([n,d])=>{const u=num(d.u),v=num(d.v);let x,yy;if(d.face==="S"){x=x0+u*iw;yy=y0+ih+5}else if(d.face==="N"){x=x0+(1-u)*iw;yy=y0-5}else if(d.face==="E"){x=x0+iw+5;yy=y0+(1-u)*ih}else if(d.face==="O"){x=x0-5;yy=y0+u*ih}else{x=x0+u*iw;yy=y0+(1-v)*ih}
@@ -1665,7 +1678,7 @@ function postSinistre(b,s){const mi=S.missions[b.dossier];if(!mi||!mi.sinistre)r
 const INCLUT={t11:["t4","t7","t8"]};
 const inclus=t=>t.inclut!=null?String(t.inclut).split(/[,; ]+/).filter(Boolean):INCLUT[t.id]||[];/* même règle que effIds() */
 /* travaux de sécurité structurelle : avancés en année 1 quand le bâtiment est en alerte */
-const SECU_IND=["ouv","def"];
+const SECU_IND=["ouv","def","gc"];
 function ppiItems(B){const out=[];
  B.map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G).forEach(({b,s},rang)=>{
   const R=S.config.travaux.filter(t=>trig(t,s.m,b)),dans=new Set(R.flatMap(inclus));
@@ -1725,7 +1738,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
   saveFile(`PLAN_TRAVAUX_${String(D||"dossier").replace(/[^\wÀ-ÿ-]+/g,"_").toUpperCase()}_${stamp()}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))};
 }
 function drawObj(){const el=$('obj'),D=ui.dossier,B=inDos(),A=ui.admin,mi=S.missions[D]||{},ck=mi.checks||{},nOK=MCHK.filter(([k])=>ck[k]).length,v=valStats(B);
- const sc=B.length<=1?"STS-01</b> : vol en vue du télépilote, drone de classe C5, sécurisation au sol":"STS-02</b> : vol hors vue, drone de classe C6, à moins de 30 m au-dessus de la zone (ou plusieurs vols STS-01)";
+ const sc=B.length<=1?"STS-01</b> : vol en vue du télépilote, drone de classe C5, sécurisation au sol":"STS-01</b> en zone habitée : un vol en vue du télépilote par bâtiment (drone de classe C5, sécurisation au sol). Le STS-02 (vol hors vue, drone de classe C6) n'est permis que hors zone peuplée, par exemple pour un site isolé";
  el.innerHTML=`<h2>Pilotage de la mission</h2><p class="mute">Préparation réglementaire du vol, validation de l'outil et indicateurs de réussite, tels que définis dans le rapport de synthèse.</p>
  <div class="grid2"><div class="card"><h3>Préparation du vol <span class="pill">${nOK}/${MCHK.length}</span></h3><p class="small">Scénario <b>${sc}</p>
   <ul class="chk">${MCHK.map(([k,l])=>`<li><label><input type="checkbox" data-mk="${k}" ${ck[k]?'checked':''} ${A?'':'disabled'}> ${l}</label></li>`).join('')}</ul>

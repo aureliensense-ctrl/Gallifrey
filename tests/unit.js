@@ -126,7 +126,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 8) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 9) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -180,10 +180,25 @@ const { chromium, open } = require('./lib');
       return n < 200 || n + ' objets';
     });
     // Sécurité et robustesse
+    t('garde-corps : absent ou sous 1 m = alerte sécurité, travail t13 au mètre linéaire', () => {
+      const b = all.find(x => x.nom === 'Collège Van Gogh'), s = score(b), L = costLines(b, ['t13'])[0];
+      const ok = s.m.gc === 1 && s.alerte && s.G >= 85 && /garde-corps absent/.test(alTxt(s.m)) && S.config.travaux.some(t => t.id === 't13' && trig(t, s.m, b)) && L && L.q === 6;
+      const c = clone(b); c.des = c.des.map(d => d.t === 'gardecorps' ? { ...d, h: 1.05 } : d);
+      return (ok && meas(c).gc === 0) || JSON.stringify([s.m.gc, s.alerte, s.G, L && L.q]);
+    });
+    t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
+      const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
+      const n = normState(o);
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 9) || 'migration absente';
+    });
+    t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
+      drawObj(); const x = document.getElementById('obj').textContent;
+      return (/STS-01 en zone habitée/.test(x) && /hors zone peuplée/.test(x)) || x.slice(0, 300);
+    });
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
       const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });
-      return JSON.stringify(r) === JSON.stringify(['0:12:-', '0:12:-', '1:12:0/20']) || JSON.stringify(r);
+      return JSON.stringify(r) === JSON.stringify(['0:13:-', '0:13:-', '1:13:0/20']) || JSON.stringify(r);
     });
     t('nom de bâtiment piégé : affiché comme du texte, jamais exécuté', () => {
       const b = S.parc[0], old = [b.nom, b.type, b.note, ui.sel]; b.nom = '<img id=pwn1 src=x>'; b.note = '<b id=pwn2>x</b>'; ui.sel = b.id; render();
