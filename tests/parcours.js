@@ -111,12 +111,21 @@ async function journey(browser, vp, tag) {
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
     await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
-    await page.click('#admbtn'); await page.waitForTimeout(400);
     const [d] = await Promise.all([page.waitForEvent('download'), page.click('#sondeex')]);
     await page.setInputFiles('#sondefile', await d.path()); await page.waitForTimeout(800);
     if (!/ICONE : \d/.test(await text('#sondeprev'))) return 'pas d\'indice ICONE dans l\'aperçu';
-    await page.click('#sondeok'); await page.waitForTimeout(400); await page.click('#admbtn'); await page.waitForTimeout(300);
+    await page.click('#sondeok'); await page.waitForTimeout(400);
     return /indice ICONE[^\n]*\d \/ 5/.test(await text('#fleft')) || 'ICONE absent de la fiche';
+  });
+  await step('lien client : consultation seule, sans mode opératoire ni paramètres', async () => {
+    await page.click('#clientbtn'); await page.selectOption('#cpsel', 'Ville de Montvallon'); await page.click('#cpgo'); await page.waitForTimeout(500);
+    const u = await page.inputValue('#cpurl'); await page.keyboard.press('Escape');
+    await page.goto(u); await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => ({ links: [...document.querySelectorAll('#navlinks a')].filter(a => getComputedStyle(a).display !== 'none').map(a => a.getAttribute('href')), rows: document.querySelectorAll('#rank .row').length, cli: document.getElementById('dosbar').textContent }));
+    await page.locator('#rank .row').first().click(); await page.waitForTimeout(500);
+    const edit = await page.$$eval('#fiche-band input:not([type=checkbox]):not([disabled]), #fiche-band select:not([disabled]), #fiche-band textarea', l => l.length);
+    const ok = !r.links.includes('#objband') && !r.links.includes('#adminpanel') && r.rows === 5 && /Ville de Montvallon/.test(r.cli) && edit === 0 && !(await page.$('#clientbtn:visible'));
+    return ok || JSON.stringify({ ...r, edit });
   });
   await ctx.close();
   out.push(...errors.map(e => ['erreur JavaScript', e]));
