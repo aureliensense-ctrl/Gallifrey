@@ -160,7 +160,10 @@ td input,td select{min-height:34px;padding:4px 6px;font-size:15px}
 textarea{min-height:90px;line-height:1.45}
 textarea.code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:160px}
 .scroll{overflow-x:auto}
-#tour{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px #0004;z-index:8}#tour.gauche{right:auto;left:20px}#tour h3{margin:2px 0 6px}#tour p{margin:0 0 6px}#tour .bar{margin-top:8px;flex-wrap:wrap}
+#tour{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px #0004;z-index:8}#tour.place{right:auto;bottom:auto}#tour{z-index:31}
+/* visite guidée : tout est flouté et assombri sauf la partie expliquée */
+#tourveil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,18,22,.28);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:clip-path .35s ease}
+@media (prefers-reduced-motion: reduce){#tourveil{transition:none}}#tour h3{margin:2px 0 6px}#tour p{margin:0 0 6px}#tour .bar{margin-top:8px;flex-wrap:wrap}
 @media(max-width:760px){#tour{right:8px;bottom:8px;left:8px;width:auto;padding:10px 12px;font-size:15px}#tour .bar{flex-wrap:nowrap;gap:6px}#tour .bar button{padding:0 10px}}
 .tourhi{outline:4px solid var(--warnline);outline-offset:4px;border-radius:6px;scroll-margin-top:124px}
 @media print{.nav,.skip,#tour,#toast,#tourbtn,#rankq,.bar button,.presets,.views,.adm-only{display:none!important}
@@ -289,6 +292,7 @@ footer{font-size:13px;color:var(--mute)}
 <footer class="band"><div class="wrap" id="foot"></div></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="clientpop" role="dialog" aria-labelledby="cpt" hidden></div>
+<div id="tourveil" hidden></div>
 <div id="tour" role="dialog" aria-modal="false" aria-labelledby="tourt" hidden><p class="small mute" id="tourn"></p><h3 id="tourt"></h3><p id="tourx"></p><div class="bar"><button id="tourp">Précédent</button><button class="main" id="tours">Suivant</button><button id="tourq">Quitter</button></div></div>
 
 <script>
@@ -798,7 +802,7 @@ function snap3D(){if(!V.r)return null;const o={...V.o};const dark=V.r.getClearCo
 const PRESETS=[["Par défaut",45,30,25],["Sécurité d'abord",70,15,15],["Énergie d'abord",25,60,15],["Usagers d'abord",30,25,45],["Après catastrophe",70,5,25]];
 function syncW(){const W=S.config.W,tt=W.p+W.f+W.e||1,pc=k=>Math.round(W[k]/tt*100);$('wform').textContent=`P = α × état physique + β × performance & confort + γ × enjeux, avec α = ${pc('p')} %, β = ${pc('f')} %, γ = ${pc('e')} %.`;[["p","wp","op"],["f","wf","of"],["e","we","oe"]].forEach(([k,i,o])=>{$(i).value=W[k];const t=W.p+W.f+W.e||1;$(o).textContent=Math.round(W[k]/t*100)+" %"});
  $('presets').innerHTML=PRESETS.map(([n,p,f,e],i)=>`<button data-i="${i}" class="${W.p===p&&W.f===f&&W.e===e?'on':''}">${n}</button>`).join('');
- $('wnote').textContent=ui.admin?"Mode administrateur : la pondération choisie est enregistrée pour tout le monde.":"Faites bouger les curseurs : le classement se recalcule tout de suite.";}
+ $('wnote').textContent=ui.admin?"La pondération choisie est enregistrée pour tout le monde.":"Faites bouger les curseurs : le classement se recalcule tout de suite.";}
 $('presets').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;const[,p,f,ee]=PRESETS[bt.dataset.i];S.config.W={p,f,e:ee};wChanged()};
 [["p","wp"],["f","wf"],["e","we"]].forEach(([k,i])=>$(i).addEventListener('input',e=>{S.config.W[k]=+e.target.value;wChanged()}));
 function wChanged(){render();if(ui.admin)persist()}
@@ -1903,11 +1907,23 @@ const TOUR=[
  ["#fbottom","Préconisations et simulation","Les travaux sont proposés quand une mesure dépasse son seuil, avec un coût TTC indicatif. Cochez-en un : l'indice estimé après travaux se recalcule.",()=>{ui.tab="trav";drawTabs(cur(),score(cur()))}],
  ["#ppi","Le plan pluriannuel de travaux","Les travaux du dossier sont répartis année par année selon le budget annuel, en commençant par les bâtiments les plus prioritaires. Exportable en Excel, et repris dans le rapport de synthèse PDF.",()=>{ui.tab="syn";drawTabs(cur(),score(cur()))}]];
 {let ti=-1,hi=null;const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const show=i=>{if(hi)hi.classList.remove('tourhi');if(i<0||i>=TOUR.length){$('tour').hidden=true;ti=-1;$('tourbtn').focus();return}
+ /* voile percé autour de la zone expliquée, bulle placée là où il reste le plus de place */
+ const veil=()=>{const v=$('tourveil');if(!hi||ti<0){v.hidden=true;return}const r=hi.getBoundingClientRect(),m=8,L=Math.max(0,r.left-m),T=Math.max(0,r.top-m),R=Math.min(innerWidth,r.right+m),B=Math.min(innerHeight,r.bottom+m);
+  v.hidden=false;v.style.clipPath=`polygon(0 0,0 100%,${L}px 100%,${L}px ${T}px,${R}px ${T}px,${R}px ${B}px,${L}px ${B}px,${L}px 100%,100% 100%,100% 0)`};
+ const place=()=>{const d=$('tour');if(!hi||ti<0)return;const r=hi.getBoundingClientRect(),W=d.offsetWidth,H=d.offsetHeight,g=16,nav=(document.querySelector('.nav')?.offsetHeight||60)+g,vw=innerWidth,vh=innerHeight;
+  if(vw<761){d.classList.remove('place');d.style.left=d.style.top='';d.style.bottom=r.bottom>vh-H-20&&r.top>H+nav?'auto':'';d.style.top=d.style.bottom==='auto'?nav+'px':'';return}
+  const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),opts=[
+   ["d",vw-r.right-g,()=>[r.right+g,cl(r.top,nav,vh-H-g)]],["g",r.left-g,()=>[r.left-g-W,cl(r.top,nav,vh-H-g)]],
+   ["b",vh-r.bottom-g,()=>[cl(r.left,g,vw-W-g),r.bottom+g]],["h",r.top-nav,()=>[cl(r.left,g,vw-W-g),r.top-g-H]]];
+  const fit=opts.filter(([k,sp])=>sp>=(k==="d"||k==="g"?W:H)+g).sort((x,y)=>y[1]-x[1])[0];
+  if(fit){const[x,y]=fit[2]();d.classList.add('place');d.style.left=x+'px';d.style.top=y+'px';d.style.bottom=''}
+  else{d.classList.remove('place');d.style.left=d.style.top='';d.style.bottom=''}};
+ let raf=0;const follow=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{veil();place()})};addEventListener('scroll',follow,{passive:true});addEventListener('resize',follow);
+ const show=i=>{if(hi)hi.classList.remove('tourhi');if(i<0||i>=TOUR.length){$('tour').hidden=true;ti=-1;hi=null;veil();$('tourbtn').focus();return}
   ti=i;const[sel,t,x,act,box]=TOUR[i];if(act)act();{const sec=document.querySelector(sel)?.closest('main>section.band');if(sec)showPage(sec.id==='top'?'parcband':sec.id,true)}const el=document.querySelector(sel),h=box?el&&el.closest(box):el;hi=h;
   $('tourn').textContent=`Étape ${i+1} sur ${TOUR.length}`;$('tourt').textContent=t;$('tourx').textContent=x;
   $('tourp').disabled=i===0;$('tours').textContent=i===TOUR.length-1?"Terminer":"Suivant";$('tour').hidden=false;
-  if(h){h.classList.add('tourhi');requestAnimationFrame(()=>{const r=h.getBoundingClientRect();h.scrollIntoView({block:r.height<innerHeight*.6&&innerWidth>760?'center':'start',behavior:reduce()||innerWidth<761?'auto':'smooth'});setTimeout(()=>{const r=h.getBoundingClientRect(),c=$('tour').getBoundingClientRect();$('tour').classList.toggle('gauche',innerWidth>760&&r.right>c.left-8&&r.left>c.width+40&&r.bottom>c.top)},reduce()?0:600)})}$('tours').focus({preventScroll:true})};
+  if(h){h.classList.add('tourhi');requestAnimationFrame(()=>{const r=h.getBoundingClientRect();h.scrollIntoView({block:r.height<innerHeight*.6?'center':'start',behavior:reduce()||innerWidth<761?'auto':'smooth'});follow();setTimeout(follow,reduce()?0:650)})}else veil();$('tours').focus({preventScroll:true})};
  $('tourbtn').onclick=()=>show(0);$('tours').onclick=()=>show(ti+1);$('tourp').onclick=()=>show(ti-1);$('tourq').onclick=()=>show(-1);
  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape')show(-1)});
  if(/[?&]demo\b/.test(location.search))setTimeout(()=>show(0),400)}
