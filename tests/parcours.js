@@ -117,6 +117,14 @@ async function journey(browser, vp, tag) {
     await page.click('#sondeok'); await page.waitForTimeout(400);
     return /indice ICONE[^\n]*\d \/ 5/.test(await text('#fleft')) || 'ICONE absent de la fiche';
   });
+  await step('visite guidée : le reste de la page est flouté, la bulle ne cache pas la zone expliquée', async () => {
+    await go('parcband'); await page.click('#tourbtn'); await page.waitForTimeout(900);
+    const r = await page.evaluate(() => { const v = document.getElementById('tourveil'), t = document.getElementById('tour').getBoundingClientRect(), h = document.querySelector('.tourhi').getBoundingClientRect();
+      const over = Math.max(0, Math.min(t.right, h.right) - Math.max(t.left, h.left)) * Math.max(0, Math.min(t.bottom, h.bottom) - Math.max(t.top, h.top));
+      return { veil: !v.hidden && /polygon/.test(v.style.clipPath) && /blur/.test(getComputedStyle(v).backdropFilter), over: over / (t.width * t.height) }; });
+    await page.click('#tourq'); const gone = await page.evaluate(() => document.getElementById('tourveil').hidden);
+    return (r.veil && r.over < 0.25 && gone) || JSON.stringify({ ...r, gone });
+  });
   await step('lien client : consultation seule, sans mode opératoire ni paramètres', async () => {
     await page.click('#clientbtn'); await page.selectOption('#cpsel', 'Ville de Montvallon'); await page.click('#cpgo'); await page.waitForTimeout(500);
     const u = await page.inputValue('#cpurl'); await page.keyboard.press('Escape');
