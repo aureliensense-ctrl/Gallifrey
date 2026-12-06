@@ -23,6 +23,8 @@ async function journey(browser, vp, tag) {
     return size > 1000 || `fichier « ${d.suggestedFilename()} » trop petit (${size} o)`;
   };
   const text = sel => page.$eval(sel, e => e.innerText.trim());
+  // menu en onglets : chaque lien affiche sa partie
+  const go = async id => { await page.click(`#navlinks a[href="#${id}"]`); await page.waitForTimeout(250); };
 
   await step('la page affiche un titre et une présentation', async () => (await text('#htitle')).length > 5 && (await text('#htext')).length > 20 || 'titre ou texte vide');
   await step('le classement du parc liste les bâtiments', async () => { const c = await page.$$eval('#rank > li', l => l.length); return c >= 3 || `${c} bâtiment(s)`; });
@@ -32,14 +34,19 @@ async function journey(browser, vp, tag) {
     const head = await text('#fhead');
     return head.includes(nom.trim()) || `fiche « ${head.slice(0, 40)} » au lieu de « ${nom} »`;
   });
+  await step('le menu en onglets affiche une seule partie à la fois', async () => {
+    await go('explain'); const v = await page.evaluate(() => ['parcband', 'explain', 'fiche-band'].map(id => getComputedStyle(document.getElementById(id)).display !== 'none'));
+    await go('parcband'); return (!v[0] && v[1] && !v[2]) || JSON.stringify(v);
+  });
   await step('cliquer un bâtiment sur le plan ouvre sa fiche', async () => {
     const marks = await page.$$('#map [data-id], #map g[data-id], #map .b, #map rect');
     if (!marks.length) return 'aucun bâtiment cliquable trouvé sur le plan';
     const before = await text('#fhead');
-    for (const m of marks) { try { await m.click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
+    for (const m of marks) { try { await go('parcband'); await m.click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
     return 'la fiche ne change pas en cliquant le plan';
   });
   await step('bouger un curseur de pondération recalcule la formule affichée', async () => {
+    await go('parcband');
     const f0 = await text('#wform');
     await page.$eval('#wp', e => { e.value = String(Math.min(100, +e.value + 20)); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.waitForTimeout(300);
@@ -50,7 +57,7 @@ async function journey(browser, vp, tag) {
     return (await text('#wform')) !== f0 || 'formule inchangée';
   });
   await step('l\'onglet « Travaux et coût » montre des travaux chiffrés', async () => {
-    await page.click('#ftabs >> text=Travaux'); await page.waitForTimeout(400);
+    await go('fiche-band'); await page.click('#ftabs >> text=Travaux'); await page.waitForTimeout(400);
     const t = await text('#fbottom'); return /Travaux préconisés/.test(t) && (await page.locator('#fbottom input[type=checkbox]').count()) > 0 || 'aucun travail proposé';
   });
   await step('cocher un travail met à jour le résultat simulé', async () => {
@@ -72,8 +79,8 @@ async function journey(browser, vp, tag) {
   });
   await step('les boutons de vue 3D (Sud, Dessus…) fonctionnent', async () => { await page.click('#views >> text=Dessus'); await page.click('#views >> text=Sud'); });
   await step('télécharger le rapport PDF client', () => download('#fhead >> text=Rapport PDF'));
-  await step('télécharger le rapport de synthèse du dossier', () => download('#synthbtn'));
-  await step('exporter la maquette IFC', () => download('#ifcbtn'));
+  await step('télécharger le rapport de synthèse du dossier', async () => { await go('parcband'); return download('#synthbtn'); });
+  await step('exporter la maquette IFC', async () => { await go('fiche-band'); return download('#ifcbtn'); });
   await step('télécharger les plans à jour', () => download('#plansbtn'));
   await step('le plan pluriannuel se recalcule quand on change le budget', async () => {
     await page.click('#nl-ppi'); await page.waitForTimeout(400);
@@ -85,9 +92,9 @@ async function journey(browser, vp, tag) {
     const v = await page.inputValue('#ppib'); return v === '300000' || `budget ${v} au lieu de 300000`;
   });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
-  await step('la section Documents s\'affiche', async () => (await text('#docs')).length > 20 || 'section vide');
-  await step('la section Méthode explique le calcul', async () => /indice/i.test(await text('#explainw')) || 'pas d\'explication');
-  await step('« Rejouer le relevé drone » ne plante pas', async () => { await page.click('#fly'); await page.waitForTimeout(1500); });
+  await step('la section Documents s\'affiche', async () => { await go('docband'); return (await text('#docs')).length > 20 || 'section vide'; });
+  await step('la section Méthode explique le calcul', async () => { await go('explain'); return /indice/i.test(await text('#explainw')) || 'pas d\'explication'; });
+  await step('« Rejouer le relevé drone » ne plante pas', async () => { await go('parcband'); await page.click('#fly'); await page.waitForTimeout(1500); });
   await step('changer de dossier met à jour le classement', async () => {
     const sel = page.locator('#dosbar select'); if (!await sel.count()) return 'pas de sélecteur de dossier';
     const opts = await sel.locator('option').evaluateAll(o => o.map(x => x.value)); if (opts.length < 2) return true;
@@ -102,6 +109,7 @@ async function journey(browser, vp, tag) {
     return (sw <= 2 && over.length === 0) || `défilement horizontal ${sw}px ; ${over.join(', ')}`;
   });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
+    await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
     await page.click('#admbtn'); await page.waitForTimeout(400);
     const [d] = await Promise.all([page.waitForEvent('download'), page.click('#sondeex')]);

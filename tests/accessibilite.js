@@ -19,8 +19,12 @@ const detail = process.argv.includes('--detail');
       }
     };
     await audit('accueil');
+    const go = async id => { await page.click(`#navlinks a[href="#${id}"]`); await page.waitForTimeout(300); };
+    for (const id of ['ppiband', 'objband', 'docband', 'explain']) { await go(id); await audit(id); }
+    await go('fiche-band');
     for (const tab of ['Travaux', 'Historique', "Vue d'"]) { await page.click(`#ftabs >> text=${tab}`); await page.waitForTimeout(300); await audit('fiche/' + tab); }
     await page.click('#admbtn'); await page.waitForTimeout(400); await audit('admin');
+    for (const id of ['adminpanel', 'objband', 'docband']) { await go(id); await audit('admin/' + id); }
     await ctx.close();
   }
   await browser.close();
