@@ -206,6 +206,16 @@ const { chromium, open } = require('./lib');
       const u = unb64u(b64u(new Uint8Array([0, 250, 7, 63, 62])));
       return (ok && u.length === 5 && u[1] === 250 && u[4] === 62) || 'encodage';
     });
+    t('intérieur : pièces, cloisons, portes et escaliers dans l\'IFC, désordres intérieurs localisés', () => {
+      const b = all.find(x => x.nom === 'Résidence Pasteur'), x = makeIFC(b).txt, P = interiorPlan(b), di = b.des.find(d => d.face === 'I');
+      const n = k => (x.match(new RegExp('=' + k + '\\(', 'g')) || []).length;
+      const ok = P.length === 8 && n('IFCSPACE') >= 8 * 3 && /\.PARTITIONING\./.test(x) && n('IFCDOOR') > 8 && n('IFCSTAIR') >= 7 && di && /^Logement 00\d$/.test(pieceAt(b, di.lv, di.u, di.v)) && /Intérieur, RDC, Logement/.test(locTxt(b, di)) && x.includes("'Pi\\X2\\00E8\\X0\\ce'");
+      return ok || JSON.stringify([P.length, n('IFCSPACE'), n('IFCDOOR'), n('IFCSTAIR'), di && pieceAt(b, di.lv, di.u, di.v)]);
+    });
+    t('intérieur : la surface en déperdition des façades ignore l\'intérieur', () => {
+      const b = clone(all[0]), m0 = meas(b).th; b.des.push({ id: 'x', t: 'deperdition', face: 'I', lv: 0, u: .5, v: .5, w: 10, h: 10 });
+      return meas(b).th === m0 || 'intérieur compté dans les façades';
+    });
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
       const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });
