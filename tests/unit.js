@@ -195,6 +195,12 @@ const { chromium, open } = require('./lib');
       drawObj(); const x = document.getElementById('obj').textContent;
       return (/STS-01 en zone habitée/.test(x) && /hors zone peuplée/.test(x)) || x.slice(0, 300);
     });
+    t('mode opératoire : avant, pendant, après, travail par vérification ; anciennes cases reprises', () => {
+      const tx = k => { ui.otab = k; drawObj(); return document.getElementById('obj').textContent; };
+      const a = tx('avant'), p = tx('pendant'), r = tx('apres'), w = tx('travail'), v = tx('valid'); ui.otab = 'avant'; drawObj();
+      const ok = /AlphaTango/.test(a) && /cage/.test(p) && /floutés/.test(r) && /NF P 01-012/.test(w) && /Indicateurs de réussite/.test(v) && MCHK.some(([k]) => k === 'cats') && document.querySelectorAll('#otabs [role=tab]').length === 5;
+      return ok || [a, p, r, w, v].map(x => x.length).join(',');
+    });
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
       const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });
