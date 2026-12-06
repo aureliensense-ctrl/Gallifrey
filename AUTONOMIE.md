@@ -49,11 +49,25 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [ ] Garde-corps (NF P 01-012) visibles au drone : il faudrait un type de désordre « garde-corps » (hauteur < 1 m, absence) dans le relevé ; à proposer à l'utilisateur.
 - [x] Visite guidée « Démo jury » en 8 étapes (bouton en haut de page, ou `?demo` dans l'adresse pour un QR code), décrite dans le README.
 
+### Demandes de l'utilisateur du 06/12 (prioritaires, dans cet ordre)
+
+Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu'elles nomment (suppression du mode admin séparé, des mentions « prototype », remplacement de l'onglet Mission).
+
+- [ ] Scénario de vol : remplacer « STS-02 » pour les dossiers de plusieurs bâtiments par STS-01 en zone habitée (vol en vue, C5), STS-02 seulement hors zone peuplée (C6).
+- [ ] Désordre « garde-corps » (NF P 01-012) : absent, trop bas (< 1 m), corrodé ; seuil d'alerte, travail associé et prix, repérage drone ; tests.
+- [ ] Ne plus dire que c'est un prototype nulle part (site, PDF, IFC, README, manifeste) : le présenter comme un outil réel.
+- [ ] Plus de « mode admin » séparé : la version par défaut est celle des administrateurs (tout reste comme aujourd'hui).
+- [ ] Mode client : depuis la version par défaut, choisir un client (son parc) et générer un lien d'accès. Le client ne voit que ses bâtiments et leur état ; il ne modifie rien (champs en lecture seule, pas de simulation qui change les données, pas d'import) ; il peut exporter tout ce qui concerne ses bâtiments (PDF, IFC, Excel…) ; pas d'onglet Mission. Lien autonome (données du parc dans le lien ou le fichier, le site n'a pas de serveur) ; préciser dans le site que le lien n'est pas un contrôle d'accès sécurisé. Tests unitaires et parcours.
+- [ ] Onglet Mission (version par défaut) remplacé par un mode opératoire : vérifications avant / pendant / après le vol (matériel : drone, batteries, capteurs, étalonnage ; personnes : télépilote, observateur, formations et attestations ; autorisations : scénario, déclaration, zones, accord du propriétaire, riverains, assurance ; météo), puis comment faire, et le travail par type de vérification (façade, toiture, thermographie, intérieur, sondes…). Cases à cocher conservées dans la sauvegarde, export PDF.
+- [ ] Onglets partout comme dans la fiche bâtiment (vue générale, travaux et coûts, historique, analyse des fichiers drone) : un clic sur un onglet remplace le contenu en dessous, au lieu des sections empilées à la verticale ; garder les liens directs (#…), le clavier (ARIA) et l'impression (tout imprimer).
+- [ ] Démo guidée (?demo) : ne plus alterner toujours droite/gauche, placer la bulle là où elle gêne le moins ; flouter (et assombrir) tout l'arrière-plan sauf la zone expliquée ; respecter « réduire les animations ».
+- [ ] Le drone vole aussi à l'intérieur : IFC avec éléments intérieurs (IfcSpace par pièce, murs intérieurs, dalles, portes, escaliers, gaines techniques) et désordres intérieurs localisés ; refaire tous les bâtiments d'exemple au plus près d'un relevé réel ; maquette 3D cohérente ; valider avec IfcOpenShell.
+- [ ] Normes : en chercher d'autres utiles et les vérifier sur les sources officielles avant de les ajouter (pistes : NF EN 13187 thermographie des bâtiments, DTU 40.x couvertures, DTU 43.1 étanchéité, DTU 20.1 maçonnerie, Eurocodes NF EN 1990/1998, ISO 16739 IFC, ISO 19650 BIM, termites et mérule CCH, règlement UE 2019/947 drones, travaux en hauteur R. 4323-58).
+- [ ] Revue du site avec ces guides (ignorer tout ce qui concerne la visibilité, le référencement et les moteurs de recherche) : francenum.gouv.fr (comment-faire-un-bon-site-internet ; creer-un-site-internet-pour-developper), contentsquare.com/fr-fr/guides/web-design/, blog-fr.orson.io/creation-de-site-internet/avoir-un-site-internet, moselle.cci.fr/les-etapes-de-creation-dun-site-web, bdc.ca/fr/articles-outils/technologie/creer-site-web/7-etapes-pour-creer-un-site-web-gagnant, fr.wix.com/blog/comment-creer-un-site-internet, sortlist.fr/blog/conseils-site-internet/, yassinechabli.substack.com/p/guide-creer-son-site-web-avec-ia, vidéos YouTube cWZbDscX6Pw, fNDpMvKQEmg, iUSA59zx9Sc. En tirer une liste de corrections concrètes (hiérarchie visuelle, appels à l'action, lisibilité, cohérence) et les appliquer.
+
 ## Questions pour l'utilisateur
 
-- Mission, scénario de vol : pour un dossier de plusieurs bâtiments, le site affiche « STS-02 : vol hors vue, drone de classe C6, à moins de 30 m au-dessus de la zone ». Le STS-02 n'est permis qu'en zone faiblement peuplée (hauteur max. 120 m, comme le STS-01) ; dans un quartier habité, c'est le STS-01 (vol en vue, drone C5) qui s'applique. Le texte vient-il du rapport ? Faut-il le corriger (ex. « STS-01, plusieurs vols en vue ; STS-02 seulement hors zone peuplée ») ? Rien n'a été changé en attendant.
-
-- Garde-corps (NF P 01-012) : faut-il un type de désordre « garde-corps » (hauteur inférieure à 1 m, absence, corrosion) repérable au drone, avec son seuil d'alerte et un travail associé ? Rien n'a été ajouté en attendant.
+- (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
 
