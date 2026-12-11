@@ -74,6 +74,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Analyse des fissures sur photo : choix « Intérieur » avec niveau et pièce (le drone à cage vole à l'intérieur) ; les fissures sont placées dans la pièce choisie.
 - [x] Colonnes « Façade » renommées « Emplacement » (liste des désordres, rapport PDF, plans) : elles contiennent aussi l'intérieur (niveau, pièce). Espace client et visite guidée vérifiés (8 étapes sans erreur).
 - [x] Méthode et Paramètres : le déclencheur des garde-corps s'affichait « gc » et manquait dans la liste des indicateurs des travaux (une modification du travail aurait pris un autre indicateur) ; seuils sans décimale inutile (« 1 000 ppm » au lieu de « 1 000,0 ppm ») ; garde-corps et désordres intérieurs dans le tableau des désordres.
+- [x] Dernières mentions « prototype » retirées (description de la page et aperçu de partage, texte « Intelligence artificielle », y compris dans les sauvegardes existantes, README) ; image d'aperçu refaite avec les données actuelles ; renvoi vers l'onglet « Société et textes » corrigé.
 
 ## Questions pour l'utilisateur
 
