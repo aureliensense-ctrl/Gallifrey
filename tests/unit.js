@@ -339,6 +339,10 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Chaque déclencheur de travaux a un libellé (Méthode, Paramètres)', () => {
+      const miss = S.config.travaux.filter(x => !MKEYS[x.ind]).map(x => x.nom + ' (' + x.ind + ')');
+      return miss.length === 0 || 'sans libellé : ' + miss.join(', ');
+    });
     t('Analyse photo à l’intérieur : fissures placées dans la pièce et au niveau choisis', () => {
       const b = S.parc[0], P = interiorPlan(b), k = Math.min(1, P.length - 1), room = P[k].rooms.find(r => r.usage !== 'Circulation').nom;
       const r = fisInt(b, { res: [{ face: 'S', u: .1, v: .2, l: 1, ouv: 1 }, { face: 'S', u: .9, v: .8, l: .5, ouv: .4 }], face: 'S' }, k, room);

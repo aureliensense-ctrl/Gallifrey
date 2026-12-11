@@ -305,7 +305,7 @@ footer{font-size:13px;color:var(--mute)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lin=(x,a,b)=>b===a?(x>=b?100:0):Math.max(0,Math.min(100,(x-a)/(b-a)*100));
-const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});const nb=(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?(p||s.split(" ").map(w=>w+"s").join(" ")):s);
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});const fmtS=n=>fmt(n,Number.isInteger(+n)?0:Number.isInteger(+n*10)?1:2);const nb=(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?(p||s.split(" ").map(w=>w+"s").join(" ")):s);
 /* nombres saisis ou importés à la française : « 5 200 », « 1.234,5 », « 12,5 » */
 const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;let t=String(v??'').replace(/[\s\u00a0\u202f]/g,'');if(t.includes(',')&&t.includes('.'))t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,''):t.replace(/,/g,'');const x=parseFloat(t.replace(',','.'));return isFinite(x)?x:0};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -327,7 +327,7 @@ const DT={fissure:{lab:"Fissure",src:"LiDAR",col:"#2a2a2a"},deperdition:{lab:"Zo
 const GCH=1,gcTxt=d=>num(d.h)>0?`hauteur ${fmt(d.h,2)} m sur ${fmt(d.w,1)} m (1 m minimum)`:`absent sur ${fmt(d.w,1)} m`;
 const HT=["Inspection drone","Pose de sondes","Inspection classique","Étude documentaire","Travaux","Contrôle drone prévu"];
 const BL={P:"État physique",F:"Performance & confort",E:"Enjeux d'usage"};
-const MKEYS={cov:"COV (µg/m³)",pm25:"PM2.5 (µg/m³)",dpe:"Classe DPE (0 = A … 6 = G)",ale:"Exposition aux aléas (0 à 100)",ouv:"Ouverture max. fissure (mm)",def:"Flèche max. (mm)",th:"Déperditions (% façade)",inf:"Infiltrations (0-2)",temp:"T° hiver (°C)",hum:"Humidité (%)",co2:"CO₂ (ppm)",con:"Conso (kWh/m²/an)"};
+const MKEYS={cov:"COV (µg/m³)",pm25:"PM2.5 (µg/m³)",dpe:"Classe DPE (0 = A … 6 = G)",ale:"Exposition aux aléas (0 à 100)",ouv:"Ouverture max. fissure (mm)",def:"Flèche max. (mm)",th:"Déperditions (% façade)",inf:"Infiltrations (0-2)",gc:"Garde-corps non conformes (nombre)",temp:"T° hiver (°C)",hum:"Humidité (%)",co2:"CO₂ (ppm)",con:"Conso (kWh/m²/an)"};
 
 function defaultConfig(){return{
  societe:"Gallifrey Droning Diagnostic",sousTitre:"Diagnostic du bâti par drone",diagnostiqueur:"Équipe Gallifrey",contact:"",
@@ -919,9 +919,10 @@ const ATABS=[["don","Dossiers et données"],["ind","Indice et seuils"],["trav","
 $('admin').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.atabb;if(!k)return;ui.atab=k;drawAdmin()});
 function askConfirm(msg,ok){$('confirm').innerHTML=`<div class="warnbox">${esc(msg)} <span class="bar" style="margin-top:6px"><button class="sm del" id="cyes">Confirmer</button><button class="sm" id="cno">Annuler</button></span></div>`;$('confirm').scrollIntoView({block:'nearest'});$('cyes').onclick=()=>{$('confirm').innerHTML='';ok()};$('cno').onclick=()=>$('confirm').innerHTML=''}
 
+const uVal=(i,x)=>fmtS(x)+" "+esc(i.u==="nb"?(x>=2?"anomalies":"anomalie"):i.u==="niveau"&&x>=2?"niveaux":i.u);
 function drawMethod(){const C=S.config;
  return `<table class="stack"><thead><tr><th>Bloc</th><th>Indicateur</th><th>Source</th><th class="r">Note 0 à</th><th class="r">Note 100 à</th><th class="r">Poids</th></tr></thead><tbody>`+
- C.ind.map(i=>`<tr><td>${BL[i.blk]}</td><td>${esc(i.lab)}</td><td>${esc(i.src)}</td><td class="r">${i.id==="sen"?"selon le type":fmt(i.a,1)+" "+esc(i.u)}</td><td class="r">${i.id==="sen"?"":fmt(i.z,1)+" "+esc(i.u)}</td><td class="r">${fmt(i.w)}</td></tr>`).join('')+
+ C.ind.map(i=>`<tr><td>${BL[i.blk]}</td><td>${esc(i.lab)}</td><td>${esc(i.src)}</td><td class="r">${i.id==="sen"?"selon le type":uVal(i,i.a)}</td><td class="r">${i.id==="sen"?"":uVal(i,i.z)}</td><td class="r">${fmt(i.w)}</td></tr>`).join('')+
  `<tr><td>Enjeux d'usage</td><td colspan="5" class="mute">Notes de sensibilité : ${Object.entries(C.types).map(([t,v])=>esc(t)+" "+fmt(v)).join(', ')}</td></tr></tbody></table>`}
 
 /* ---------- rendu global ---------- */
@@ -1012,8 +1013,8 @@ function normState1(o){const d=defaultConfig(),c=isO(o.config)?o.config:{};
 const LSK="gallifrey_etat_v1";
 
 function drawExplain(){const C=S.config,T=C.textes;
- const tv=`<table class="stack"><thead><tr><th>Travaux</th><th>Déclenché si</th><th>Effet simulé</th></tr></thead><tbody>${C.travaux.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc(MKEYS[t.ind]||t.ind)} ${t.op==="<"?"&lt;":"≥"} ${fmt(t.seuil,1)}</td><td>${effTxt(t.eff)?esc(effTxt(t.eff)):'<span class="mute">aucun effet sur l\'indice</span>'}</td></tr>`).join('')}</tbody></table>`;
- const ds=`<table class="stack"><thead><tr><th>Désordre</th><th>Capteur</th><th>Ce qui est mesuré</th></tr></thead><tbody><tr><td>Fissure</td><td>LiDAR / photo</td><td>Longueur (m), ouverture (mm), façade</td></tr><tr><td>Déformation</td><td>LiDAR</td><td>Flèche (mm), étendue</td></tr><tr><td>Zone de déperdition</td><td>Caméra thermique</td><td>Surface (m²), part de la façade</td></tr><tr><td>Infiltration</td><td>Caméra thermique</td><td>Position, surface humide</td></tr></tbody></table>`;
+ const tv=`<table class="stack"><thead><tr><th>Travaux</th><th>Déclenché si</th><th>Effet simulé</th></tr></thead><tbody>${C.travaux.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc(MKEYS[t.ind]||t.ind)} ${t.op==="<"?"&lt;":"≥"} ${fmtS(t.seuil)}</td><td>${effTxt(t.eff)?esc(effTxt(t.eff)):'<span class="mute">aucun effet sur l\'indice</span>'}</td></tr>`).join('')}</tbody></table>`;
+ const ds=`<table class="stack"><thead><tr><th>Désordre</th><th>Capteur</th><th>Ce qui est mesuré</th></tr></thead><tbody><tr><td>Fissure</td><td>LiDAR / photo</td><td>Longueur (m), ouverture (mm), emplacement</td></tr><tr><td>Déformation</td><td>LiDAR</td><td>Flèche (mm), étendue</td></tr><tr><td>Zone de déperdition</td><td>Caméra thermique</td><td>Surface (m²), part de la façade</td></tr><tr><td>Infiltration</td><td>Caméra thermique</td><td>Position, surface humide</td></tr><tr><td>Garde-corps non conforme</td><td>Photo / LiDAR</td><td>Hauteur (moins de 1 m, NF P 01-012), absence, longueur (ml)</td></tr><tr><td>Désordre intérieur</td><td>Drone à cage (photo, LiDAR, thermique)</td><td>Niveau, pièce, mêmes mesures qu'en façade</td></tr></tbody></table>`;
  $('explainw').innerHTML=`<h2>Comment ça marche</h2><div class="exp">
   <div class="card" style="grid-column:1/-1"><h3>Comment l'indice est calculé</h3><p>${esc(T.methode)}</p><div class="scroll">${drawMethod()}</div></div>
   <div class="card"><h3>Comment les désordres sont relevés</h3><p>${esc(T.desordres)}</p>${ds}</div>
