@@ -70,6 +70,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Téléphone : classement du parc avant la pondération ; dans la fiche, notes et maquette 3D avant la fiche d'identité (qui passait en premier, 15 champs à faire défiler).
 - [x] Plan de travaux : un dépassement minime du budget de la première année (0,3 %) s'affiche en rouge comme une alerte ; le présenter comme une information (couleur d'avertissement) et dire de combien le budget est dépassé.
 - [x] Accueil sur téléphone : les flèches entre les étapes du relevé restent seules en fin de ligne.
+- [x] Suivi des fissures : vitesse d'ouverture (mm/an), nombre de fissures évolutives, emplacement des fissures intérieures (niveau, pièce), aussi dans le rapport PDF ; conseil de suivi par jauges.
 
 ## Questions pour l'utilisateur
 

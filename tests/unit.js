@@ -339,6 +339,12 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
+      const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
+      if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
+      drawSuivi(b); const h = $('fsuivi').innerHTML;
+      return (/mm\/an/.test(h) && /fissures? évolutives?/.test(h) && /Intérieur, /.test(h)) || 'vitesse, compte ou emplacement absent';
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
