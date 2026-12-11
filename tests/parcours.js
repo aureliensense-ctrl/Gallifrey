@@ -152,6 +152,15 @@ async function journey(browser, vp, tag) {
     await page.setInputFiles('#dfile', { name: 'plan_R1.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
     return (await text('#dfilen')) === 'plan_R1.pdf' || 'nom non affiché';
   });
+  if (vp.width > 900) await step('admin : joindre une photo à un désordre, elle figure dans le rapport PDF', async () => {
+    await go('parcband'); await page.locator('#rank > li').first().click(); await page.waitForTimeout(400);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
+    await page.setInputFiles('[data-desph="0"]', { name: 'fissure.png', mimeType: 'image/png', buffer: png }); await page.waitForTimeout(600);
+    if (!(await page.$('[data-desphv="0"]'))) return 'photo non jointe';
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#pdfbtn')]);
+    const pdf = fs.readFileSync(await d.path(), 'latin1');
+    return (/\/Subtype \/Image/.test(pdf) && pdf.includes('Photos des d')) || 'pas de page photos dans le PDF';
+  });
   if (vp.width > 900) await step('admin : les travaux réalisés passent par l’export et l’import Excel', async () => {
     await go('fiche-band'); await page.click('#tb-trav'); await page.waitForTimeout(300);
     await page.click('[data-fait]'); await page.waitForTimeout(300); await page.click('#tb-syn');
