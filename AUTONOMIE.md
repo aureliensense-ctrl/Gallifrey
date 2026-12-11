@@ -68,8 +68,8 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 ### Revue du 11/12 (séance planifiée)
 
 - [x] Téléphone : classement du parc avant la pondération ; dans la fiche, notes et maquette 3D avant la fiche d'identité (qui passait en premier, 15 champs à faire défiler).
-- [ ] Plan de travaux : un dépassement minime du budget de la première année (0,3 %) s'affiche en rouge comme une alerte ; le présenter comme une information (couleur d'avertissement) et dire de combien le budget est dépassé.
-- [ ] Accueil sur téléphone : les flèches entre les étapes du relevé restent seules en fin de ligne.
+- [x] Plan de travaux : un dépassement minime du budget de la première année (0,3 %) s'affiche en rouge comme une alerte ; le présenter comme une information (couleur d'avertissement) et dire de combien le budget est dépassé.
+- [x] Accueil sur téléphone : les flèches entre les étapes du relevé restent seules en fin de ligne.
 
 ## Questions pour l'utilisateur
 
