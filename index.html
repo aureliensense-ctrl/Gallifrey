@@ -325,7 +325,7 @@ const FACES={S:"Sud (principale)",N:"Nord",E:"Est",O:"Ouest",T:"Toiture",I:"Int�
 const DT={fissure:{lab:"Fissure",src:"LiDAR",col:"#2a2a2a"},deperdition:{lab:"Zone de déperdition",src:"Thermique",col:"#e8532b"},infiltration:{lab:"Infiltration",src:"Thermique",col:"#2f7fd1"},deformation:{lab:"Déformation",src:"LiDAR",col:"#b4479e"},gardecorps:{lab:"Garde-corps non conforme",src:"Photo / LiDAR",col:"#0f8b8d"}};
 /* garde-corps (NF P 01-012) : w = longueur, h = hauteur mesurée (0 = absent), non conforme sous 1 m */
 const GCH=1,gcTxt=d=>num(d.h)>0?`hauteur ${fmt(d.h,2)} m sur ${fmt(d.w,1)} m (1 m minimum)`:`absent sur ${fmt(d.w,1)} m`;
-const HT=["Inspection drone","Pose de sondes","Inspection classique","Étude documentaire","Travaux","Contrôle drone prévu"];
+const HT=["Inspection drone","Pose de sondes","Inspection classique","Étude documentaire","Travaux","Contrôle drone prévu","Alerte sécurité"];
 const BL={P:"État physique",F:"Performance & confort",E:"Enjeux d'usage"};
 const MKEYS={cov:"COV (µg/m³)",pm25:"PM2.5 (µg/m³)",dpe:"Classe DPE (0 = A … 6 = G)",ale:"Exposition aux aléas (0 à 100)",ouv:"Ouverture max. fissure (mm)",def:"Flèche max. (mm)",th:"Déperditions (% façade)",inf:"Infiltrations (0-2)",gc:"Garde-corps non conformes (nombre)",temp:"T° hiver (°C)",hum:"Humidité (%)",co2:"CO₂ (ppm)",con:"Conso (kWh/m²/an)"};
 
@@ -1984,7 +1984,8 @@ async function makeAlertPDF(b){if(!await needLib('pdf'))return;const K=pdfKit(),
  K.title("À faire");["Informer sans délai le propriétaire ou le gestionnaire, et les occupants concernés.","Mettre en place les mesures conservatoires ci-dessus (balisage, interdiction d'accès, protection provisoire).","Faire intervenir un bureau d'études ou une entreprise qualifiée pour diagnostiquer et traiter les désordres.","Programmer une inspection de contrôle après la mise en sécurité."].forEach((t,i)=>K.para(`${i+1}. ${t}`,10));K.y+=2;
  K.para("En cas de danger pour la sécurité des occupants ou des tiers, le maire peut être saisi au titre de la police de la sécurité et de la salubrité des immeubles (code de la construction et de l'habitation, art. L. 511-1 et L. 511-2, 1° : bâtiments n'offrant pas les garanties de solidité nécessaires). Cet avis est un diagnostic de premier niveau ; il ne remplace pas l'avis d'un bureau d'études.",8.5,[90,90,90]);K.y+=3;
  K.need(40);K.title("Remise de l'avis");K.tbl(["Rôle","Nom","Date","Signature"],[["Émis par (diagnostiqueur)",C.diagnostiqueur||"",frDate(today()),""],["Reçu par (propriétaire ou gestionnaire)","","",""]],{bodyStyles:{minCellHeight:12},columnStyles:{0:{cellWidth:56}}});
- K.footer("avis d'alerte sécurité");saveFile(`ALERTE_SECURITE_${slug(b.nom)}_${stamp()}.pdf`,doc.output('blob'))}
+ K.footer("avis d'alerte sécurité");saveFile(`ALERTE_SECURITE_${slug(b.nom)}_${stamp()}.pdf`,doc.output('blob'));
+ if(ui.admin&&!b.hist.some(h=>h.t==="Alerte sécurité"&&h.d===today())){b.hist.push({id:uid(),d:today(),t:"Alerte sécurité",txt:`Avis d'alerte sécurité édité (${alTxt(s.m)}, ${nb(L.length,"désordre")} en cause) : mesures conservatoires demandées au propriétaire.`});changed()}}
 async function makeMopPDF(){if(!await needLib('pdf'))return;const K=pdfKit(),doc=K.doc,{M}=K,C=S.config,D=ui.dossier,B=inDos(),ck=(S.missions[D]||{}).checks||{},st=x=>String(x).replace(/<[^>]+>/g,'');
  doc.setProperties({title:`Check-list de terrain - ${D}`,subject:'Mode opératoire de la mission drone : avant, pendant et après le vol',author:C.diagnostiqueur||'Gallifrey',creator:'Gallifrey Droning Diagnostic'});
  K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('Check-list de terrain',M,K.y);K.y+=8;doc.setFontSize(12);doc.setFont('helvetica','normal');doc.text(K.T(D),M,K.y);K.y+=8;

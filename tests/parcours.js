@@ -99,7 +99,9 @@ async function journey(browser, vp, tag) {
   });
   await step('bâtiment en alerte : télécharger l’avis d’alerte sécurité', async () => {
     await go('parcband'); await page.locator('#rank > li', { hasText: 'Pasteur' }).first().click(); await page.waitForTimeout(500);
-    return download('#alertpdf');
+    const r = await download('#alertpdf'); if (r !== true) return r; await page.click('#tb-suivi'); await page.waitForTimeout(300);
+    const t = await text('#fhist'); await page.click('#tb-syn');
+    return /Avis d'alerte sécurité édité/.test(t) || 'avis absent de l’historique';
   });
   await step('mode opératoire : la météo du vol donne les créneaux (réponse Open-Meteo simulée), et un message hors ligne', async () => {
     await go('objband'); await page.click('#ot-avant');
