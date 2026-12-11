@@ -116,6 +116,8 @@ async function journey(browser, vp, tag) {
     if (!(p[0] < p[1])) return 'pondération avant le classement';
     await go('fiche-band'); await page.waitForTimeout(300);
     const f = await page.evaluate(() => { const t = e => e.getBoundingClientRect().top, L = document.getElementById('fleft').children; return [t(L[1]), t(document.getElementById('v3d')), t(L[0])]; });
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (sw > 2) return 'fiche : défilement horizontal de ' + sw + ' px';
     return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
   });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
@@ -153,7 +155,7 @@ async function journey(browser, vp, tag) {
 (async () => {
   const browser = await chromium.launch();
   let ko = 0, tot = 0;
-  for (const [tag, vp] of [['bureau', { width: 1366, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+  for (const [tag, vp] of [['bureau', { width: 1366, height: 900 }], ['mobile', { width: 360, height: 780 }]]) {
     console.log(`— ${tag} (${vp.width}px)`);
     for (const [name, r] of await journey(browser, vp, tag)) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
   }
