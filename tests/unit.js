@@ -396,6 +396,14 @@ const { chromium, open } = require('./lib');
       const b = { des: [{ t: 'fissure', ouv: 6, face: 'S' }, { t: 'fissure', ouv: 1, face: 'S' }, { t: 'deformation', def: 45, face: 'T' }, { t: 'gardecorps', h: .9, w: 3, face: 'S' }, { t: 'gardecorps', h: 1.1, w: 3, face: 'S' }, { t: 'deperdition', w: 2, h: 2, face: 'N' }] };
       const L = alertDes(b); return (L.length === 3 && L.every(d => ALM[d.t])) || L.map(d => d.t).join(',');
     });
+    t('Météo du vol : heures de vol de jour par vent faible, thermographie la nuit au sec depuis 36 h', () => {
+      const time = [], v = [], g = [], p = [], T = [];
+      for (let d = 0; d < 4; d++) for (let h = 0; h < 24; h++) { time.push(`2026-01-0${d + 1}T${String(h).padStart(2, '0')}:00`); v.push(h === 10 ? 9 : 3); g.push(5); p.push(d === 0 && h === 20 ? 1 : 0); T.push(h < 8 ? 4 : 12); }
+      const W = meteoWin({ time, wind_speed_10m: v, wind_gusts_10m: g, precipitation: p, temperature_2m: T }, { vent: 8, rafale: 12, tint: 19 }, '2026-01-03T00:00');
+      const d3 = W.find(x => x.d === '2026-01-03'), d4 = W.find(x => x.d === '2026-01-04');
+      const ok = W.length === 2 && hRng(d3.vol) === '8 h–10 h, 11 h–17 h' && d3.th.join() === '' + [0, 1, 2, 3, 4, 5, 6, 7].filter(h => h >= 9).join() && hRng(d4.th) === '0 h–8 h';
+      return ok || JSON.stringify([hRng(d3.vol), hRng(d3.th), hRng(d4.th)]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
