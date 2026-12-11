@@ -101,6 +101,18 @@ async function journey(browser, vp, tag) {
     await go('parcband'); await page.locator('#rank > li', { hasText: 'Pasteur' }).first().click(); await page.waitForTimeout(500);
     return download('#alertpdf');
   });
+  await step('mode opératoire : la météo du vol donne les créneaux (réponse Open-Meteo simulée), et un message hors ligne', async () => {
+    await go('objband'); await page.click('#ot-avant');
+    await page.click('[data-meteo]'); await page.waitForTimeout(600);
+    if (!/indisponible/.test(await text('#meteo'))) return 'pas de message sans connexion';
+    const t0 = new Date(Date.now() - 2 * 864e5), time = [], n = 5 * 24;
+    for (let i = 0; i < n; i++) { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), i); time.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:00`); }
+    const H = { time, temperature_2m: time.map(x => +x.slice(11, 13) < 8 ? 3 : 10), precipitation: time.map(() => 0), wind_speed_10m: time.map(() => 3), wind_gusts_10m: time.map(() => 6) };
+    await page.route('**/api.open-meteo.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ hourly: H }) }));
+    await page.click('[data-meteo]'); await page.waitForTimeout(600);
+    const t = await text('#meteo'); await page.unroute('**/api.open-meteo.com/**');
+    return (/8 h–17 h/.test(t) && /0 h–8 h/.test(t)) || 'créneaux absents : ' + t.slice(0, 160);
+  });
   await step('télécharger la check-list de terrain du mode opératoire', async () => { await go('objband'); return download('#mopdf'); });
   await step('la section Documents s\'affiche', async () => { await go('docband'); return (await text('#docs')).length > 20 || 'section vide'; });
   await step('la section Méthode explique le calcul', async () => { await go('explain'); return /indice/i.test(await text('#explainw')) || 'pas d\'explication'; });
