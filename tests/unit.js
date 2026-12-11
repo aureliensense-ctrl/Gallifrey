@@ -388,6 +388,10 @@ const { chromium, open } = require('./lib');
       const r2 = thInt(b, { res: [z('infiltration', .5)], face: 'S' }, k, room), n2 = anaAfter(after, 'th', r2).des.filter(d => d.face === 'I' && d.t === 'infiltration' && Math.round(d.lv) === k && pieceAt(b, d.lv, d.u, d.v) === room).length;
       return (n === 2 && ext && n2 === 1) || `n=${n} ext=${ext} n2=${n2}`;
     });
+    t('Thermographie : conditions de prise de vue NF EN 13187 (écart de 10 °C, sans soleil ni pluie)', () => {
+      const a = thCond({ ti: 19, te: 5, met: 'non' }), b = thCond({ ti: 19, te: 12, met: 'non' }), c = thCond({ ti: 20, te: 0, met: 'oui' });
+      return (a.ok && a.dT === 14 && !b.ok && /indicatif/.test(b.txt) && !c.ok && /soleil ou pluie/.test(c.txt)) || [a.txt, b.txt, c.txt].join(' | ');
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
