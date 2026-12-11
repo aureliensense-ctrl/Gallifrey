@@ -76,6 +76,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Méthode et Paramètres : le déclencheur des garde-corps s'affichait « gc » et manquait dans la liste des indicateurs des travaux (une modification du travail aurait pris un autre indicateur) ; seuils sans décimale inutile (« 1 000 ppm » au lieu de « 1 000,0 ppm ») ; garde-corps et désordres intérieurs dans le tableau des désordres.
 - [x] Dernières mentions « prototype » retirées (description de la page et aperçu de partage, texte « Intelligence artificielle », y compris dans les sauvegardes existantes, README) ; image d'aperçu refaite avec les données actuelles ; renvoi vers l'onglet « Société et textes » corrigé.
 - [x] Calendrier des inspections du dossier (page Plan de travaux, aussi dans l'espace client) : date et motif du prochain passage par bâtiment, nombre à inspecter sous 3 mois, export .ics (RFC 5545) pour Outlook, Google Agenda ou Calendrier.
+- [x] Mode opératoire : « Check-list de terrain (PDF) » à imprimer (bâtiments de la mission, cases avant/pendant/après le vol avec l'état déjà coché, travail par vérification, visa du télépilote, de l'observateur et du responsable).
 
 ## Questions pour l'utilisateur
 
