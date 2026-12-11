@@ -83,9 +83,10 @@ body.isadm .admtag{display:inline-block}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
 .adminbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #save{font-size:13px;color:var(--mute)}
-.flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
-.flow span{background:var(--panel);border-radius:8px;padding:8px 12px;font-size:15px}
-.flow i{font-style:normal;color:var(--mag-tx);font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:8px 30px;margin:16px 0 0;padding:0;list-style:none;align-items:center;counter-reset:fl}
+.flow li{position:relative;background:var(--panel);border-radius:8px;padding:8px 12px;font-size:15px;counter-increment:fl}.flow li:not(:last-child)::after{content:'→';position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--mag-tx);font-weight:700}
+@media(max-width:600px){.flow{gap:8px}.flow li::after{display:none}.flow li::before{content:counter(fl) '.';color:var(--mag-tx);font-weight:700;margin-right:6px}}
+
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
 .simbar{display:none}
@@ -226,7 +227,7 @@ footer{font-size:13px;color:var(--mute)}
 <section class="band" id="top" tabindex="-1"><div class="wrap">
   <h1 id="htitle"></h1>
   <p class="mute" id="htext"></p>
-  <div class="flow"><span>Relevé drone LiDAR + thermique</span><i>→</i><span>Maquette 3D IFC</span><i>→</i><span>Sondes ciblées</span><i>→</i><span>Indice de priorité</span><i>→</i><span>Rapport client</span></div>
+  <ol class="flow" aria-label="Étapes du diagnostic"><li>Relevé drone LiDAR + thermique</li><li>Maquette 3D IFC</li><li>Sondes ciblées</li><li>Indice de priorité</li><li>Rapport client</li></ol>
   <div class="bar" style="margin-top:10px"><button id="tourbtn" aria-haspopup="dialog">Visite guidée en 3 minutes</button></div>
 </div></section>
 <div class="dosw"><div class="wrap"><div class="dosbar" id="dosbar"></div></div></div>
@@ -1808,7 +1809,7 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
    <div><b style="color:${txc(last.urg?'var(--u)':'var(--s)')}">${E.e0.urg} → ${last.urg}</b>bâtiments urgents</div>
    <div><b>${fmt(E.e0.mwh-last.mwh)} MWh</b>économisés par an à la fin du plan</div>
    <div><b style="color:${txc(P.hors.length?'var(--p)':'var(--s)')}">${P.hors.length?eur(P.hors.reduce((a,x)=>a+x.c,0)):'0 €'}</b>de travaux reportés au-delà de ${cfg.an0+cfg.n-1}</div></div>
-  ${over?`<div class="alert" style="margin-top:12px">Les travaux de sécurité liés à une alerte dépassent le budget de la première année (${eur(P.Y[0].tot)} pour ${eur(cfg.budget)}) : ils sont maintenus en ${cfg.an0}.</div>`:''}</div>
+  ${over?(()=>{const d=P.Y[0].tot-cfg.budget,pc=d/cfg.budget*100;return `<div class="${pc>10?'alert':'warnbox'}" role="status" style="margin-top:12px">Les travaux de sécurité liés à une alerte dépassent le budget de la première année de ${eur(d)} (${pc<1?'moins de 1':fmt(pc)} %) : ${eur(P.Y[0].tot)} pour ${eur(cfg.budget)}. Ils sont maintenus en ${cfg.an0}${pc>10?' ; prévoyez un budget plus élevé cette année-là':''}.</div>`})():''}</div>
  <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Année</th><th>Travaux programmés</th><th class="r">Montant TTC</th><th class="r">Budget utilisé</th><th class="r">Indice moyen après</th><th class="r">Urgents après</th></tr></thead><tbody>
  ${P.Y.map((y,i)=>`<tr><td><b>${cfg.an0+i}</b></td><td>${y.items.length?`<details><summary style="cursor:pointer">${y.items.length} opération${y.items.length>1?'s':''} · ${[...new Set(y.items.map(x=>x.b.nom))].length} bâtiment${new Set(y.items.map(x=>x.b.nom)).size>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${y.items.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)}${x.tranche?`, tranche ${x.tranche} sur ${eur(x.full)}`:''})${x.secu?' <span class="badge" style="background:var(--u)">sécurité</span>':''}</li>`).join('')}</ul></details>`:'<span class="mute">rien</span>'}</td><td class="r">${eur(y.tot)}</td><td class="r">${cfg.budget?fmt(y.tot/cfg.budget*100):0} %</td><td class="r">${fmt(E.rows[i].g)}</td><td class="r">${E.rows[i].urg}</td></tr>`).join('')}
  ${P.hors.length?`<tr><td><b>Après ${cfg.an0+cfg.n-1}</b></td><td><details><summary style="cursor:pointer">${P.hors.length} opération${P.hors.length>1?'s':''} reportée${P.hors.length>1?'s':''}</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${P.hors.map(x=>`<li><b>${esc(x.b.nom)}</b> : ${esc(x.t.nom)} (${eur(x.c)})</li>`).join('')}</ul></details></td><td class="r">${eur(P.hors.reduce((a,x)=>a+x.c,0))}</td><td></td><td></td><td></td></tr>`:''}
