@@ -339,6 +339,18 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Travaux réalisés : sortis des préconisations et du plan, contrôle drone à 3 mois, effet estimé, vérifiés au relevé suivant', () => {
+      const b = JSON.parse(JSON.stringify(S.parc.find(x => x.id === 'b9'))); normB(b);
+      const sc = score(b), r0 = recoT(b, sc.m); if (!r0.length) return 'aucun travail préconisé';
+      const t = r0.find(x => !SECU_IND.includes(x.ind)) || r0[0], d = lastDrone(b);
+      b.faits = [{ id: 'f1', tid: t.id, d, c: 1000 }];
+      if (recoT(b, sc.m).some(x => x.id === t.id)) return 'toujours préconisé';
+      if (ppiItems([b]).some(x => x.t.id === t.id)) return 'toujours dans le plan';
+      const ni = nextInsp(b, sc), exp = isoD(addMo(new Date(d + 'T12:00:00'), 3));
+      if (!sc.alerte && (ni.d !== exp || ni.why !== 'contrôle après travaux')) return 'contrôle : ' + ni.d + ' ' + ni.why;
+      b.hist.push({ id: 'x', d: isoD(addMo(new Date(d + 'T12:00:00'), 4)), t: 'Inspection drone', txt: 'contrôle' });
+      return (fRel(b).length === 0 && recoT(b, sc.m).some(x => x.id === t.id)) || 'pas remis en préconisation après le relevé suivant';
+    });
     t('Calendrier des inspections : trié par date, export .ics valide (CRLF, lignes de 75 octets, caractères échappés)', () => {
       const B = S.parc.filter(b => b.dossier === S.parc[0].dossier), L = inspList(B);
       if (L.some((x, i) => i && x.n.d < L[i - 1].n.d)) return 'ordre';

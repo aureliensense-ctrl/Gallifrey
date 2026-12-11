@@ -77,6 +77,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Dernières mentions « prototype » retirées (description de la page et aperçu de partage, texte « Intelligence artificielle », y compris dans les sauvegardes existantes, README) ; image d'aperçu refaite avec les données actuelles ; renvoi vers l'onglet « Société et textes » corrigé.
 - [x] Calendrier des inspections du dossier (page Plan de travaux, aussi dans l'espace client) : date et motif du prochain passage par bâtiment, nombre à inspecter sous 3 mois, export .ics (RFC 5545) pour Outlook, Google Agenda ou Calendrier.
 - [x] Mode opératoire : « Check-list de terrain (PDF) » à imprimer (bâtiments de la mission, cases avant/pendant/après le vol avec l'état déjà coché, travail par vérification, visa du télépilote, de l'observateur et du responsable).
+- [x] Travaux réalisés : bouton « Marquer comme réalisés » sur chaque préconisation (date et coût réel modifiables, ligne dans l'historique) ; ils sortent des préconisations, du plan pluriannuel et des coûts de synthèse ; indice estimé après travaux ; relevé de contrôle 3 mois après ; section dans le rapport PDF ; ils redeviennent des préconisations normales après le relevé suivant si le seuil est encore dépassé.
 
 ## Questions pour l'utilisateur
 
