@@ -23,7 +23,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 
 - [x] Tests unitaires du calcul de l'indice P = α·état + β·performance + γ·enjeux et de la règle de sécurité (`tests/unit.js`, accès `window.__G` avec `?test`).
 - [x] Mobile (les visiteurs du QR code arrivent sur téléphone) : vérifier chaque vue à 390 px, corriger débordements, tableaux, maquette 3D, menus.
-- [ ] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
+- [x] Accessibilité : contrastes, libellés des champs, `aria-*`, navigation au clavier, focus visible, textes alternatifs.
 - [x] Sécurité : vérifier que toute donnée saisie ou importée passe par `esc()` avant insertion HTML ; valider les imports (JSON/CSV) avec messages d'erreur clairs.
 - [x] Robustesse hors ligne : comportement si les CDN (jsdelivr, Google Fonts) ou les API (Géorisques, ADEME, BAN, OSM) ne répondent pas ; messages lisibles au lieu d'écrans vides.
 - [x] Relecture des textes : orthographe, cohérence des termes, unités, explications de « Comment ça marche ».
@@ -46,7 +46,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 - [x] Revue du 05/12 (4h10) : impression, partage, calcul de l'indice expliqué, bâtiment sans relevé, saisie d'un nouveau bâtiment, limite de résolution du drone pour les fissures fines.
 - [x] Séisme : zone de sismicité (Géorisques) et vérification parasismique des travaux (arrêté du 22 octobre 2010, NF EN 1998).
 - [x] ERP : autorisation de travaux (CCH art. L. 122-3, accessibilité et sécurité incendie), registre de sécurité et Ad'AP signalés dans les investigations et le tableau des normes.
-- [ ] Garde-corps (NF P 01-012) visibles au drone : il faudrait un type de désordre « garde-corps » (hauteur < 1 m, absence) dans le relevé ; à proposer à l'utilisateur.
+- [x] Garde-corps (NF P 01-012) visibles au drone : type de désordre « garde-corps » ajouté le 06/12.
 - [x] Visite guidée « Démo jury » en 8 étapes (bouton en haut de page, ou `?demo` dans l'adresse pour un QR code), décrite dans le README.
 
 ### Demandes de l'utilisateur du 06/12 (prioritaires, dans cet ordre)
@@ -64,6 +64,12 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Le drone vole aussi à l'intérieur : IFC avec éléments intérieurs (IfcSpace par pièce, murs intérieurs, dalles, portes, escaliers, gaines techniques) et désordres intérieurs localisés ; refaire tous les bâtiments d'exemple au plus près d'un relevé réel ; maquette 3D cohérente ; valider avec IfcOpenShell.
 - [x] Normes : en chercher d'autres utiles et les vérifier sur les sources officielles avant de les ajouter (pistes : NF EN 13187 thermographie des bâtiments, DTU 40.x couvertures, DTU 43.1 étanchéité, DTU 20.1 maçonnerie, Eurocodes NF EN 1990/1998, ISO 16739 IFC, ISO 19650 BIM, termites et mérule CCH, règlement UE 2019/947 drones, travaux en hauteur R. 4323-58).
 - [x] Revue du site avec ces guides (ignorer tout ce qui concerne la visibilité, le référencement et les moteurs de recherche) : francenum.gouv.fr (comment-faire-un-bon-site-internet ; creer-un-site-internet-pour-developper), contentsquare.com/fr-fr/guides/web-design/, blog-fr.orson.io/creation-de-site-internet/avoir-un-site-internet, moselle.cci.fr/les-etapes-de-creation-dun-site-web, bdc.ca/fr/articles-outils/technologie/creer-site-web/7-etapes-pour-creer-un-site-web-gagnant, fr.wix.com/blog/comment-creer-un-site-internet, sortlist.fr/blog/conseils-site-internet/, yassinechabli.substack.com/p/guide-creer-son-site-web-avec-ia, vidéos YouTube cWZbDscX6Pw, fNDpMvKQEmg, iUSA59zx9Sc. En tirer une liste de corrections concrètes (hiérarchie visuelle, appels à l'action, lisibilité, cohérence) et les appliquer.
+
+### Revue du 11/12 (séance planifiée)
+
+- [x] Téléphone : classement du parc avant la pondération ; dans la fiche, notes et maquette 3D avant la fiche d'identité (qui passait en premier, 15 champs à faire défiler).
+- [ ] Plan de travaux : un dépassement minime du budget de la première année (0,3 %) s'affiche en rouge comme une alerte ; le présenter comme une information (couleur d'avertissement) et dire de combien le budget est dépassé.
+- [ ] Accueil sur téléphone : les flèches entre les étapes du relevé restent seules en fin de ligne.
 
 ## Questions pour l'utilisateur
 
