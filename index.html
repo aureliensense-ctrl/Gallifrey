@@ -1072,17 +1072,20 @@ const BAT_COLS=[["ref","id"],["dossier","dossier"],["nom","nom"],["adresse","adr
 const NUMK=["annee","surf","occ","niv","L","P","temp","hum","co2","con","cov","pm25"];
 const DES_H=["ref_batiment","type","facade","niveau","pos_u","pos_v","longueur_m","ouverture_mm","largeur_m","hauteur_m","fleche_mm"];
 const HIS_H=["ref_batiment","date","type","description"];
+const FAI_H=["ref_batiment","date","travaux","cout_ttc_eur"];
 async function exportXlsx(tpl){
  if(!await needLib('xlsx'))return;
  const parc=tpl?S.parc.filter(b=>b.dossier===ui.dossier).slice(0,2):S.parc,wb=XLSX.utils.book_new();
  const bat=parc.map(b=>Object.fromEntries(BAT_COLS.map(([h,k])=>[h,b[k]??""])));
  const des=[];parc.forEach(b=>b.des.forEach(d=>des.push({ref_batiment:b.id,type:d.t,facade:d.face,niveau:d.face==="I"?Math.round(num(d.lv)):"",pos_u:d.u,pos_v:d.v,longueur_m:d.t==="fissure"||d.t==="deformation"?d.l:"",ouverture_mm:d.t==="fissure"?d.ouv:"",largeur_m:d.w??"",hauteur_m:d.h??"",fleche_mm:d.t==="deformation"?d.def:""})));
  const his=[];parc.forEach(b=>b.hist.forEach(h=>his.push({ref_batiment:b.id,date:h.d,type:h.t,description:h.txt})));
- const lis=[["Modèle d'import Gallifrey"],[""],["Onglet Batiments : une ligne par bâtiment. La colonne ref relie les autres onglets. Pour un nouveau bâtiment, inventez une ref (ex. B12) et reprenez-la dans les autres onglets. Pour mettre à jour un bâtiment existant, gardez sa ref."],["Types de bâtiment reconnus : "+Object.keys(S.config.types).join(", ")+". Un type inconnu est ajouté avec une sensibilité de 50."],[""],["Onglet Desordres : une ligne par désordre. type = fissure, deperdition, infiltration, deformation ou garde_corps. facade = S, N, E, O, T (toiture) ou I (intérieur, avec niveau = 0 pour le RDC, 1 pour R+1…). pos_u et pos_v = position de 0 à 1 sur la façade (de gauche à droite, de bas en haut)."],["Fissure : longueur_m et ouverture_mm. Déperdition ou infiltration : largeur_m et hauteur_m. Déformation : longueur_m (diamètre) et fleche_mm. Garde-corps : largeur_m (longueur) et hauteur_m (hauteur mesurée, 0 si absent)."],["Si un bâtiment a des lignes dans cet onglet, elles remplacent ses désordres actuels."],[""],["Onglet Historique : date au format AAAA-MM-JJ ou JJ/MM/AAAA. Types : "+HT.join(", ")+"."]];
+ const fai=[];parc.forEach(b=>(b.faits||[]).forEach(f=>{const t=S.config.travaux.find(x=>x.id===f.tid);if(t)fai.push({ref_batiment:b.id,date:f.d,travaux:t.nom,cout_ttc_eur:num(f.c)})}));
+ const lis=[["Modèle d'import Gallifrey"],[""],["Onglet Batiments : une ligne par bâtiment. La colonne ref relie les autres onglets. Pour un nouveau bâtiment, inventez une ref (ex. B12) et reprenez-la dans les autres onglets. Pour mettre à jour un bâtiment existant, gardez sa ref."],["Types de bâtiment reconnus : "+Object.keys(S.config.types).join(", ")+". Un type inconnu est ajouté avec une sensibilité de 50."],[""],["Onglet Desordres : une ligne par désordre. type = fissure, deperdition, infiltration, deformation ou garde_corps. facade = S, N, E, O, T (toiture) ou I (intérieur, avec niveau = 0 pour le RDC, 1 pour R+1…). pos_u et pos_v = position de 0 à 1 sur la façade (de gauche à droite, de bas en haut)."],["Fissure : longueur_m et ouverture_mm. Déperdition ou infiltration : largeur_m et hauteur_m. Déformation : longueur_m (diamètre) et fleche_mm. Garde-corps : largeur_m (longueur) et hauteur_m (hauteur mesurée, 0 si absent)."],["Si un bâtiment a des lignes dans cet onglet, elles remplacent ses désordres actuels."],[""],["Onglet Historique : date au format AAAA-MM-JJ ou JJ/MM/AAAA. Types : "+HT.join(", ")+"."],["Onglet Travaux_realises : une ligne par travail fait (date, nom exact du travail tel qu'il figure dans Paramètres > Travaux, coût TTC réel en €). Ils comptent dans l'indice estimé jusqu'au prochain relevé drone."]];
  {const lw=XLSX.utils.aoa_to_sheet(lis);lw["!cols"]=[{wch:110}];XLSX.utils.book_append_sheet(wb,lw,"Lisez-moi")}
  XLSX.utils.book_append_sheet(wb,xSheet(bat,{header:BAT_COLS.map(c=>c[0])}),"Batiments");
  XLSX.utils.book_append_sheet(wb,xSheet(des,{header:DES_H}),"Desordres");
  XLSX.utils.book_append_sheet(wb,xSheet(his,{header:HIS_H}),"Historique");
+ XLSX.utils.book_append_sheet(wb,xSheet(fai,{header:FAI_H}),"Travaux_realises");
  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
  saveFile(`${tpl?"MODELE_IMPORT_GALLIFREY":"EXPORT_DOSSIERS_GALLIFREY"}_${stamp()}.xlsx`,new Blob([out]));
 }
@@ -1095,10 +1098,10 @@ async function readImport(f){
  if(!await needLib('xlsx'))return;
  let wb;try{wb=XLSX.read(await f.arrayBuffer(),{cellDates:true})}catch(_){toast("Fichier illisible");return}
  const rows=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:""}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[nk(k),v])));
- let bat=[],des=[],his=[];
+ let bat=[],des=[],his=[],fai=[];
  wb.SheetNames.forEach(n=>{const k=nk(n),r=rows(n);if(!r.length)return;const h=Object.keys(r[0]);
-  if(k.startsWith("bat")||(h.includes("nom")&&!h.includes("ref_batiment")))bat=r;else if(k.startsWith("deso")||h.includes("facade"))des=r;else if(k.startsWith("hist")||h.includes("description"))his=r});
- const err=[],warn=[],plan={upd:[],add:[],des:{},his:[],types:[]},refMap={},blank=r=>!Object.values(r).some(v=>String(v).trim());
+  if(k.startsWith("bat")||(h.includes("nom")&&!h.includes("ref_batiment")))bat=r;else if(k.startsWith("deso")||h.includes("facade"))des=r;else if(k.startsWith("trav")||h.includes("travaux"))fai=r;else if(k.startsWith("hist")||h.includes("description"))his=r});
+ const err=[],warn=[],plan={upd:[],add:[],des:{},his:[],fai:[],types:[]},refMap={},blank=r=>!Object.values(r).some(v=>String(v).trim());
  bat.forEach((r,i)=>{const L=`Batiments ligne ${i+2}`;if(blank(r))return;if(!String(r.nom).trim()){err.push(L+" : nom manquant");return}
   const o={};BAT_COLS.forEach(([h,k])=>{const v=r[nk(h)];if(k==="id"||v===undefined||String(v).trim()==="")return;if(NUMK.includes(k)){const x=numNaN(v);if(isFinite(x))o[k]=x;else warn.push(`${L} : « ${v} » n'est pas un nombre (${h}), valeur ignorée`)}else o[k]=String(v).trim()});
   if(o.type&&!(o.type in S.config.types)&&!plan.types.includes(o.type)){plan.types.push(o.type);warn.push(`Type « ${o.type} » inconnu : ajouté avec une sensibilité de 50`)}
@@ -1114,9 +1117,12 @@ async function readImport(f){
   (plan.des[ref]=plan.des[ref]||[]).push(d)});
  his.forEach((r,i)=>{const L=`Historique ligne ${i+2}`;if(blank(r))return;const ref=known(String(r.ref_batiment).trim());if(!ref){err.push(`${L} : ref_batiment introuvable`);return}const d=toISO(r.date);if(!d){err.push(`${L} : date illisible`);return}
   plan.his.push([ref,{id:uid(),d,t:String(r.type).trim()||"Inspection drone",txt:String(r.description).trim()}])});
- IMP=plan;const nd=Object.values(plan.des).reduce((a,x)=>a+x.length,0),repl=Object.keys(plan.des).filter(id=>S.parc.find(b=>b.id===id)?.des.length).length,tot=plan.add.length+plan.upd.length+nd+plan.his.length;
- $('ximpprev').innerHTML=`<div class="prevw"><b>Aperçu de « ${esc(f.name)} »</b><ul><li>${nb(plan.add.length,"bâtiment nouveau","bâtiments nouveaux")}, ${plan.upd.length} mis à jour</li><li>${nb(nd,"désordre")}${repl?` · remplace les désordres de ${nb(repl,"bâtiment existant")}`:''}</li><li>${nb(plan.his.length,"ligne")} d'historique</li></ul>
-  ${!bat.length&&!des.length&&!his.length?'<p style="margin:10px 0 0">Aucun onglet reconnu. Utilisez le modèle Excel (onglets Batiments, Desordres, Historique).</p>':''}
+ fai.forEach((r,i)=>{const L=`Travaux_realises ligne ${i+2}`;if(blank(r))return;const ref=known(String(r.ref_batiment).trim());if(!ref){err.push(`${L} : ref_batiment introuvable`);return}const d=toISO(r.date);if(!d){err.push(`${L} : date illisible`);return}
+  const t=S.config.travaux.find(x=>nk(x.nom)===nk(r.travaux));if(!t){err.push(`${L} : travaux « ${r.travaux} » absents du catalogue (Paramètres)`);return}
+  plan.fai.push([ref,{id:uid(),tid:t.id,d,c:Math.max(0,Math.round(num(r.cout_ttc_eur)))}])});
+ IMP=plan;const nd=Object.values(plan.des).reduce((a,x)=>a+x.length,0),repl=Object.keys(plan.des).filter(id=>S.parc.find(b=>b.id===id)?.des.length).length,tot=plan.add.length+plan.upd.length+nd+plan.his.length+plan.fai.length;
+ $('ximpprev').innerHTML=`<div class="prevw"><b>Aperçu de « ${esc(f.name)} »</b><ul><li>${nb(plan.add.length,"bâtiment nouveau","bâtiments nouveaux")}, ${plan.upd.length} mis à jour</li><li>${nb(nd,"désordre")}${repl?` · remplace les désordres de ${nb(repl,"bâtiment existant")}`:''}</li><li>${nb(plan.his.length,"ligne")} d'historique</li>${plan.fai.length?`<li>${nb(plan.fai.length,"travaux réalisés","travaux réalisés")}</li>`:''}</ul>
+  ${!bat.length&&!des.length&&!his.length&&!fai.length?'<p style="margin:10px 0 0">Aucun onglet reconnu. Utilisez le modèle Excel (onglets Batiments, Desordres, Historique, Travaux_realises).</p>':''}
   ${err.length?`<p style="color:var(--u-tx);margin:10px 0 0"><b>${nb(err.length,"erreur")}, ces lignes seront ignorées :</b></p><ul>${err.slice(0,12).map(e=>`<li>${esc(e)}</li>`).join('')}${err.length>12?`<li>… et ${nb(err.length-12,"autre")}</li>`:''}</ul>`:''}
   ${warn.length?`<p style="margin:10px 0 0"><b>À vérifier :</b></p><ul>${warn.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
   <div class="bar"><button class="main sm" id="ximpok" ${tot?'':'disabled'}>Intégrer ces données</button><button class="sm" id="ximpno">Annuler</button></div></div>`;
@@ -1128,6 +1134,7 @@ function applyImport(){if(!IMP)return;const p=IMP;IMP=null;const keep=ui.dossier
  p.add.forEach(o=>{const b=newBuilding(o.dossier||keep||"Import");const id=o.id;Object.assign(b,o);b.id=id;b.dossier=o.dossier||b.dossier});
  Object.entries(p.des).forEach(([id,list])=>{const b=S.parc.find(x=>x.id===id);if(b)b.des=list});
  p.his.forEach(([id,h])=>{const b=S.parc.find(x=>x.id===id);if(b&&!b.hist.some(x=>x.d===h.d&&x.t===h.t&&x.txt===h.txt))b.hist.push(h)});
+ (p.fai||[]).forEach(([id,f])=>{const b=S.parc.find(x=>x.id===id);if(!b)return;b.faits=b.faits||[];const ex=b.faits.find(x=>x.tid===f.tid&&x.d===f.d);if(ex)ex.c=f.c;else b.faits.push(f)});
  S.parc.forEach(b=>{normB(b);ui.scanned.add(b.id)});if(p.add[0])ui.dossier=p.add[0].dossier||keep;else ui.dossier=keep;changed();toast("Données intégrées");if($('ximpprev'))$('ximpprev').innerHTML='';
 }
 

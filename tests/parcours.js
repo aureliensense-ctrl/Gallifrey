@@ -124,6 +124,15 @@ async function journey(browser, vp, tag) {
     if (sw > 2) return 'fiche : défilement horizontal de ' + sw + ' px';
     return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
   });
+  if (vp.width > 900) await step('admin : les travaux réalisés passent par l’export et l’import Excel', async () => {
+    await go('fiche-band'); await page.click('#tb-trav'); await page.waitForTimeout(300);
+    await page.click('[data-fait]'); await page.waitForTimeout(300); await page.click('#tb-syn');
+    await go('adminpanel');
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#xexp')]);
+    await page.setInputFiles('#ximp', await d.path()); await page.waitForTimeout(800);
+    const t = await text('#ximpprev'); await page.click('#ximpno');
+    return /\d+ travaux réalisés/.test(t) || 'aperçu : ' + t.slice(0, 120);
+  });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
     await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
