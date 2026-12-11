@@ -411,6 +411,13 @@ const { chromium, open } = require('./lib');
       const n = volsOf(D).length, r = perfRows(inDos())[0][2]; mi.vols = old;
       return (/Aucun vol/.test(h0) && n === 2 && /registre : 2 vols, 45 min/.test(r)) || JSON.stringify([n, r]);
     });
+    t('Alerte traitée : travaux de mise en sécurité réalisés, contrôle à un mois au lieu d’une inspection immédiate', () => {
+      const b = JSON.parse(JSON.stringify(S.parc.find(x => score(x).alerte && score(x).m.gc > 0 && !(score(x).m.ouv >= S.config.alerte.ouv) && !(score(x).m.def >= S.config.alerte.def))));
+      if (!b) return 'pas de bâtiment en alerte garde-corps seule';
+      const n0 = nextInsp(b); b.faits = [{ id: 'f1', tid: 't13', d: today(), c: 1000 }];
+      const cv = alertCov(b, score(b).m), n1 = nextInsp(b);
+      return (n0.mo === 0 && cv.ok && n1.mo === 1 && n1.why === 'contrôle après mise en sécurité') || JSON.stringify([n0, cv.ok, n1]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
