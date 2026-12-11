@@ -339,6 +339,10 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Plus de mention « prototype » : texte IA d’une ancienne sauvegarde mis à jour, description de la page', () => {
+      const o = normState1({ config: { textes: { ia: 'Le prototype applique une méthode X.' } }, parc: [] });
+      return (o.config.textes.ia === "L'outil applique une méthode X." && !/prototype/i.test(document.querySelector('meta[name=description]').content)) || o.config.textes.ia;
+    });
     t('Chaque déclencheur de travaux a un libellé (Méthode, Paramètres)', () => {
       const miss = S.config.travaux.filter(x => !MKEYS[x.ind]).map(x => x.nom + ' (' + x.ind + ')');
       return miss.length === 0 || 'sans libellé : ' + miss.join(', ');

@@ -1,6 +1,6 @@
 # Gallifrey Droning Diagnostic
 
-Prototype numérique du projet Gallifrey Droning Diagnostic (Olympiades climat et innovation, CESI Arras, groupe 5).
+Outil numérique du projet Gallifrey Droning Diagnostic (Olympiades climat et innovation, CESI Arras, groupe 5).
 
 Site : https://aureliensense-ctrl.github.io/Gallifrey/
 
