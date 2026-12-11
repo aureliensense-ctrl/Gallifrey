@@ -93,6 +93,10 @@ async function journey(browser, vp, tag) {
   });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
   await step('ajouter les inspections à son agenda (.ics)', () => download('#icsbtn'));
+  await step('depuis le calendrier des inspections, ouvrir la fiche d’un bâtiment', async () => {
+    const nom = await text('#insp [data-insp]'); await page.click('#insp [data-insp]'); await page.waitForTimeout(700);
+    const h = await text('#fhead'); return (await page.isVisible('#fiche-band') && h.includes(nom.trim())) || `fiche : ${h.slice(0, 60)}`;
+  });
   await step('télécharger la check-list de terrain du mode opératoire', async () => { await go('objband'); return download('#mopdf'); });
   await step('la section Documents s\'affiche', async () => { await go('docband'); return (await text('#docs')).length > 20 || 'section vide'; });
   await step('la section Méthode explique le calcul', async () => { await go('explain'); return /indice/i.test(await text('#explainw')) || 'pas d\'explication'; });
