@@ -113,6 +113,12 @@ async function journey(browser, vp, tag) {
     const t = await text('#meteo'); await page.unroute('**/api.open-meteo.com/**');
     return (/8 h–17 h/.test(t) && /0 h–8 h/.test(t)) || 'créneaux absents : ' + t.slice(0, 160);
   });
+  await step('mode opératoire : enregistrer un vol dans le registre', async () => {
+    await go('objband'); await page.click('#ot-apres'); await page.waitForTimeout(200);
+    if (!(await page.$('[data-voladd]'))) return 'pas de formulaire (mode consultation ?)';
+    await page.fill('#vp', 'A. Martin'); await page.fill('#vdur', '18'); await page.click('[data-voladd]'); await page.waitForTimeout(300);
+    return /1 vol, 18 min/.test(await text('#vols')) || 'vol absent : ' + (await text('#vols')).slice(0, 120);
+  });
   await step('télécharger la check-list de terrain du mode opératoire', async () => { await go('objband'); return download('#mopdf'); });
   await step('la section Documents s\'affiche', async () => { await go('docband'); return (await text('#docs')).length > 20 || 'section vide'; });
   await step('la section Méthode explique le calcul', async () => { await go('explain'); return /indice/i.test(await text('#explainw')) || 'pas d\'explication'; });
