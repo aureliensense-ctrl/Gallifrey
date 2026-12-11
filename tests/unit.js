@@ -339,6 +339,18 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Calendrier des inspections : trié par date, export .ics valide (CRLF, lignes de 75 octets, caractères échappés)', () => {
+      const B = S.parc.filter(b => b.dossier === S.parc[0].dossier), L = inspList(B);
+      if (L.some((x, i) => i && x.n.d < L[i - 1].n.d)) return 'ordre';
+      const b0 = { ...L[0].b, nom: 'Bât ; A, « test » avec un nom très long pour forcer le repli de la ligne au-delà de soixante-quinze octets' };
+      const ics = makeICS([{ ...L[0], b: b0 }].concat(L.slice(1)), 'Dossier, test');
+      const lines = ics.split('\r\n'), enc = new TextEncoder();
+      if (!ics.endsWith('\r\n') || /[^\r]\n/.test(ics)) return 'fins de ligne';
+      if (lines.some(l => enc.encode(l).length > 75)) return 'ligne trop longue';
+      const un = ics.replace(/\r\n /g, '');
+      if (!/SUMMARY:Inspection drone : Bât \\; A\\, « test »/.test(un)) return 'échappement : ' + un.match(/SUMMARY:.*/)[0];
+      return (ics.match(/BEGIN:VEVENT/g).length === B.length && /X-WR-CALNAME:Inspections Dossier\\, test/.test(un)) || 'événements';
+    });
     t('Plus de mention « prototype » : texte IA d’une ancienne sauvegarde mis à jour, description de la page', () => {
       const o = normState1({ config: { textes: { ia: 'Le prototype applique une méthode X.' } }, parc: [] });
       return (o.config.textes.ia === "L'outil applique une méthode X." && !/prototype/i.test(document.querySelector('meta[name=description]').content)) || o.config.textes.ia;
