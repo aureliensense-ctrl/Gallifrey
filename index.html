@@ -1617,11 +1617,11 @@ const dms=x=>{const s=num(x)<0?-1:1,a=Math.abs(num(x)),d=Math.floor(a),mf=(a-d)*
    Sur claude.ai, la page n'a pas d'accès direct à Internet : elle passe par le connecteur Firecrawl de la personne qui consulte. */
 const GEO="https://www.georisques.gouv.fr/api/v1/",ORTHO_R=150;
 let MCP=undefined;
-async function webJSON(url){
+async function webJSON(url,age=86400000){
  try{const r=await fetch(url,{headers:{accept:"application/json"}});if(r.ok)return await r.json()}catch(_){}
  if(MCP===undefined)MCP=window.claude&&claude.use?await claude.use("mcp"):null;
  if(!MCP)throw{code:"offline"};
- const res=await MCP.callTool("Firecrawl","firecrawl_scrape",{url,formats:["rawHtml"],maxAge:86400000,objective:"Lire des données publiques (risques naturels, adresse) pour le diagnostic d'un bâtiment."},{cache:{staleTime:86400000,gcTime:86400000}});
+ const res=await MCP.callTool("Firecrawl","firecrawl_scrape",{url,formats:["rawHtml"],maxAge:age,objective:"Lire des données publiques (risques naturels, adresse, météo) pour le diagnostic d'un bâtiment."},{cache:{staleTime:age,gcTime:age}});
  let p=res.payload;if(typeof p==="string")try{p=JSON.parse(p)}catch(_){}
  let raw=p&&(p.rawHtml??p.data?.rawHtml??p.markdown??p.data?.markdown);
  if(typeof raw==="string"){raw=raw.replace(/<[^>]+>/g,'').trim().replace(/^```(json)?|```$/g,'');try{return JSON.parse(raw)}catch(_){}}
@@ -1941,10 +1941,10 @@ function meteoHTML(B){const C=S.config.vol,M=ui.meteo&&ui.meteo.k===ui.dossier?u
  else if(M&&M.H){const W=meteoWin(M.H,C,M.now);res=`<div class="scroll"><table class="stack"><thead><tr><th>Jour</th><th>Vol possible (de jour)</th><th>Thermographie</th><th class="r">Vent / rafales max.</th><th class="r">Pluie</th></tr></thead><tbody>${W.map(D=>`<tr><td><b>${esc(new Date(D.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b></td><td>${D.vol.length?hRng(D.vol):'<span style="color:var(--u-tx)">aucune heure</span>'}</td><td>${D.th.length?hRng(D.th):'<span class="mute">aucun créneau</span>'}</td><td class="r">${fmt(D.vmax,1)} / ${fmt(D.gmax,1)} m/s</td><td class="r">${fmt(D.pluie,1)} mm</td></tr>`).join('')}</tbody></table></div><p class="small mute" style="margin:6px 0 0">Prévision Open-Meteo du ${esc(frDate(M.now.slice(0,10)))} pour le centre du dossier. Thermographie : nuit ou avant 8 h, au sec depuis 36 h, extérieur à ${fmtS(C.tint-10)} °C ou moins. Le télépilote vérifie la météo le jour même et les limites de sa notice.</p>`}
  return `<div class="card" id="meteo" style="margin-top:12px"><h3>Météo du vol</h3><p class="small mute" style="margin:0">Créneaux possibles sur 3 jours d'après le vent, les rafales et la pluie prévus, et créneaux favorables à la thermographie.</p>${lim}<div class="bar" style="margin:4px 0 8px"><button class="sm" data-meteo ${B.length?'':'disabled'}>${M&&M.H?'Actualiser la prévision':'Charger la prévision (3 jours)'}</button></div>${res}</div>`}
 async function loadMeteo(){const B=inDos();if(!B.length)return;const la=B.reduce((a,b)=>a+num(b.lat),0)/B.length,lo=B.reduce((a,b)=>a+num(b.lon),0)/B.length,k=ui.dossier;
- ui.meteo={k,busy:true};drawObj();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),10000);
- try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=Europe%2FParis&past_days=2&forecast_days=3`,{signal:ac.signal});if(!r.ok)throw 0;const j=await r.json();if(!j.hourly)throw 0;
+ ui.meteo={k,busy:true};drawObj();
+ try{const j=await webJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=Europe%2FParis&past_days=2&forecast_days=3`,3600000);if(!j||!j.hourly)throw{code:"illisible"};
   const n=new Date(),now=`${isoD(n)}T${String(n.getHours()).padStart(2,'0')}:00`;ui.meteo={k,H:j.hourly,now}}
- catch(_){ui.meteo={k,err:"Prévision indisponible (pas de connexion ou service Open-Meteo injoignable). Réessayez plus tard."}}finally{clearTimeout(tm)}if(ui.otab==="avant")drawObj()}
+ catch(e){ui.meteo={k,err:"Prévision indisponible : "+(e&&e.code&&e.code!=="offline"&&e.code!=="illisible"?webErr(e):"pas de connexion ou service Open-Meteo injoignable. Réessayez plus tard.")}}if(ui.otab==="avant")drawObj()}
 /* registre des vols de la mission (règlement (UE) 2019/947, UAS.SPEC.050 : l'exploitant tient un registre de ses exploitations) */
 const volsOf=D=>{const v=(S.missions[D]||{}).vols;return Array.isArray(v)?v.filter(isO):[]};
 function volsHTML(B){const A=ui.admin,V=volsOf(ui.dossier).slice().sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h)),bn=id=>(B.find(b=>b.id===id)||{}).nom||'—',tot=V.reduce((a,v)=>a+num(v.dur),0);
