@@ -377,6 +377,17 @@ const { chromium, open } = require('./lib');
       const ok = r.res.every(d => d.face === 'I' && d.lv === k && pieceAt(b, d.lv, d.u, d.v) === room);
       return ok || r.res.map(d => locTxt(b, d)).join(' ; ');
     });
+    t('Thermographie intérieure : zones froides seules, placées dans la pièce, remplacement limité à cette pièce', () => {
+      const b = JSON.parse(JSON.stringify(S.parc[0])), P = interiorPlan(b), k = Math.min(1, P.length - 1), rooms = P[k].rooms.filter(r => r.usage !== 'Circulation');
+      const room = rooms[0].nom, z = (t, u) => ({ id: uid(), t, face: 'S', u, v: .5, w: 2, h: 1 });
+      const r = thInt(b, { res: [z('deperdition', .2), z('infiltration', .5), z('infiltration', .8)], face: 'S', nh: 1, nc: 2 }, k, room);
+      if (r.res.length !== 2 || r.nh !== 0) return 'zones gardées : ' + r.res.length;
+      if (!r.res.every(d => d.face === 'I' && d.t === 'infiltration' && d.lv === k && pieceAt(b, d.lv, d.u, d.v) === room)) return r.res.map(d => locTxt(b, d)).join(' ; ');
+      const after = anaAfter(b, 'th', r), n = after.des.filter(d => d.face === 'I' && d.t === 'infiltration' && Math.round(d.lv) === k && pieceAt(b, d.lv, d.u, d.v) === room).length;
+      const ext = after.des.filter(d => d.face !== 'I').length === b.des.filter(d => d.face !== 'I').length;
+      const r2 = thInt(b, { res: [z('infiltration', .5)], face: 'S' }, k, room), n2 = anaAfter(after, 'th', r2).des.filter(d => d.face === 'I' && d.t === 'infiltration' && Math.round(d.lv) === k && pieceAt(b, d.lv, d.u, d.v) === room).length;
+      return (n === 2 && ext && n2 === 1) || `n=${n} ext=${ext} n2=${n2}`;
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
