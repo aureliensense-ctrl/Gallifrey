@@ -151,7 +151,7 @@ td input,td select{min-height:34px;padding:4px 6px;font-size:15px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .tlist{list-style:none;margin:0;padding:0}
 .tlist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-.tlist small{display:block;color:var(--mute)}
+.tlist small{display:block;color:var(--mute)}.tlist li>button{grid-column:2;justify-self:start;margin-top:-2px}
 .ab{display:flex;gap:24px;flex-wrap:wrap;align-items:center}.ab b{font-size:34px;line-height:1}
 .hist{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:6px}
 .hist li{position:relative;padding:0 0 14px 18px}
@@ -479,6 +479,10 @@ function applyEff(m,eff){const o={...m};String(eff||"").split(/[;\n]/).forEach(p
 function effIds(ids){const T=S.config.travaux.filter(t=>ids.includes(t.id)),dans=new Set(T.flatMap(t=>t.inclut!=null?String(t.inclut).split(/[,; ]+/).filter(Boolean):({t11:["t4","t7","t8"]})[t.id]||[]));return ids.filter(id=>!dans.has(id))}
 function simulate(b,ids){ids=effIds(ids);let m=meas(b);S.config.travaux.filter(t=>ids.includes(t.id)).forEach(t=>m=applyEff(m,t.eff));return m}
 const lastDrone=b=>b.hist.filter(h=>h.t==="Inspection drone").map(h=>h.d).sort().pop()||"";
+/* travaux réalisés depuis le dernier relevé : sortis des préconisations et du plan, effet estimé en attendant le relevé de contrôle */
+const fRel=b=>(b.faits||[]).filter(f=>f.d>=lastDrone(b));
+const doneIds=b=>{const ids=fRel(b).map(f=>f.tid);return[...new Set(ids.concat(S.config.travaux.filter(t=>ids.includes(t.id)).flatMap(t=>t.inclut!=null?String(t.inclut).split(/[,; ]+/).filter(Boolean):({t11:["t4","t7","t8"]})[t.id]||[])))]};
+const recoT=(b,m)=>{const D=doneIds(b);return S.config.travaux.filter(t=>trig(t,m,b)&&!D.includes(t.id))};
 
 /* ---------- plan masse ---------- */
 function center(b){return[num(b.x),num(b.y)]}
@@ -539,7 +543,7 @@ function drawFiche(){
  drawDes(b);drawBottom(b,s);drawSuivi(b);drawAnalyse(b);drawPlace();drawSite(b);drawTabs(b,s);
 }
 /* onglets de la fiche : une partie visible à la fois, la page reste courte */
-function drawTabs(b,s){const A=ui.admin,reco=S.config.travaux.filter(t=>trig(t,s.m,b)).length,sim=(ui.sim[b.id]||[]).length;
+function drawTabs(b,s){const A=ui.admin,reco=recoT(b,s.m).length,sim=(ui.sim[b.id]||[]).length;
  if(!A&&ui.tab==="ana")ui.tab="syn";if(!ui.tab)ui.tab="syn";
  const T=[["syn","Vue d'ensemble",b.des.length,s.alerte],["trav","Travaux et coût",sim?sim+" simulé"+(sim>1?"s":""):reco,false],["suivi","Historique et suivi",b.hist.length,false]].concat(A?[["ana","Analyse des fichiers drone","",false]]:[]);
  $('ftabs').innerHTML=T.map(([k,l,n,hot])=>`<button role="tab" id="tb-${k}" aria-controls="tp-${k}" aria-selected="${ui.tab===k}" tabindex="${ui.tab===k?0:-1}" class="${ui.tab===k?'on':''}" data-ftab="${k}">${l}${n!==""&&n!=null?`<span class="cnt ${hot?'hot':''}">${n}</span>`:''}</button>`).join('');
@@ -581,10 +585,15 @@ function dtHTML(b,m,m2){
  ${d.obj.map(o=>`<tr><td>${o.an}</td><td class="r">−${o.p} %</td><td class="r">${fmt(o.c)} kWh/m²/an<br><span class="small mute">${fmt(o.c*S2)} MWh/an</span></td><td>${mk(o.ok)}</td>${m2?`<td>${mk(o.okSim)}</td>`:''}</tr>`).join('')}</tbody></table>
  <p class="small" style="margin:10px 0 0">${next?`Pour atteindre l'objectif ${next.an}, il faut descendre à ${fmt(next.c)} kWh/m²/an, soit ${fmt(((m2?d.sim:d.now)-next.c)*S2)} MWh/an de moins${m2?" après les travaux simulés":""}.${m2?"":" Cochez des travaux ci-dessus pour voir leur effet."}`:"Les trois échéances sont atteintes"+(m2?" avec les travaux simulés.":".")}</p>
  <p class="small mute" style="margin:6px 0 0">Référence : ${d.refSaisie?`consommation de l'année de référence saisie (${fmt(d.ref)} kWh/m²/an)`:`consommation relevée lors du diagnostic (${fmt(d.ref)} kWh/m²/an), faute d'année de référence saisie. Le propriétaire choisit une année de référence à partir de 2010 (souvent plus consommatrice que l'année du relevé), ou vise la valeur absolue fixée pour son activité.`}</p></div>`}
+function faitsHTML(b,s){const F=(b.faits||[]).slice().sort((x,y)=>y.d.localeCompare(x.d)),A=ui.admin;if(!F.length)return'';const FR=fRel(b),T=S.config.travaux,nm=id=>(T.find(t=>t.id===id)||{nom:id}).nom;
+ const s2=FR.length?score(b,simulate(b,FR.map(f=>f.tid))):null,ni=nextInsp(b,s);
+ return `<div class="card" id="faits"><h3>Travaux réalisés</h3>${FR.length?`<p style="margin:0 0 8px">Depuis le relevé du ${frDate(lastDrone(b))||'—'} : indice estimé <b>${fmt(s.G)} → ${fmt(s2.G)}</b> (${esc(cls(s2.G)[0].toLowerCase())}), à confirmer par le relevé de contrôle (${esc(ni.mo===0?'immédiat':ni.txt)}).</p>`:''}
+ <div class="scroll"><table class="stack"><thead><tr><th>Travaux</th><th>Date</th><th class="r">Coût réel TTC</th>${A?'<th><span class="sr">Actions</span></th>':''}</tr></thead><tbody>${F.map(f=>`<tr><td>${esc(nm(f.tid))}${f.d<lastDrone(b)?' <span class="small mute">(vérifié au relevé suivant)</span>':''}</td><td>${A?`<input type="date" data-fd="${esc(f.id)}" value="${esc(f.d)}" aria-label="Date des travaux">`:esc(frDate(f.d))}</td><td class="r">${A?`<input type="number" step="any" min="0" data-fc="${esc(f.id)}" value="${esc(f.c??'')}" style="width:110px" aria-label="Coût réel TTC"> €`:f.c!=null&&f.c!==''?eur(f.c):'—'}</td>${A?`<td><button class="sm del" data-faitdel="${esc(f.id)}">Annuler</button></td>`:''}</tr>`).join('')}</tbody></table></div>
+ <p class="small mute" style="margin:8px 0 0">Les travaux réalisés sortent des préconisations et du plan pluriannuel ; leur effet reste estimé jusqu'au relevé suivant.</p></div>`}
 function drawBottom(b,s){
  const A=ui.admin,m=s.m,T=S.config.travaux,sel=ui.sim[b.id]||(ui.sim[b.id]=[]);
- const reco=T.filter(t=>trig(t,m,b)),other=T.filter(t=>!trig(t,m,b));
- const eff=effIds(sel),li=t=>`<li><input type="checkbox" id="tv-${esc(t.id)}" data-tv="${esc(t.id)}" ${sel.includes(t.id)?'checked':''}><label for="tv-${esc(t.id)}"><b>${esc(t.nom)}</b><small>${esc(t.desc)}${(()=>{const c=costTot(costLines(b,[t.id])).ttc,e=effTxt(t.eff);return c>0||e?`<span class="tmeta">${c>0?`≈ ${eur(c)} TTC`:''}${c>0&&e?' · ':''}${e?'effet : '+esc(e):''}</span>`:''})()}${sel.includes(t.id)&&!eff.includes(t.id)?' <em style="color:var(--mag-tx)">Déjà compris dans la rénovation globale cochée : ni coût ni effet en plus.</em>':''}</small></label></li>`;
+ const D=doneIds(b),FR=fRel(b),reco=recoT(b,m),other=T.filter(t=>!trig(t,m,b)&&!D.includes(t.id));
+ const eff=effIds(sel),li=t=>`<li><input type="checkbox" id="tv-${esc(t.id)}" data-tv="${esc(t.id)}" ${sel.includes(t.id)?'checked':''}><label for="tv-${esc(t.id)}"><b>${esc(t.nom)}</b><small>${esc(t.desc)}${(()=>{const c=costTot(costLines(b,[t.id])).ttc,e=effTxt(t.eff);return c>0||e?`<span class="tmeta">${c>0?`≈ ${eur(c)} TTC`:''}${c>0&&e?' · ':''}${e?'effet : '+esc(e):''}</span>`:''})()}${sel.includes(t.id)&&!eff.includes(t.id)?' <em style="color:var(--mag-tx)">Déjà compris dans la rénovation globale cochée : ni coût ni effet en plus.</em>':''}</small></label>${A&&reco.includes(t)?`<button class="sm" data-fait="${esc(t.id)}" aria-label="${esc(t.nom)} : marquer comme réalisés">Marquer comme réalisés</button>`:''}</li>`;
  let res='',sb='';
  if(sel.length){const m2=simulate(b,sel),s2=score(b,m2),[l1,c1]=cls(s.G),[l2,c2]=cls(s2.G),gain=(m.con-m2.con)*num(b.surf)/1000;
   res=`<div class="card" id="simres"><h3>Résultat simulé</h3><div class="warnbox">Ceci est une simulation. Les valeurs après travaux sont estimées à partir d'hypothèses. Seul un nouveau passage du drone (et des sondes) après les travaux donnera les résultats réels.</div>
@@ -595,9 +604,9 @@ function drawBottom(b,s){
   sb=`<a class="simbar" href="#simres" aria-live="polite"><span>Simulation (${sel.length} travaux)</span><b><span style="color:${txc(c1)}">${fmt(s.G)}</span> → <span style="color:${txc(c2)}">${fmt(s2.G)}</span></b><span class="badge" style="background:${c2}">${l2}</span><span class="small">${fmt(costTot(costLines(b,sel)).ttc)} € TTC · voir le détail ↓</span></a>`}
  const H=[...b.hist].sort((x,y)=>y.d.localeCompare(x.d));
  $('fbottom').innerHTML=`<div class="grid2" style="margin-top:8px"><div class="card"><h3>Travaux préconisés</h3><p class="small mute">Cochez les travaux à simuler, au cas par cas.</p>
-  <ul class="tlist">${reco.map(li).join('')||'<li><span></span><span class="mute">Aucun seuil dépassé : surveillance au prochain relevé.</span></li>'}</ul>
+  <ul class="tlist">${reco.map(li).join('')||`<li><span></span><span class="mute">${FR.length?'Les travaux préconisés sont réalisés : un relevé de contrôle les vérifiera.':'Aucun seuil dépassé : surveillance au prochain relevé.'}</span></li>`}</ul>
   ${other.length?`<details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Autres travaux du catalogue (${other.length})</summary><ul class="tlist">${other.map(li).join('')}</ul></details>`:''}${sb}</div>
-  <div>${res||'<div class="card"><h3>Simulation</h3><p class="mute" style="margin:0">Cochez un ou plusieurs travaux pour voir l\'effet estimé sur l\'indice.</p></div>'}${dtHTML(b,m,sel.length?simulate(b,sel):null)}</div></div>${invHTML(b,s)}`;
+  <div>${faitsHTML(b,s)}${res||'<div class="card"><h3>Simulation</h3><p class="mute" style="margin:0">Cochez un ou plusieurs travaux pour voir l\'effet estimé sur l\'indice.</p></div>'}${dtHTML(b,m,sel.length?simulate(b,sel):null)}</div></div>${invHTML(b,s)}`;
  $('fhist').innerHTML=`<div class="card"><h3>Historique des inspections et travaux</h3>
   <ul class="hist">${H.map(h=>`<li class="${h.t==="Contrôle drone prévu"?'prev':''}"><time>${frDate(h.d)}</time> · <b>${esc(h.t)}</b>${A?` <button class="sm del" data-delh="${esc(h.id)}">Supprimer</button>`:''}<br><span>${esc(h.txt)}</span></li>`).join('')||'<li class="mute">Aucun historique.</li>'}</ul>
   ${A?`<div class="ident" style="margin-top:8px"><div><label>Date</label><input type="date" id="hd" value="${today()}"></div><div><label>Type</label><select id="ht">${HT.map(t=>`<option>${t}</option>`).join('')}</select></div><div style="grid-column:span 2"><label>Description</label><input id="hx"></div></div><div class="bar"><button class="sm" id="hadd">Ajouter à l'historique</button></div>`:''}</div>`;
@@ -616,6 +625,9 @@ function onEdit(e){
  if(el.dataset.filt){ui.filt[el.dataset.filt]=el.checked;build3D();return}
  if(el.dataset.tv){const a=ui.sim[b.id]||(ui.sim[b.id]=[]),id=el.dataset.tv;el.checked?a.includes(id)||a.push(id):a.splice(a.indexOf(id),1);drawFiche();return}
  if(!ui.admin)return;
+ if(el.dataset.fd||el.dataset.fc){const f=(b.faits||[]).find(x=>x.id===(el.dataset.fd||el.dataset.fc));if(!f)return;const h=b.hist.find(x=>x.fid===f.id),t=S.config.travaux.find(x=>x.id===f.tid);
+  if(el.dataset.fd){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value))f.d=el.value}else f.c=String(el.value).trim()===''?null:Math.max(0,num(el.value));
+  if(h){h.d=f.d;h.txt=`${t?t.nom:'Travaux'} : travaux réalisés${f.c!=null?` (${eur(f.c)} TTC)`:''}.`}changed();return}
  if(el.dataset.f){const k=el.dataset.f;const isNum=["annee","surf","occ","niv","L","P","temp","hum","co2","con","lat","lon","azim","conRef"].includes(k);b[k]=isNum?num(el.value):el.value;if(k==="cov"||k==="pm25")b[k]=opt(el.value);if(["L","P","niv"].includes(k)){dimB(b);if(+el.value!==b[k]){el.value=b[k];toast(k==="niv"?"Nombre de niveaux ramené entre 1 et 30":"Dimension ramenée entre 0 et 500 m")}}if(k==="dpe")b.dpeSrc=el.value?"saisie du diagnostiqueur":"";if(k==="dossier"){b.dossier=b.dossier.trim()||"Sans dossier";ui.dossier=b.dossier}if(k==="niv")b.niv=Math.max(1,Math.round(b.niv));if(k==="L"||k==="P")b[k]=Math.max(2,b[k]);changed(k==="note");return}
  if(el.dataset.d){const[i,k]=el.dataset.d.split(':'),d=b.des[+i];if(!d)return;d[k]=["t","face"].includes(k)?el.value:num(el.value);if(k==="u"||k==="v")d[k]=Math.max(0,Math.min(1,d[k]));
   if(k==="t"){Object.assign(d,d.t==="fissure"?{l:d.l||1.5,ouv:d.ouv||0.5}:d.t==="deformation"?{l:d.l||4,def:d.def||15}:{w:d.w||3,h:d.h||2})}changed()}
@@ -625,6 +637,10 @@ function onClick(e){
  if(el.dataset.deldes!==undefined&&ui.admin){b.des.splice(+el.dataset.deldes,1);changed();toast("Désordre supprimé")}
  else if(el.dataset.adddes&&ui.admin){const t=el.dataset.adddes;b.des.push(Object.assign({id:uid(),t,face:t==="deformation"?"T":"S",u:.5,v:.5},t==="fissure"?{l:1.5,ouv:0.5}:t==="deformation"?{l:4,def:15}:t==="gardecorps"?{w:4,h:.9}:{w:3,h:2}));changed();toast(DT[t].lab+(t==="gardecorps"?" ajouté":" ajoutée")+" : réglez sa position dans le tableau")}
  else if(el.dataset.delh&&ui.admin){b.hist=b.hist.filter(h=>h.id!==el.dataset.delh);changed()}
+ else if(el.dataset.fait&&ui.admin){const t=S.config.travaux.find(x=>x.id===el.dataset.fait);if(!t)return;const c=Math.round(costTot(costLines(b,[t.id])).ttc),id=uid();
+  b.faits=b.faits||[];b.faits.push({id,tid:t.id,d:today(),c});b.hist.push({id:uid(),fid:id,d:today(),t:"Travaux",txt:`${t.nom} : travaux réalisés (${eur(c)} TTC estimés).`});
+  const a=ui.sim[b.id];if(a&&a.includes(t.id))a.splice(a.indexOf(t.id),1);changed();toast("Travaux enregistrés comme réalisés : indiquez la date et le coût réel")}
+ else if(el.dataset.faitdel&&ui.admin){const id=el.dataset.faitdel;b.faits=(b.faits||[]).filter(f=>f.id!==id);b.hist=b.hist.filter(h=>h.fid!==id);changed()}
 }
 ['fleft','fdes','fdes2','fbottom','fhist','filters'].forEach(id=>{$(id).addEventListener('change',e=>{if(e.target.type!=='file')onEdit(e)});$(id).addEventListener('click',onClick)});
 
@@ -1190,7 +1206,7 @@ function normState(o){o=normState1(o);const C=o.config;
 /* valeurs par défaut d'un bâtiment (anciennes sauvegardes, nouveau bâtiment, import) */
 /* dimensions bornées : une valeur absurde (saisie ou sauvegarde abîmée) ne doit pas bloquer la maquette 3D */
 function dimB(b){[["L",20,500],["P",12,500],["niv",1,30]].forEach(([k,v,mx])=>{const x=num(b[k]);b[k]=x>0?Math.min(x,mx):v});b.niv=Math.max(1,Math.round(b.niv))}
-function normB(b){const arr=x=>Array.isArray(x)?x.filter(isO):[];b.des=arr(b.des).filter(d=>d.t in DT);b.hist=arr(b.hist);b.releves=arr(b.releves);b.note=typeof b.note==="string"?b.note:"";["nom","adresse","client","type"].forEach(k=>{if(b[k]!=null&&typeof b[k]!=="string")b[k]=String(b[k])});if(!(b.nom||"").trim())b.nom="Bâtiment sans nom";b.cout=isO(b.cout)?b.cout:{};if(b.azim==null)b.azim=180;
+function normB(b){const arr=x=>Array.isArray(x)?x.filter(isO):[];b.des=arr(b.des).filter(d=>d.t in DT);b.hist=arr(b.hist);b.releves=arr(b.releves);b.faits=arr(b.faits).filter(f=>typeof f.tid==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(f.d)).map(f=>({...f,id:f.id||uid(),c:f.c==null||f.c===''?null:Math.max(0,num(f.c))}));b.note=typeof b.note==="string"?b.note:"";["nom","adresse","client","type"].forEach(k=>{if(b[k]!=null&&typeof b[k]!=="string")b[k]=String(b[k])});if(!(b.nom||"").trim())b.nom="Bâtiment sans nom";b.cout=isO(b.cout)?b.cout:{};if(b.azim==null)b.azim=180;
  dimB(b);
  if(!(Math.abs(num(b.lat))>0&&Math.abs(b.lat)<=90&&Math.abs(num(b.lon))<=180)||b.lon==null||b.lon===""){b.lat=+(50.29-(num(b.y)-240)*0.4/110540).toFixed(6);b.lon=+(2.78+(num(b.x)-400)*0.4/(111320*Math.cos(50.29*Math.PI/180))).toFixed(6)}return b}
 const DEMO_AIR={b1:[420,22,"E"],b2:[260,14,"D"],b3:[380,31,"F"],b4:[510,28,"D"],b5:[640,18,"C"],b6:[180,9,"B"],b7:[300,20,"F"],b8:[220,12,"C"],b9:[470,26,"D"],b10:[150,8,"B"],b11:[350,17,"E"]};
@@ -1505,10 +1521,13 @@ function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,
  K.title("Indicateurs calculés");K.tbl(["Bloc","Indicateur","Valeur"],calcInd(b,s),{columnStyles:{0:{cellWidth:38}}});
  K.title(`Désordres relevés (${b.des.length})`);
  K.tbl(["Type","Emplacement","Dimensions","Source"],b.des.map(d=>[DT[d.t].lab,locTxt(b,d),d.t==="fissure"?`longueur ${fmt(d.l,1)} m, ouverture ${fmt(d.ouv,1)} mm (${fisCls(d.ouv)})`:d.t==="deformation"?`diamètre ${fmt(d.l,1)} m, flèche ${fmt(d.def)} mm`:d.t==="gardecorps"?gcTxt(d):`${fmt(d.w,1)} x ${fmt(d.h,1)} m`,DT[d.t].src]).concat(b.des.length?[]:[["Aucun désordre","","",""]]));
- K.title("Préconisations");const reco=C.travaux.filter(t=>trig(t,m,b));
+ K.title("Préconisations");const reco=recoT(b,m);
  if(reco.length){const ids=effIds(reco.map(t=>t.id)),ct=t=>ids.includes(t.id)?costTot(costLines(b,[t.id])).ttc:0,tot=costTot(costLines(b,ids)).ttc;
   K.tbl(["Travaux préconisés","Motif","Estimation TTC"],reco.map(t=>[t.nom,t.desc+(ids.includes(t.id)?"":" (compris dans la rénovation globale)"),ct(t)>0?eur(ct(t)):"-"]).concat([["Total estimé","",eur(tot)]]),{columnStyles:{0:{fontStyle:'bold',cellWidth:58},2:{halign:'right',cellWidth:28}},didParseCell:d=>{if(d.section==='body'&&d.row.index===reco.length)d.cell.styles.fontStyle='bold'}});
-  K.para(`Estimation indicative (prix unitaires moyens, aléas ${fmt(C.aleas)} % et TVA ${fmt(C.tva,1)} % compris) ; elle ne remplace pas un devis d'entreprise.`,8.5,[110,110,110]);K.y+=3}else K.para("Aucun seuil dépassé. Surveillance au prochain relevé.");
+  K.para(`Estimation indicative (prix unitaires moyens, aléas ${fmt(C.aleas)} % et TVA ${fmt(C.tva,1)} % compris) ; elle ne remplace pas un devis d'entreprise.`,8.5,[110,110,110]);K.y+=3}else K.para(fRel(b).length?"Les travaux préconisés sont réalisés : un relevé de contrôle les vérifiera.":"Aucun seuil dépassé. Surveillance au prochain relevé.");
+ if((b.faits||[]).length){const T=C.travaux,F=[...b.faits].sort((x,y)=>y.d.localeCompare(x.d)),FR=fRel(b);K.title("Travaux réalisés");
+  if(FR.length){const g2=score(b,simulate(b,FR.map(f=>f.tid))).G;K.para(`Depuis le relevé du ${frDate(lastDrone(b))} : indice estimé ${fmt(s.G)} -> ${fmt(g2)} (${cls(g2)[0].toLowerCase()}), à confirmer par le relevé de contrôle.`,9.5);K.y+=1}
+  K.tbl(["Travaux","Date","Coût réel TTC"],F.map(f=>[(T.find(t=>t.id===f.tid)||{nom:f.tid}).nom+(f.d<lastDrone(b)?" (vérifié au relevé suivant)":""),frDate(f.d),f.c!=null?eur(f.c):"-"]),{columnStyles:{1:{cellWidth:26},2:{halign:'right',cellWidth:30}}});K.y+=2}
  {const L=investig(b,s);if(L.length){K.title("Investigations complémentaires conseillées");K.tbl(["Investigation","Motif"],L,{columnStyles:{0:{fontStyle:'bold',cellWidth:70}}})}}
  {const mi=S.missions[b.dossier];if(mi&&mi.sinistre){K.title("Contrôle après catastrophe naturelle");K.para(postSinistre(b,s).replace(/<[^>]+>/g,''),9.5)}}
  if(b.refDiag&&b.refDiag.cls){const[l]=cls(s.G);K.title("Validation sur diagnostic de référence");K.para(`Classe donnée par l'outil : ${l}. Classe donnée par l'expert : ${b.refDiag.cls}${b.refDiag.src?" ("+b.refDiag.src+")":""}. ${l===b.refDiag.cls?"Résultats concordants.":"Écart de "+nb(Math.abs(CL.indexOf(l)-CL.indexOf(b.refDiag.cls)),"classe")+"."}`,9.5);K.y+=2}
@@ -1542,7 +1561,7 @@ function writeBuilding(K,b,opt){const doc=K.doc,C=S.config,s=score(b),m=s.m,[cl,
 async function makePDF(b){if(!await needLib('pdf'))return;const K=pdfKit();if(K.doc.outline)K.doc.outline.add(null,`Résumé : ${b.nom}`,{pageNumber:1});K.doc.setProperties({title:`Rapport de diagnostic du bâti - ${b.nom}`,subject:`Diagnostic par drone : indice de priorité, désordres, préconisations (${b.adresse||''})`,author:S.config.diagnostiqueur||'Gallifrey',creator:'Gallifrey Droning Diagnostic',keywords:'diagnostic, bâti, drone, LiDAR, thermographie'});writeBuilding(K,b,{single:true});await plansPages(K,b);K.footer(b.nom);if(!b.rep||b.rep<today()){b.rep=today();if(ui.admin)persist()}await saveFile(`RAPPORT_${slug(b.nom)}_${stamp()}.pdf`,K.doc.output('blob'))}
 async function makeSynth(){if(!await needLib('pdf'))return;const K=pdfKit(),doc=K.doc,{T,M,W}=K,C=S.config,R=ranked();if(!R.length)return;toast("Préparation du rapport de synthèse…");if(doc.outline)doc.outline.add(null,'Synthèse du dossier et classement',{pageNumber:1});doc.setProperties({title:`Synthèse du dossier - ${ui.dossier}`,subject:'Classement des bâtiments par indice de priorité, plan pluriannuel de travaux et fiches',author:C.diagnostiqueur||'Gallifrey',creator:'Gallifrey Droning Diagnostic',keywords:'diagnostic, bâti, drone, plan pluriannuel'});
  K.header();K.y=38;doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(21);doc.text('Synthèse du dossier',M,K.y);K.y+=8;doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text(T(ui.dossier),M,K.y);K.y+=8;
- const surf=R.reduce((a,x)=>a+num(x.b.surf),0),urg=R.filter(x=>x.s.G>=70).length,costs=R.map(x=>costTot(costLines(x.b,C.travaux.filter(t=>trig(t,x.s.m,x.b)).map(t=>t.id))).ttc),tot=costs.reduce((a,c)=>a+c,0);
+ const surf=R.reduce((a,x)=>a+num(x.b.surf),0),urg=R.filter(x=>x.s.G>=70).length,costs=R.map(x=>costTot(costLines(x.b,recoT(x.b,x.s.m).map(t=>t.id))).ttc),tot=costs.reduce((a,c)=>a+c,0);
  K.para(`${R.length} bâtiments, ${fmt(surf)} m² au total. ${urg?nb(urg,"bâtiment")+" en urgence":"Aucun bâtiment en urgence"}. Coût estimé de l'ensemble des travaux préconisés : ${eur(tot)} TTC.`,10.5);K.y+=1;K.para(C.textes.chiffrage,8.5,[110,110,110]);K.y+=3;
  const sc=(W-2*M)*0.66/800,h=480*sc,y0=K.y,X=M+(W-2*M)*0.17;doc.setFillColor(238,240,234);doc.rect(X,y0,800*sc,h,'F');doc.setFillColor(214,216,210);doc.rect(X,y0+220*sc,800*sc,34*sc,'F');doc.rect(X+390*sc,y0,34*sc,h,'F');
  R.forEach((x,i)=>{const[rx,ry,rw,rh]=rectOf(x.b);doc.setFillColor(...K.rgb(cls(x.s.G)[2]));doc.rect(X+rx*sc,y0+ry*sc,rw*sc,rh*sc,'F');doc.setFillColor(255,255,255);doc.circle(X+(rx+16)*sc,y0+(ry+16)*sc,3,'F');doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(String(i+1),X+(rx+16)*sc,y0+(ry+16)*sc+1.1,{align:'center'})});K.y=y0+h+8;
@@ -1697,7 +1716,9 @@ function nextInsp(b,s=score(b)){if(s.alerte)return{txt:"immédiate, après mise 
  const[l]=cls(s.G);let mo={"Urgent":6,"Prioritaire":12,"À programmer":24,"Surveillance":36}[l],why="classe "+l.toLowerCase();
  const R=[...b.releves].sort((x,y)=>x.d.localeCompare(y.d)),prev=R[R.length-1];
  if(prev){const dv=Math.max(0,...matchFis(prev.des.filter(d=>d.t==="fissure"),b.des.filter(d=>d.t==="fissure")).filter(([d,p])=>d&&p).map(([d,p])=>num(d.ouv)-num(p.ouv)));if(dv>0.2&&mo>6){mo=6;why=`fissures qui s'ouvrent (+${fmt(dv,1)} mm)`}}
- const d=new Date((lastDrone(b)||today())+"T12:00:00");addMo(d,mo);return{txt:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),d:d.toISOString().slice(0,10),why,mo}}
+ const d=new Date((lastDrone(b)||today())+"T12:00:00");addMo(d,mo);
+ const FR=fRel(b);if(FR.length){const c=new Date(FR.map(f=>f.d).sort().pop()+"T12:00:00");addMo(c,3);if(c<d){d.setTime(c.getTime());why="contrôle après travaux"}}
+ return{txt:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),d:d.toISOString().slice(0,10),why,mo}}
 /* indice de qualité de l'air : le paramètre le plus dégradé fixe la classe */
 function iqa(m){const L=[m.co2<=1000?0:m.co2<=1500?1:m.co2<=2000?2:3];if(m.cov!=null)L.push(m.cov<=300?0:m.cov<=600?1:m.cov<=1000?2:3);if(m.pm25!=null)L.push(m.pm25<=15?0:m.pm25<=25?1:m.pm25<=50?2:3);
  return["Bon","Moyen","Dégradé","Mauvais"][Math.max(...L)]}
@@ -1779,7 +1800,7 @@ const inclus=t=>t.inclut!=null?String(t.inclut).split(/[,; ]+/).filter(Boolean):
 const SECU_IND=["ouv","def","gc"];
 function ppiItems(B){const out=[];
  B.map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G).forEach(({b,s},rang)=>{
-  const R=S.config.travaux.filter(t=>trig(t,s.m,b)),dans=new Set(R.flatMap(inclus));
+  const R=recoT(b,s.m),dans=new Set(R.flatMap(inclus));
   R.filter(t=>!dans.has(t.id)).forEach(t=>{const c=costTot(costLines(b,[t.id])).ttc;if(c>0)out.push({b,t,c,G:s.G,rang,secu:s.alerte&&SECU_IND.includes(t.ind)})})});
  return out}
 function ppiPlan(B,budget,n){const items=ppiItems(B),Y=Array.from({length:n},()=>({items:[],tot:0})),hors=[];
