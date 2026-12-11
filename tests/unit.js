@@ -339,6 +339,12 @@ const { chromium, open } = require('./lib');
       const x = makeIFC(S.parc[0]).txt, m = x.match(/IFCSITE\(.*,(#\d+)\);/);
       return (m && new RegExp(m[1].slice(1) + '=IFCPOSTALADDRESS').test(x)) || 'SiteAddress absent';
     });
+    t('Analyse photo à l’intérieur : fissures placées dans la pièce et au niveau choisis', () => {
+      const b = S.parc[0], P = interiorPlan(b), k = Math.min(1, P.length - 1), room = P[k].rooms.find(r => r.usage !== 'Circulation').nom;
+      const r = fisInt(b, { res: [{ face: 'S', u: .1, v: .2, l: 1, ouv: 1 }, { face: 'S', u: .9, v: .8, l: .5, ouv: .4 }], face: 'S' }, k, room);
+      const ok = r.res.every(d => d.face === 'I' && d.lv === k && pieceAt(b, d.lv, d.u, d.v) === room);
+      return ok || r.res.map(d => locTxt(b, d)).join(' ; ');
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
