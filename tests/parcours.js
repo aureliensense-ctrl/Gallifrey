@@ -108,6 +108,14 @@ async function journey(browser, vp, tag) {
     const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     return (sw <= 2 && over.length === 0) || `défilement horizontal ${sw}px ; ${over.join(', ')}`;
   });
+  if (vp.width < 900) await step('téléphone : le classement avant la pondération, les notes et la maquette avant la fiche d\'identité', async () => {
+    await go('parcband');
+    const p = await page.evaluate(() => [document.getElementById('rank').getBoundingClientRect().top, document.getElementById('wp').getBoundingClientRect().top]);
+    if (!(p[0] < p[1])) return 'pondération avant le classement';
+    await go('fiche-band'); await page.waitForTimeout(300);
+    const f = await page.evaluate(() => { const t = e => e.getBoundingClientRect().top, L = document.getElementById('fleft').children; return [t(L[1]), t(document.getElementById('v3d')), t(L[0])]; });
+    return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
+  });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
     await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);

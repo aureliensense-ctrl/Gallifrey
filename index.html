@@ -89,7 +89,10 @@ body.isadm .admtag{display:inline-block}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
 .simbar{display:none}
-@media(max-width:900px){.simbar{display:flex;position:sticky;bottom:10px;z-index:5;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}.simbar b{font-size:20px}.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.simbar{display:flex;position:sticky;bottom:10px;z-index:5;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}.simbar b{font-size:20px}.grid,.grid2{grid-template-columns:minmax(0,1fr)}
+/* Téléphone : l'état avant les réglages et la saisie (classement avant la pondération ; notes et maquette avant la fiche d'identité) */
+.pgrid,.fsyn{display:flex;flex-direction:column;gap:0}.pgrid>div:first-child,.fsyn>#fleft{display:contents}.pgrid>div:first-child>.box{order:2;margin-top:20px}.pgrid>div:last-child{order:1;margin-top:20px}
+.fsyn>#fleft>*{order:2}.fsyn>#fleft>:nth-child(2){order:0}.fsyn>div:last-child{order:1}.fsyn>#fleft>#fsite{order:3}.fsyn>#fleft>:first-child{order:4}}
 .map{background:var(--ground);border-radius:14px;overflow:hidden}
 .map svg{display:block;width:100%;height:auto}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -128,7 +131,7 @@ input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;paddin
 .blocks{display:grid;gap:12px}
 .blk{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center}
 .blk .meter{height:12px;margin:0}.blk span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-@media(max-width:600px){.tabs button{padding:0 9px}.tabs .cnt{margin-left:4px;padding:0 5px}.blk,.w{grid-template-columns:minmax(0,1fr) 44px}.blk .meter,.w input{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.tabs button{padding:0 9px}.tabs .cnt{margin-left:4px;padding:0 5px}.blk,.w{grid-template-columns:minmax(0,1fr) 44px}.w{row-gap:0;margin-top:8px}.blk .meter,.w input{grid-column:1/-1;grid-row:2}}
 .card{background:var(--bg);border-radius:12px;padding:18px;margin-bottom:16px}
 .ident{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 16px}
 .ident label{font-size:13px;color:var(--mute);display:block}
@@ -228,7 +231,7 @@ footer{font-size:13px;color:var(--mute)}
 </div></section>
 <div class="dosw"><div class="wrap"><div class="dosbar" id="dosbar"></div></div></div>
 
-<section class="band" style="padding-top:0" id="parcband"><div class="wrap grid">
+<section class="band" style="padding-top:0" id="parcband"><div class="wrap grid pgrid">
   <div>
     <div class="map" id="map"></div>
     <div class="bar"><button class="main" id="fly">Rejouer le relevé drone</button><button id="synthbtn">Rapport de synthèse du dossier (PDF)</button><span id="status" class="mute" aria-live="polite"></span></div>
@@ -260,7 +263,7 @@ footer{font-size:13px;color:var(--mute)}
   <div id="fhead"></div>
   <div class="tabs" id="ftabs" role="tablist" aria-label="Parties de la fiche"></div>
   <div data-tab="syn" id="tp-syn" role="tabpanel" aria-labelledby="tb-syn">
-  <div class="grid2">
+  <div class="grid2 fsyn">
     <div id="fleft"></div>
     <div>
       <div class="card">
