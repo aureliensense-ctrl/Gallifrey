@@ -392,6 +392,10 @@ const { chromium, open } = require('./lib');
       const a = thCond({ ti: 19, te: 5, met: 'non' }), b = thCond({ ti: 19, te: 12, met: 'non' }), c = thCond({ ti: 20, te: 0, met: 'oui' });
       return (a.ok && a.dT === 14 && !b.ok && /indicatif/.test(b.txt) && !c.ok && /soleil ou pluie/.test(c.txt)) || [a.txt, b.txt, c.txt].join(' | ');
     });
+    t('Avis d’alerte sécurité : seuls les désordres au-delà des seuils sont listés', () => {
+      const b = { des: [{ t: 'fissure', ouv: 6, face: 'S' }, { t: 'fissure', ouv: 1, face: 'S' }, { t: 'deformation', def: 45, face: 'T' }, { t: 'gardecorps', h: .9, w: 3, face: 'S' }, { t: 'gardecorps', h: 1.1, w: 3, face: 'S' }, { t: 'deperdition', w: 2, h: 2, face: 'N' }] };
+      const L = alertDes(b); return (L.length === 3 && L.every(d => ALM[d.t])) || L.map(d => d.t).join(',');
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
