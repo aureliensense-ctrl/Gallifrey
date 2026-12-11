@@ -72,6 +72,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Accueil sur téléphone : les flèches entre les étapes du relevé restent seules en fin de ligne.
 - [x] Suivi des fissures : vitesse d'ouverture (mm/an), nombre de fissures évolutives, emplacement des fissures intérieures (niveau, pièce), aussi dans le rapport PDF ; conseil de suivi par jauges.
 - [x] Analyse des fissures sur photo : choix « Intérieur » avec niveau et pièce (le drone à cage vole à l'intérieur) ; les fissures sont placées dans la pièce choisie.
+- [x] Colonnes « Façade » renommées « Emplacement » (liste des désordres, rapport PDF, plans) : elles contiennent aussi l'intérieur (niveau, pièce). Espace client et visite guidée vérifiés (8 étapes sans erreur).
 
 ## Questions pour l'utilisateur
 
