@@ -128,6 +128,12 @@ async function journey(browser, vp, tag) {
     if (sw > 2) return 'fiche : défilement horizontal de ' + sw + ' px';
     return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
   });
+  await step('documents : le choix du fichier se fait au clavier et affiche le nom du fichier', async () => {
+    await go('docband'); await page.focus('#dcat'); await page.keyboard.press('Shift+Tab');
+    if (await page.evaluate(() => document.activeElement.id) !== 'dfile') return 'champ fichier non atteint au clavier';
+    await page.setInputFiles('#dfile', { name: 'plan_R1.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    return (await text('#dfilen')) === 'plan_R1.pdf' || 'nom non affiché';
+  });
   if (vp.width > 900) await step('admin : les travaux réalisés passent par l’export et l’import Excel', async () => {
     await go('fiche-band'); await page.click('#tb-trav'); await page.waitForTimeout(300);
     await page.click('[data-fait]'); await page.waitForTimeout(300); await page.click('#tb-syn');
