@@ -92,7 +92,7 @@ body.isadm .admtag{display:inline-block}
 .simbar{display:none}
 @media(max-width:900px){.simbar{display:flex;position:sticky;bottom:10px;z-index:5;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}.simbar b{font-size:20px}.grid,.grid2{grid-template-columns:minmax(0,1fr)}
 /* Téléphone : l'état avant les réglages et la saisie (classement avant la pondération ; notes et maquette avant la fiche d'identité) */
-.pgrid,.fsyn{display:flex;flex-direction:column;gap:0}.pgrid>div:first-child,.fsyn>#fleft{display:contents}.pgrid>div:first-child>.box{order:2;margin-top:20px}.pgrid>div:last-child{order:1;margin-top:20px}
+.pgrid,.fsyn{display:flex;flex-direction:column;align-items:stretch;gap:0}.pgrid>div>*,.pgrid>div,.fsyn>div,.fsyn>#fleft>*{min-width:0}.pgrid>div:first-child,.fsyn>#fleft{display:contents}.pgrid>div:first-child>.box{order:2;margin-top:20px}.pgrid>div:last-child{order:1;margin-top:20px}
 .fsyn>#fleft>*{order:2}.fsyn>#fleft>:nth-child(2){order:0}.fsyn>div:last-child{order:1}.fsyn>#fleft>#fsite{order:3}.fsyn>#fleft>:first-child{order:4}}
 .map{background:var(--ground);border-radius:14px;overflow:hidden}
 .map svg{display:block;width:100%;height:auto}
