@@ -404,6 +404,13 @@ const { chromium, open } = require('./lib');
       const ok = W.length === 2 && hRng(d3.vol) === '8 h–10 h, 11 h–17 h' && d3.th.join() === '' + [0, 1, 2, 3, 4, 5, 6, 7].filter(h => h >= 9).join() && hRng(d4.th) === '0 h–8 h';
       return ok || JSON.stringify([hRng(d3.vol), hRng(d3.th), hRng(d4.th)]);
     });
+    t('Registre des vols : sauvegarde abîmée tolérée, total repris dans les indicateurs', () => {
+      const D = ui.dossier, mi = S.missions[D] = S.missions[D] || { checks: {} }, old = mi.vols;
+      mi.vols = 'abîmé'; const h0 = volsHTML(inDos());
+      mi.vols = [{ id: 'v1', d: '2026-12-01', h: '09:00', bat: inDos()[0].id, p: 'A. Martin', dur: 20 }, null, { id: 'v2', d: '2026-12-01', h: '10:00', bat: inDos()[1].id, dur: 25 }];
+      const n = volsOf(D).length, r = perfRows(inDos())[0][2]; mi.vols = old;
+      return (/Aucun vol/.test(h0) && n === 2 && /registre : 2 vols, 45 min/.test(r)) || JSON.stringify([n, r]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
