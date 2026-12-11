@@ -1335,6 +1335,10 @@ async function anaThermo(b,f,face,pal,tmin,tmax,emi=1){const im=await loadImg(f,
  zh.forEach(({c})=>{x.strokeStyle='#ffffff';x.setLineDash([]);x.strokeRect(c.x0+.5,c.y0+.5,c.x1-c.x0,c.y1-c.y0)});zc.forEach(({c})=>{x.strokeStyle='#22c3ff';x.setLineDash([5,3]);x.strokeRect(c.x0+.5,c.y0+.5,c.x1-c.x0,c.y1-c.y0)});
  return{img:ov.toDataURL('image/png'),med,pct,res:zh.concat(zc).map(o=>o.z),nh:zh.length,nc:zc.length,face,emi}}
 
+/* photo prise à l'intérieur : fissures placées au centre de la pièce choisie (le drone à cage ne donne pas de position plus fine) */
+function fisInt(b,r,lv,room){const L=num(b.L),P=num(b.P),pl=interiorPlan(b)[Math.max(0,Math.min(interiorPlan(b).length-1,lv))],q=pl.rooms.find(x=>x.nom===room)||pl.rooms[0];
+ const cu=(q.x0+q.x1)/2/L+.5,cv=(q.y0+q.y1)/2/P+.5,du=(q.x1-q.x0)/L*.3,dv=(q.y1-q.y0)/P*.3;
+ r.res.forEach((d,i)=>{d.face="I";d.lv=pl.k;d.u=Math.round((cu+(i%3-1)*du/2)*1000)/1000;d.v=Math.round((cv+((i/3|0)%3-1)*dv/2)*1000)/1000});r.face="I";r.lv=pl.k;return r}
 async function anaFis(b,f,face,larg,uc,vc){const im=await loadImg(f,1000),{w,h,data}=im,A=S.config.analyse,g=new Float32Array(w*h);
  for(let i=0;i<w*h;i++)g[i]=.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2];
  const W1=w+1,I=new Float64Array(W1*(h+1));for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=g[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+row}}
@@ -1407,13 +1411,13 @@ function sampleCloud(b){const r=rng(5),L=num(b.L),P=num(b.P),H=Hgt(b),A=.4,ca=Ma
 
 /* ---------- interface d'analyse ---------- */
 const EMI=[[0.93,"Béton (ε 0,93)"],[0.90,"Brique (ε 0,90)"],[0.91,"Enduit (ε 0,91)"],[0.89,"Bois (ε 0,89)"],[0.84,"Verre (ε 0,84)"],[0.85,"Métal peint (ε 0,85)"],[0.10,"Métal poli (ε 0,10)"]];
-ui.ana={th:{face:"S",pal:"fer",tmin:-2,tmax:14,emi:0.93,file:null,res:null},fi:{face:"S",larg:2,uc:.5,vc:.3,file:null,res:null},li:{file:null,res:null},arch:true,b:null};
+ui.ana={th:{face:"S",pal:"fer",tmin:-2,tmax:14,emi:0.93,file:null,res:null},fi:{face:"S",larg:2,uc:.5,vc:.3,lv:0,room:"",file:null,res:null},li:{file:null,res:null},arch:true,b:null};
 /* effet sur l'indice si le résultat est intégré : aide à juger avant de valider */
 function impact(b,nb){if(!nb)return'';const g0=score(b).G,g1=score(nb).G,[l1,c1]=cls(g0),[l2,c2]=cls(g1),d=Math.round(g1)-Math.round(g0);
  return `<div class="impact"><span>Indice si vous intégrez :</span><b style="color:${txc(c1)}">${fmt(g0)}</b><span>→</span><b style="color:${txc(c2)}">${fmt(g1)}</b><span class="badge" style="background:${c2};font-size:13px">${l2}</span><span class="mute">${d===0?'sans changement':(d>0?'+':'')+d+' point'+(Math.abs(d)>1?'s':'')}</span></div>`}
 function anaAfter(b,k,r){if(k==="th")return{...b,des:b.des.filter(d=>!(d.face===r.face&&(d.t==="deperdition"||d.t==="infiltration"))).concat(r.res)};if(k==="fi")return{...b,des:b.des.concat(r.res)};return{...b,L:r.L,P:r.P,niv:r.niv,des:b.des.filter(d=>d.t!=="deformation").concat(r.des)}}
 function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML='';return}if(ui.ana.b!==b.id){ui.ana.th.res=ui.ana.fi.res=ui.ana.li.res=null;ui.ana.b=b.id}
- const a=ui.ana,fs=(k,v)=>`<select data-an="${k}">${Object.entries(FACES).filter(([f])=>f!=="I").map(([f,l])=>`<option value="${f}" ${f===v?'selected':''}>${l}</option>`).join('')}</select>`,fl=(k,acc)=>`<label class="file">${a[k].file?esc(a[k].file.name):'Choisir un fichier'}<input type="file" data-anf="${k}" accept="${acc}"></label>`;
+ const a=ui.ana,fs=(k,v)=>`<select data-an="${k}">${Object.entries(FACES).filter(([f])=>f!=="I"||k==="fi.face").map(([f,l])=>`<option value="${f}" ${f===v?'selected':''}>${l}</option>`).join('')}</select>`,fl=(k,acc)=>`<label class="file">${a[k].file?esc(a[k].file.name):'Choisir un fichier'}<input type="file" data-anf="${k}" accept="${acc}"></label>`;
  const th=a.th.res,fi=a.fi.res,li=a.li.res;
  el.innerHTML=`<div class="card"><h3>Analyse automatique des fichiers du drone</h3><p class="small mute">${esc(S.config.textes.analyseCourt)}</p>
  <ol class="steps"><li>Déposez le fichier sur le bon cadre (ou « Essayer avec un exemple »)</li><li>Vérifiez les réglages</li><li>Analysez et contrôlez l'aperçu</li><li>Intégrez au bâtiment</li></ol>
@@ -1424,7 +1428,9 @@ function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML=''
   ${th?`<div class="prevw"><img src="${th.img}" alt="Résultat de l'analyse thermique" style="width:100%;border-radius:6px"><p style="margin:8px 0 4px">T° médiane de la façade : <b>${fmt(th.med,1)} °C</b> (corrigée, ε ${fmt(th.emi,2)}) · surface en déperdition : <b>${fmt(th.pct,1)} %</b></p><p class="small mute" style="margin:0">${nb(th.nh,"zone chaude")} (cadres blancs), ${nb(th.nc,"zone froide")} (cadres bleus pointillés).</p>
    ${impact(b,th.after)}<div class="bar"><button class="sm main" data-anap="th">Remplacer les zones thermiques de la façade ${esc(FACES[th.face])}</button></div></div>`:''}</div>
  <div class="card" data-drop><h3>Fissures sur photo</h3><p class="small mute">Photo prise de face, nette et rapprochée. Plus la photo couvre peu de mètres, plus l'ouverture est précise.</p>
-  <div class="ident" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div style="grid-column:1/-1">${fl("fi","image/*")}</div><div><label>Façade</label>${fs("fi.face",a.fi.face)}</div><div><label>Largeur photographiée (m)</label><input data-an="fi.larg" type="number" step="any" value="${esc(a.fi.larg)}"></div><div><label>Centre de la photo, position horizontale (0 à 1)</label><input data-an="fi.uc" type="number" step="any" value="${esc(a.fi.uc)}"></div><div><label>Centre de la photo, hauteur (0 à 1)</label><input data-an="fi.vc" type="number" step="any" value="${esc(a.fi.vc)}"></div></div>
+  <div class="ident" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div style="grid-column:1/-1">${fl("fi","image/*")}</div><div><label>Façade ou intérieur</label>${fs("fi.face",a.fi.face)}</div><div><label>Largeur photographiée (m)</label><input data-an="fi.larg" type="number" step="any" value="${esc(a.fi.larg)}"></div>${a.fi.face==="I"?(()=>{const P=interiorPlan(b),lv=Math.min(P.length-1,a.fi.lv|0),rm=P[lv].rooms.filter(r=>r.usage!=="Circulation"||r.nom==="Couloir");if(!rm.some(r=>r.nom===a.fi.room))a.fi.room=rm[0]?rm[0].nom:"";
+   return `<div><label>Niveau</label><select data-an="fi.lv">${P.map(l=>`<option value="${l.k}" ${l.k===lv?'selected':''}>${nivLab(l.k)}</option>`).join('')}</select></div><div><label>Pièce</label><select data-an="fi.room">${rm.map(r=>`<option ${r.nom===a.fi.room?'selected':''}>${esc(r.nom)}</option>`).join('')}</select></div>`})()
+  :`<div><label>Centre de la photo, position horizontale (0 à 1)</label><input data-an="fi.uc" type="number" step="any" value="${esc(a.fi.uc)}"></div><div><label>Centre de la photo, hauteur (0 à 1)</label><input data-an="fi.vc" type="number" step="any" value="${esc(a.fi.vc)}"></div>`}</div>
   <div class="bar"><button class="main sm" data-ango="fi">Analyser</button><button class="sm" data-anex="fi">Essayer avec un exemple</button><button class="link" data-andl="fi">télécharger la photo d'exemple</button></div>
   ${fi?`<div class="prevw"><img src="${fi.img}" alt="Fissures détectées en rouge" style="width:100%;border-radius:6px"><p style="margin:8px 0 4px"><b>${nb(fi.res.length,"fissure")}</b> ${fi.res.length>=2?"détectées":"détectée"} · résolution ${fmt(fi.mmpx,1)} mm par pixel</p>${fi.res.length?`<ul class="small">${fi.res.map(d=>`<li>longueur ${fmt(d.l,2)} m, ouverture ≈ ${fmt(d.ouv,1)} mm</li>`).join('')}</ul>`:''}${fi.mmpx>2?'<p class="small" style="color:var(--p-tx);margin:0">Résolution faible : l\'ouverture est surestimée. Rapprochez-vous de la fissure.</p>':''}
  ${fi.res.length?impact(b,fi.after):''}<div class="bar"><button class="sm main" data-anap="fi" ${fi.res.length?'':'disabled'}>Ajouter ces fissures</button></div></div>`:''}</div>
@@ -1438,7 +1444,7 @@ function drawAnalyse(b){const el=$('fanalyse');if(!ui.admin||!b){el.innerHTML=''
 $('fanalyse').addEventListener('change',e=>{const el=e.target,a=ui.ana;
  if(el.id==="anarch"){a.arch=el.checked;return}
  if(el.dataset.anf){a[el.dataset.anf].file=el.files[0]||null;a[el.dataset.anf].ex=false;a[el.dataset.anf].res=null;drawAnalyse(cur());return}
- if(el.dataset.an){const[k,f]=el.dataset.an.split('.');a[k][f]=["tmin","tmax","larg","uc","vc","emi"].includes(f)?num(el.value):el.value}});
+ if(el.dataset.an){const[k,f]=el.dataset.an.split('.');a[k][f]=["tmin","tmax","larg","uc","vc","emi","lv"].includes(f)?num(el.value):el.value;if(k==="fi"&&(f==="face"||f==="lv")){a.fi.res=null;drawAnalyse(cur())}}});
 async function sampleFile(k,b){const a=ui.ana;if(k==="th")return new File([await sampleThermo(b,a.th.face)],`EXEMPLE_THERMO_${slug(b.nom)}_${stamp()}.png`,{type:"image/png"});
  if(k==="fi"){a.fi.larg=2;return new File([await samplePhoto()],`EXEMPLE_PHOTO_FISSURES_${stamp()}.png`,{type:"image/png"})}
  return new File([sampleCloud(b)],`EXEMPLE_LIDAR_${slug(b.nom)}_${stamp()}.txt`,{type:"text/plain"})}
@@ -1447,14 +1453,14 @@ $('fanalyse').addEventListener('click',async e=>{const el=e.target.closest('butt
  if(el.dataset.anex){const k=el.dataset.anex;el.disabled=true;el.textContent="Préparation de l'exemple…";try{a[k].file=await sampleFile(k,b);a[k].ex=true}catch(_){toast("Génération impossible");drawAnalyse(b);return}
   const go=document.querySelector(`#fanalyse [data-ango="${k}"]`);if(go)go.click();return}
  if(el.dataset.ango){const k=el.dataset.ango,f=a[k].file;if(!f){toast("Choisissez d'abord un fichier, ou essayez avec un exemple");return}el.disabled=true;el.textContent="Analyse en cours…";await new Promise(r=>setTimeout(r,30));
-  try{if(k==="th")a.th.res=await anaThermo(b,f,a.th.face,a.th.pal,a.th.tmin,a.th.tmax,a.th.emi);else if(k==="fi")a.fi.res=await anaFis(b,f,a.fi.face,Math.max(.05,a.fi.larg),a.fi.uc,a.fi.vc);
+  try{if(k==="th")a.th.res=await anaThermo(b,f,a.th.face,a.th.pal,a.th.tmin,a.th.tmax,a.th.emi);else if(k==="fi")a.fi.res=a.fi.face==="I"?fisInt(b,await anaFis(b,f,"S",Math.max(.05,a.fi.larg),.5,.5),a.fi.lv|0,a.fi.room):await anaFis(b,f,a.fi.face,Math.max(.05,a.fi.larg),a.fi.uc,a.fi.vc);
    else{const r=anaCloud(parseCloud(await f.arrayBuffer(),f.name));a.li.res=r;V.cloud={b:b.id,pts:r.pts,H:r.H};ui.filt.cloud=true;drawDes(b);build3D()}
    if(a[k].res)a[k].res.after=anaAfter(b,k,a[k].res);
    if(a.arch&&!a[k].ex){const ext=(f.name.split('.').pop()||'').toLowerCase();if(ui.mode!=="shared"||OKT[ext])addDoc(f,{cat:k==="fi"?"Photo":"Inspection",bat:b.id,note:k==="th"?"Image thermique analysée":k==="fi"?"Photo analysée (fissures)":"Nuage de points LiDAR analysé"})}}
   catch(err){toast(typeof err==="string"?err:"Analyse impossible : fichier illisible");a[k].res=null}drawAnalyse(b);return}
  if(el.dataset.anap){const k=el.dataset.anap,r=a[k].res;if(!r)return;let txt="";
   if(k==="th"){b.des=b.des.filter(d=>!(d.face===r.face&&(d.t==="deperdition"||d.t==="infiltration"))).concat(r.res);txt=`Analyse thermographique automatique (façade ${FACES[r.face]}) : ${nb(r.nh,"zone")} de déperdition, ${nb(r.nc,"zone froide")}, ${fmt(r.pct,1)} % de la façade en déperdition.`}
-  else if(k==="fi"){b.des=b.des.concat(r.res);txt=`Détection automatique sur photo (façade ${FACES[r.face]}) : ${nb(r.res.length,"fissure")}, ouverture maximale ≈ ${fmt(Math.max(...r.res.map(d=>d.ouv)),1)} mm.`}
+  else if(k==="fi"){b.des=b.des.concat(r.res);txt=`Détection automatique sur photo (${r.face==="I"?locTxt(b,r.res[0]||{face:"I",lv:r.lv,u:.5,v:.5}).replace("Intérieur","intérieur"):"façade "+FACES[r.face]}) : ${nb(r.res.length,"fissure")}, ouverture maximale ≈ ${fmt(Math.max(...r.res.map(d=>d.ouv)),1)} mm.`}
   else{b.L=r.L;b.P=r.P;b.niv=r.niv;b.des=b.des.filter(d=>d.t!=="deformation").concat(r.des);V.cloud={b:b.id,pts:r.pts,H:Hgt(b)};txt=`Analyse automatique du nuage LiDAR (${fmt(r.n)} points) : emprise ${fmt(r.L,1)} × ${fmt(r.P,1)} m, hauteur ${fmt(r.H,1)} m, ${nb(r.des.length,'déformation','déformations')}.`}
   b.hist.push({id:uid(),d:today(),t:"Inspection drone",txt});a[k].res=null;changed();toast("Résultats intégrés au bâtiment")}
 });
