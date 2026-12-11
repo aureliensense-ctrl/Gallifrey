@@ -256,7 +256,7 @@ footer{font-size:13px;color:var(--mute)}
   </div>
 </div></section>
 
-<section class="band" id="ppiband"><div class="wrap" id="ppi"></div></section>
+<section class="band" id="ppiband"><div class="wrap" id="ppi"></div><div class="wrap" id="insp" style="margin-top:36px"></div></section>
 
 <section class="band no-client" id="objband"><div class="wrap" id="obj"></div></section>
 
@@ -944,7 +944,7 @@ function render0(){
  document.body.classList.toggle('client',!!ui.client);
  {const v=new Date(document.lastModified),C=S.config;$('foot').innerHTML=`<p style="margin:0 0 8px">${esc(C.societe)} · ${esc(C.sousTitre)}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}${C.contact?' Contact : '+esc(C.contact)+'.':''}</p>
  <details class="small"><summary style="cursor:pointer">Données personnelles et mentions</summary><p style="margin:6px 0 0">Ce site ne dépose aucun cookie et ne mesure pas l'audience. ${ui.mode==="shared"?"Les données sont enregistrées dans l'espace partagé de l'équipe.":ui.client?"Les données affichées viennent du lien reçu : elles ne sont enregistrées nulle part.":"Les données saisies restent dans ce navigateur ; une sauvegarde se télécharge dans « Paramètres »."} Les images du drone sont floutées (visages, plaques) avant diffusion, conformément au RGPD. Éditeur : ${esc(C.societe)}${C.contact?' ('+esc(C.contact)+')':''}. Hébergement : GitHub Pages (GitHub Inc.).</p></details>`}
- applyPage();syncW();drawMap();drawRank();drawPPI();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
+ applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
 
@@ -1835,6 +1835,18 @@ function drawPPI(){const el=$('ppi');if(!el)return;const B=inDos();if(B.length<2
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xSheet(syn),"Synthese");XLSX.utils.book_append_sheet(wb,xSheet(rows),"Travaux");
   saveFile(`PLAN_TRAVAUX_${String(D||"dossier").replace(/[^\wÀ-ÿ-]+/g,"_").toUpperCase()}_${stamp()}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))};
 }
+/* calendrier des prochaines inspections du dossier, exportable en .ics (RFC 5545) pour un agenda */
+function inspList(B){return B.map(b=>{const s=score(b),n=nextInsp(b,s);return{b,s,n,cl:cls(s.G)}}).sort((x,y)=>x.n.d.localeCompare(y.n.d)||y.s.G-x.s.G)}
+function makeICS(L,D){const e=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n'),now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const fold=l=>{const o=[];let c='',n=0;for(const ch of l){const k=new TextEncoder().encode(ch).length;if(n+k>(o.length?74:75)){o.push(c);c='';n=0}c+=ch;n+=k}o.push(c);return o.join('\r\n ')};
+ const ev=L.map(({b,s,n,cl})=>{const d=n.d.replace(/-/g,''),e2=new Date(n.d+'T12:00:00');e2.setDate(e2.getDate()+1);
+  return ['BEGIN:VEVENT',`UID:${b.id}-${d}@gallifrey`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${isoD(e2).replace(/-/g,'')}`,`SUMMARY:${e('Inspection drone : '+b.nom)}`,`LOCATION:${e(b.adresse)}`,`DESCRIPTION:${e(`Indice ${fmt(s.G)}/100 (${cl[0]}). Motif : ${n.why}. Dernier relevé : ${frDate(lastDrone(b))||'aucun'}. Client : ${b.client}.`)}`,'END:VEVENT']});
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gallifrey Droning Diagnostic//FR','CALSCALE:GREGORIAN',`X-WR-CALNAME:${e('Inspections '+D)}`,...ev.flat(),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'}
+function drawInsp(){const el=$('insp');if(!el)return;const B=inDos(),D=ui.dossier;if(B.length<2){el.innerHTML='';return}const L=inspList(B),soon=L.filter(x=>x.n.mo===0||x.n.d<=isoD(addMo(new Date(),3))).length;
+ el.innerHTML=`<h2>Calendrier des inspections</h2><p class="mute" style="max-width:62ch">La date du prochain passage du drone dépend de la classe du bâtiment (6 mois en urgent, 12 en prioritaire, 24 à programmer, 36 en surveillance), avancée si des fissures s'ouvrent ; immédiate en cas d'alerte sécurité. ${soon?`<b style="color:var(--ink)">${nb(soon,'bâtiment')} à inspecter d'ici 3 mois.</b>`:''}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Prochaine inspection</th><th>Bâtiment</th><th>Indice</th><th>Dernier relevé</th><th>Motif</th></tr></thead><tbody>${L.map(({b,s,n,cl})=>`<tr><td><b>${esc(n.mo===0?'Immédiate':n.txt)}</b></td><td>${esc(b.nom)}</td><td><span class="dot" style="background:${cl[1]}"></span>${fmt(s.G)} · ${esc(cl[0])}</td><td>${esc(frDate(lastDrone(b))||'aucun')}</td><td>${esc(n.why)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="bar"><button id="icsbtn">Ajouter à mon agenda (.ics)</button><span class="small mute">Un rendez-vous par bâtiment, sur la journée, à importer dans Outlook, Google Agenda ou Calendrier.</span></div>`;
+ $('icsbtn').onclick=()=>saveFile(`INSPECTIONS_${slug(D||'dossier')}_${stamp()}.ics`,new Blob([makeICS(L,D||'')],{type:'text/calendar'}))}
 /* mode opératoire de la mission : vérifications avant, pendant et après le vol, puis le travail par type de vérification.
    Les cases cochées sont gardées par dossier (S.missions[dossier].checks) ; les clés des anciennes versions sont reprises. */
 const MOP=[
