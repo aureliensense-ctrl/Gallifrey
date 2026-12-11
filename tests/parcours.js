@@ -92,6 +92,8 @@ async function journey(browser, vp, tag) {
     const v = await page.inputValue('#ppib'); return v === '300000' || `budget ${v} au lieu de 300000`;
   });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
+  await step('ajouter les inspections à son agenda (.ics)', () => download('#icsbtn'));
+  await step('télécharger la check-list de terrain du mode opératoire', async () => { await go('objband'); return download('#mopdf'); });
   await step('la section Documents s\'affiche', async () => { await go('docband'); return (await text('#docs')).length > 20 || 'section vide'; });
   await step('la section Méthode explique le calcul', async () => { await go('explain'); return /indice/i.test(await text('#explainw')) || 'pas d\'explication'; });
   await step('« Rejouer le relevé drone » ne plante pas', async () => { await go('parcband'); await page.click('#fly'); await page.waitForTimeout(1500); });
