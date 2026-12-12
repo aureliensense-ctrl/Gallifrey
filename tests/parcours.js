@@ -22,7 +22,7 @@ async function journey(browser, vp, tag) {
     const p = await d.path(); const size = fs.statSync(p).size;
     return size > 1000 || `fichier « ${d.suggestedFilename()} » trop petit (${size} o)`;
   };
-  const text = sel => page.$eval(sel, e => e.innerText.trim());
+  const text = sel => page.$eval(sel, e => e.innerText.replace(/\u00a0/g, ' ').trim());
   // menu en onglets : chaque lien affiche sa partie
   const go = async id => { await page.click(`#navlinks a[href="#${id}"]`); await page.waitForTimeout(250); };
 

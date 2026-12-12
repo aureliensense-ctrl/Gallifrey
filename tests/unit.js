@@ -118,7 +118,7 @@ const { chromium, open } = require('./lib');
       return (x.n === 4 && x.budget >= 50000 && y.n === 5 && y.an0 === 2030 && y.budget === 250000) || JSON.stringify([x, y]);
     });
     t('effets des travaux lisibles : « con*0.7 » devient « consommation −30 % »', () => {
-      const a = effTxt('th=5; con*0.7'), b = effTxt('con*0.45; dpe=1'), c = effTxt('');
+      const N = s => s.replace(/\u00a0/g, ' '), a = N(effTxt('th=5; con*0.7')), b = N(effTxt('con*0.45; dpe=1')), c = effTxt('');
       return (a === 'surface en déperdition → 5 % ; consommation −30 %' && b === 'consommation −55 % ; classe DPE B' && c === '') || JSON.stringify([a, b, c]);
     });
     t('chiffrage : humidité au mètre linéaire de pied de mur, ancienne sauvegarde migrée', () => {
@@ -401,7 +401,7 @@ const { chromium, open } = require('./lib');
       for (let d = 0; d < 4; d++) for (let h = 0; h < 24; h++) { time.push(`2026-01-0${d + 1}T${String(h).padStart(2, '0')}:00`); v.push(h === 10 ? 9 : 3); g.push(5); p.push(d === 0 && h === 20 ? 1 : 0); T.push(h < 8 ? 4 : 12); }
       const W = meteoWin({ time, wind_speed_10m: v, wind_gusts_10m: g, precipitation: p, temperature_2m: T }, { vent: 8, rafale: 12, tint: 19 }, '2026-01-03T00:00');
       const d3 = W.find(x => x.d === '2026-01-03'), d4 = W.find(x => x.d === '2026-01-04');
-      const ok = W.length === 2 && hRng(d3.vol) === '8 h–10 h, 11 h–17 h' && d3.th.join() === '' + [0, 1, 2, 3, 4, 5, 6, 7].filter(h => h >= 9).join() && hRng(d4.th) === '0 h–8 h';
+      const ok = W.length === 2 && hRng(d3.vol).replace(/\u00a0/g, ' ') === '8 h–10 h, 11 h–17 h' && d3.th.join() === '' + [0, 1, 2, 3, 4, 5, 6, 7].filter(h => h >= 9).join() && hRng(d4.th).replace(/\u00a0/g, ' ') === '0 h–8 h';
       return ok || JSON.stringify([hRng(d3.vol), hRng(d3.th), hRng(d4.th)]);
     });
     t('Registre des vols : sauvegarde abîmée tolérée, total repris dans les indicateurs', () => {
@@ -409,7 +409,7 @@ const { chromium, open } = require('./lib');
       mi.vols = 'abîmé'; const h0 = volsHTML(inDos());
       mi.vols = [{ id: 'v1', d: '2026-12-01', h: '09:00', bat: inDos()[0].id, p: 'A. Martin', dur: 20 }, null, { id: 'v2', d: '2026-12-01', h: '10:00', bat: inDos()[1].id, dur: 25 }];
       const n = volsOf(D).length, r = perfRows(inDos())[0][2]; mi.vols = old;
-      return (/Aucun vol/.test(h0) && n === 2 && /registre : 2 vols, 45 min/.test(r)) || JSON.stringify([n, r]);
+      return (/Aucun vol/.test(h0) && n === 2 && /registre : 2 vols, 45\smin/.test(r)) || JSON.stringify([n, r]);
     });
     t('Alerte traitée : travaux de mise en sécurité réalisés, contrôle à un mois au lieu d’une inspection immédiate', () => {
       const b = JSON.parse(JSON.stringify(S.parc.find(x => score(x).alerte && score(x).m.gc > 0 && !(score(x).m.ouv >= S.config.alerte.ouv) && !(score(x).m.def >= S.config.alerte.def))));
