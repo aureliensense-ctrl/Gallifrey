@@ -79,12 +79,21 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Mode opératoire : « Check-list de terrain (PDF) » à imprimer (bâtiments de la mission, cases avant/pendant/après le vol avec l'état déjà coché, travail par vérification, visa du télépilote, de l'observateur et du responsable).
 - [x] Travaux réalisés : bouton « Marquer comme réalisés » sur chaque préconisation (date et coût réel modifiables, ligne dans l'historique) ; ils sortent des préconisations, du plan pluriannuel et des coûts de synthèse ; indice estimé après travaux ; relevé de contrôle 3 mois après ; section dans le rapport PDF ; ils redeviennent des préconisations normales après le relevé suivant si le seuil est encore dépassé.
 - [x] Téléphone de 360 px : débordement horizontal de la fiche (carte des mesures) corrigé ; le parcours de test mobile passe de 390 à 360 px et vérifie l'absence de défilement horizontal dans la fiche.
+- [x] Thermographie : zones froides d'une image intérieure placées dans la pièce choisie ; conditions de prise de vue (NF EN 13187 : écart d'au moins 10 °C, ni soleil ni pluie) notées dans l'historique.
+- [x] Alerte sécurité : avis PDF à remettre au propriétaire (CCH L. 511-1 et L. 511-2, vérifiés sur Légifrance), ligne « Bâtiment dangereux » dans les normes, section dans la synthèse PDF, trace dans l'historique ; alerte « traitée » quand des travaux réalisés couvrent toutes ses causes (contrôle à un mois, bandeau orange dans le rapport).
+- [x] Excel : onglet « Travaux_realises » à l'export et à l'import. Calendrier : noms de bâtiments cliquables.
+- [x] Suivi : flèche maximale et infiltrations comparées d'un relevé à l'autre ; flèche qui augmente de 5 mm ou plus signalée.
+- [x] Mode opératoire : météo du vol sur 3 jours (Open-Meteo, aussi dans l'artefact claude.ai) avec créneaux de vol et de thermographie ; registre des vols (UAS.SPEC.050), repris dans la check-list PDF et les indicateurs, saisie enchaînée.
+- [x] Photos des désordres jointes au désordre et reprises dans le rapport PDF ; vignettes dans Documents ; champs fichier accessibles au clavier.
+- [x] Impression d'une fiche sans la barre du dossier ni les autres onglets ; liens alignés dans les tableaux empilés sur téléphone ; espaces insécables entre nombres et unités.
 
 ## Questions pour l'utilisateur
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 11-12/12/2026 (nuit, séance planifiée, PR 56 à 89, toutes fusionnées) : revue du site faute de backlog, puis les points de la « Revue du 11/12 » ci-dessus : téléphone (ordre de la fiche, 360 px sans débordement), suivi des fissures et de la flèche, analyse photo intérieure et thermographie intérieure, calendrier des inspections (.ics), check-list de terrain PDF, travaux réalisés, avis d'alerte sécurité et alerte traitée, météo et registre des vols, photos des désordres, impression, typographie. Rien de visible supprimé. 90 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
 - 06/12/2026 (après-midi, à la demande de l'utilisateur, PR 47 à 54, toutes fusionnées) : scénario STS-01 en zone habitée ; désordre garde-corps (NF P 01-012, alerte sous 1 m, travail au mètre linéaire, 3D, IFC, plans, import) ; plus de mention « prototype » ; menu en onglets (une partie à la fois) ; mode opératoire à la place du pilotage (avant, pendant, après, travail par vérification ; préavis préfectoral de 10 jours ouvrables depuis 2026) ; plus de bouton « Mode admin », version par défaut pour les administrateurs ; espace client par lien (consultation et exports, sans mode opératoire) ; visite guidée avec arrière-plan flouté et bulle placée selon la place ; intérieur des bâtiments (pièces, cloisons, portes, escaliers dans l'IFC validé par IfcOpenShell, la 3D et les plans ; désordres intérieurs) ; normes complémentaires ; mentions sur les données. Guides de création de site lus (francenum, Contentsquare, BDC, Sortlist) : principes déjà appliqués, ajout des mentions ; vidéos YouTube non lisibles d'ici. 78 tests unitaires, 53 étapes de parcours, axe-core sans erreur.
 
