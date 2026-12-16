@@ -39,10 +39,11 @@ async function journey(browser, vp, tag) {
     await go('parcband'); return (!v[0] && v[1] && !v[2]) || JSON.stringify(v);
   });
   await step('cliquer un bâtiment sur le plan ouvre sa fiche', async () => {
-    const marks = await page.$$('#map [data-id], #map g[data-id], #map .b, #map rect');
-    if (!marks.length) return 'aucun bâtiment cliquable trouvé sur le plan';
+    // le plan est redessiné après chaque sélection : on relit les identifiants et on recherche l'élément à chaque essai
+    const ids = await page.$$eval('#map [data-id]', l => [...new Set(l.map(e => e.dataset.id))]);
+    if (!ids.length) return 'aucun bâtiment cliquable trouvé sur le plan';
     const before = await text('#fhead');
-    for (const m of marks) { try { await go('parcband'); await m.click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
+    for (const id of ids) { try { await go('parcband'); await page.locator(`#map [data-id="${id}"]`).first().click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
     return 'la fiche ne change pas en cliquant le plan';
   });
   await step('bouger un curseur de pondération recalcule la formule affichée', async () => {
