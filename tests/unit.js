@@ -51,6 +51,10 @@ const { chromium, open } = require('./lib');
       const B = inDos(), P = ppiPlan(B, 1e9, 4), E = ppiEffect(B, P), last = E.rows[E.rows.length - 1];
       return (E.e0.nco2 === B.length && E.e0.co2 > 0 && last.co2 < E.e0.co2 && E.rows.every((r, i) => i === 0 || r.co2 <= E.rows[i - 1].co2 + 1e-9)) || JSON.stringify([E.e0.co2, E.rows.map(r => r.co2)]);
     });
+    t('décret BACS : plus de 290 kW depuis 2025, 70 à 290 kW en 2030, logements exclus', () => {
+      const a = bacs({ type: 'École', pch: 320 }), c = bacs({ type: 'École', pch: 180 }, '2026-12-18'), c2 = bacs({ type: 'École', pch: 180 }, '2030-01-01'), d = bacs({ type: 'Crèche', pch: 45 }), u = bacs({ type: 'Bureaux' });
+      return (a.k === 'oui' && /1er janvier 2025/.test(a.txt) && c.k === '2030' && c2.k === 'oui' && d.k === 'non' && u.k === '?' && bacs({ type: 'Logement social', pch: 500 }) === null) || JSON.stringify([a, c, c2, d, u]);
+    });
     t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
