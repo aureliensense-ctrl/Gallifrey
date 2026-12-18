@@ -55,6 +55,7 @@ const { chromium, open } = require('./lib');
       const a = bacs({ type: 'École', pch: 320 }), c = bacs({ type: 'École', pch: 180 }, '2026-12-18'), c2 = bacs({ type: 'École', pch: 180 }, '2030-01-01'), d = bacs({ type: 'Crèche', pch: 45 }), u = bacs({ type: 'Bureaux' });
       return (a.k === 'oui' && /1er janvier 2025/.test(a.txt) && c.k === '2030' && c2.k === 'oui' && d.k === 'non' && u.k === '?' && bacs({ type: 'Logement social', pch: 500 }) === null) || JSON.stringify([a, c, c2, d, u]);
     });
+    t('DPE de l\'ADEME : énergie principale de chauffage reconnue (pompe à chaleur par le générateur)', () => enAdeme('Gaz naturel') === 'gaz' && enAdeme('Électricité', 'PAC air/eau') === 'pac' && enAdeme('Électricité', 'Convecteur électrique NFC') === 'elec' && enAdeme('Bois – Granulés (pellets) ou briquettes') === 'bois' && enAdeme('Propane') === 'gpl' && enAdeme('Réseau de Chauffage urbain') === 'rcu' && enAdeme('Fioul domestique') === 'fioul' && enAdeme('Non affecté') === null && enAdeme('') === null);
     t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
