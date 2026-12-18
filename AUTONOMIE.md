@@ -94,17 +94,23 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Plan pluriannuel : CO₂ émis après chaque année et tonnes évitées à la fin du plan (écran, Excel, synthèse PDF).
 - [x] Décret BACS : puissance de chauffage ou de climatisation, obligation de GTB (plus de 290 kW depuis 2025, 70 à 290 kW en 2030).
 - [x] DPE de l'ADEME : étiquette climat et énergie de chauffage reprises du DPE le plus proche.
-- [ ] Décret BACS : ajouter au catalogue un travail « Système d'automatisation et de contrôle (GTB) » chiffré, déclenché par l'obligation.
-- [ ] Facture énergétique estimée (€/an) avant et après travaux, avec des prix de l'énergie publiés (SDES, tarifs réglementés), et temps de retour des travaux.
-- [ ] Réseaux de chaleur : proposer le contenu CO₂ de l'arrêté annuel pour le réseau choisi (France Chaleur Urbaine), au lieu d'une saisie libre.
-- [ ] Aides financières indicatives (CEE, MaPrimeRénov' Copropriété, Fonds chaleur) : seulement après vérification des barèmes en vigueur sur les sources officielles.
-- [ ] Suivre le projet de loi sur le logement (navette en décembre 2026) : mettre à jour le calendrier de décence s'il est promulgué.
+- [x] Décret BACS : travail « Gestion technique du chauffage (GTB) » au catalogue (25 € HT/m², 15 % d'économie, gain par défaut du guide BACS), temps de retour et dérogation au-delà de 10 ans dans l'indicateur.
+- [x] Facture énergétique estimée (€/an) : prix TTC du kWh par énergie dans les paramètres (novembre 2026), fiche, PDF, simulation (économie, temps de retour), parc, plan pluriannuel, économie et retour de chaque travail préconisé.
+- [x] Réseaux de chaleur : réseau le plus proche par l'API France Chaleur Urbaine (distance, contenu CO₂, EnR&R, périmètre prioritaire), contenu CO₂ repris pour un bâtiment raccordé, obligation de raccordement signalée.
+- [x] Projet de loi logement : adopté en nouvelle lecture à l'Assemblée le 16/12/2026, attendu au Sénat en janvier 2027 ; fiche, PDF et méthode le précisent (calendrier de la loi Climat et résilience toujours applicable).
+- [x] Travaux de structure sur un bâtiment tertiaire de plus de 500 m² d'emprise : obligation de toiture solaire ou végétalisée (CCH L. 171-4) rappelée dans les investigations.
+- [ ] Aides financières indicatives (CEE, MaPrimeRénov' Copropriété, Fonds chaleur) : toujours en attente. Recherche du 18/12 : montants CEE de la fiche BAT-TH-116 (GTB) non trouvés sur une source officielle, et éligibilité à vérifier pour un bâtiment soumis au décret BACS ; ne rien afficher sans barème officiel.
+- [ ] Projet de loi logement : à la promulgation (janvier 2027 au plus tôt), mettre à jour DECENCE (report de 3 ans pour une maison, 5 ans en copropriété, si le propriétaire s'engage à faire des travaux).
+- [ ] Prix de l'énergie : les revoir chaque trimestre (tarif bleu au 1er février et au 1er août, prix repère du gaz de la CRE chaque mois) ; prix des réseaux de chaleur (enquête AMORCE) à étudier.
+- [ ] France Chaleur Urbaine : l'API n'a pas pu être appelée depuis cette session (accès refusé) ; vérifier sur le site publié qu'une vraie consultation remplit bien le réseau le plus proche.
 
 ## Questions pour l'utilisateur
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 18/12/2026 (nuit, séance planifiée de 23h03, PR 94) : facture énergétique et GTB chiffrée, réseau de chaleur le plus proche (France Chaleur Urbaine), état du projet de loi logement, facture du parc et du plan pluriannuel, toiture solaire ou végétalisée (L. 171-4), économie et temps de retour de chaque travail. Sources : guide d'application du décret BACS (ministère de la Transition écologique, janvier 2026) ; Selectra, coût d'une GTB ; CRE (prix repère du gaz, novembre 2026), DGEC (prix du fioul, 23/10/2026), tarif bleu de l'électricité ; API France Chaleur Urbaine (data.gouv.fr et schéma OpenAPI) ; arrêté du 25 avril 2026 sur les contenus CO₂ des réseaux (rt-re-batiment) ; Cerema, « DPE des réseaux de chaleur et de froid » ; décret n° 2022-666 ; LCP (17/12/2026), Vie publique et Sénat sur le projet de loi logement ; Légifrance, CCH art. L. 171-4 en vigueur depuis le 28/05/2026. 117 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
 - 18/12/2026 (soir, avec l'utilisateur, PR 94) : améliorations du produit appuyées sur des recherches web. Émissions de CO₂ et étiquette climat, coefficient de l'électricité au 1er janvier 2027, décence énergétique des logements loués, CO₂ du plan pluriannuel, décret BACS, énergie reprise des DPE de l'ADEME ; correctif du test de clic sur le plan repris de la PR 93. Sources : arrêté du 15 septembre 2006 (annexe 4) ; ministère de la Transition écologique, communiqué du 31/08/2026 (arrêté du 19 août 2026) ; loi n° 2021-1104, art. 160 et état de la navette du projet de loi logement (Selectra, 13/12/2026) ; décret n° 2025-1343 du 26 décembre 2025 (CCH art. R. 175-2) ; schéma du jeu dpe03existant (ADEME). 106 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
