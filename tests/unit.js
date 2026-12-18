@@ -24,6 +24,25 @@ const { chromium, open } = require('./lib');
       && cls(49.9)[0] === 'À programmer' && cls(30)[0] === 'À programmer' && cls(29.9)[0] === 'Surveillance');
     t('fisCls : classes NF P 10-202', () => fisCls(0.1) === 'microfissure' && fisCls(1) === 'fissure' && fisCls(2) === 'fissure' && fisCls(2.1) === 'lézarde');
     t('dpeEst : A à G selon la consommation', () => dpeEst(50) === 0 && dpeEst(70) === 0 && dpeEst(71) === 1 && dpeEst(500) === 6);
+    // Énergie de chauffage, émissions et double étiquette du DPE
+    t('coefficient de l\'électricité : 2,3 en 2025, 1,9 en 2026, 1,7 à partir du 1er janvier 2027', () => coefElec('2025-12-31') === 2.3 && coefElec('2026-01-01') === 1.9 && coefElec('2026-12-31') === 1.9 && coefElec('2027-01-01') === 1.7);
+    t('dpeEst : énergie inconnue, consommation seule (comme avant)', () => dpeEst({ con: 240 }) === 3 && dpeEst({ con: 240, en: null }) === 3);
+    t('dpeEst : gaz, la plus mauvaise des deux étiquettes (240 kWh → énergie D, climat E)', () => near(gesOf({ con: 240, en: 'gaz' }), 54.48) && dpeEst({ con: 240, en: 'gaz' }) === 4);
+    t('dpeEst : électricité multipliée par 1,9 en 2026 puis 1,7 en 2027 (100 kWh → D puis C)', () => dpeEst({ con: 100, en: 'elec' }, '2026-06-01') === 3 && dpeEst({ con: 100, en: 'elec' }, '2027-01-01') === 2);
+    t('émissions : réseau de chaleur sans contenu CO₂ saisi → non calculées ; contenu saisi → utilisé', () => gesOf({ con: 200, en: 'rcu' }) === null && near(gesOf({ con: 200, en: 'rcu', fe: 0.1 }), 20));
+    t('énergie lue dans un fichier : libellé ou code, accents ignorés', () => enKey('Gaz naturel') === 'gaz' && enKey('fioul') === 'fioul' && enKey('Électricité') === 'elec' && enKey('pompe a chaleur') === 'pac' && enKey('Réseau de chaleur') === 'rcu' && enKey('vapeur') === null);
+    t('simulation : le remplacement du chauffage passe à la pompe à chaleur et divise les émissions d\'un bâtiment au gaz', () => {
+      const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']);
+      return (m2.en === 'pac' && gesOf(m2) < gesOf(m) * 0.25 && epOf(m2, '2027-01-01') < epOf(m, '2027-01-01')) || JSON.stringify([m.en, m2.en, gesOf(m), gesOf(m2)]);
+    });
+    t('simulation : énergie inconnue, le remplacement du chauffage ne change pas d\'énergie', () => { const b = clone(inDos()[0]); delete b.en; const m2 = simulate(b, ['t8']); return m2.en === null && gesOf(m2) === null; });
+    t('effet lisible : « en=pac » devient « chauffage → pompe à chaleur »', () => effTxt('con*0.5; en=pac').includes('chauffage → pompe à chaleur'));
+    t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
+      const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
+      const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 10) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+    });
+    t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
     const all = inDos();
@@ -126,7 +145,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 9) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 10) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -189,7 +208,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 9) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 10) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
