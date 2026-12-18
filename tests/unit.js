@@ -80,6 +80,20 @@ const { chromium, open } = require('./lib');
       return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
+    // Réseau de chaleur le plus proche (France Chaleur Urbaine)
+    t('réseau de chaleur : réponse de France Chaleur Urbaine lue (distance, contenu CO₂, EnR&R, périmètre prioritaire), champs absents tolérés', () => {
+      const r = rcuOf({ distance: 59.6, futurNetwork: false, id: '4911C', inPDP: true, isEligible: true, name: 'Réseau de Belle Beille', rateCO2: 0.121, rateENRR: 64.2, isClasse: true }),
+        f = rcuOf({ distance: 765, futurNetwork: true, id: '4910C', inPDP: false, isEligible: false, name: 'x', rateCO2: null, rateENRR: null }), v = rcuOf({});
+      return (r.dist === 60 && r.co2 === 0.121 && r.enr === 64.2 && r.pdp && r.elig && f.co2 === null && f.futur && v.dist === null && rcuOf(null) === null
+        && /Belle Beille \(4911C\), à 60\sm : raccordement envisageable/.test(rcuTxt(r)) && /en construction/.test(rcuTxt(f)) && /aucun réseau/.test(rcuTxt(v))) || JSON.stringify([r, f, v]);
+    });
+    t('réseau de chaleur : obligation de raccordement dans le périmètre prioritaire, alternative signalée sinon', () => {
+      const b = clone(inDos().find(x => x.en === 'gaz')), base = { d: '2026-12-18', nat: [], tech: [], catnat: [], cav: [], err: [], dpe: [] };
+      b.site = Object.assign({}, base, { rcu: { nom: 'Réseau X', id: '1', dist: 80, elig: true, pdp: true, co2: 0.1, enr: 60 } }); const a = siteNotes(b).join(' ');
+      b.site = Object.assign({}, base, { rcu: { nom: 'Réseau X', id: '1', dist: 80, elig: true, pdp: false, co2: 0.1, enr: 60 } }); const c = siteNotes(b).join(' ');
+      b.en = 'rcu'; const d = siteNotes(b).join(' ');
+      return (/raccordement est obligatoire/.test(a) && /30\skW/.test(a) && /solution à comparer/.test(c) && !/Réseau X/.test(d)) || JSON.stringify([a, c, d]);
+    });
     t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
