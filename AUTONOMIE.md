@@ -87,11 +87,26 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Photos des désordres jointes au désordre et reprises dans le rapport PDF ; vignettes dans Documents ; champs fichier accessibles au clavier.
 - [x] Impression d'une fiche sans la barre du dossier ni les autres onglets ; liens alignés dans les tableaux empilés sur téléphone ; espaces insécables entre nombres et unités.
 
+### Séance du 18/12 (soir, à la demande de l'utilisateur : améliorer le produit avec des recherches web)
+
+- [x] Émissions de gaz à effet de serre : énergie de chauffage par bâtiment, kgCO₂e/m²/an et t/an, étiquette climat, classe DPE estimée au double seuil, coefficient de l'électricité selon la date (1,9 en 2026, 1,7 dès le 1er janvier 2027), total du parc, CO₂ évité par les travaux simulés (fiche, PDF, Excel). Remplacement du chauffage simulé par une pompe à chaleur.
+- [x] Logements loués : échéance de décence énergétique (G depuis 2025, F en 2028, E en 2034) avant et après travaux, fiche et PDF.
+- [x] Plan pluriannuel : CO₂ émis après chaque année et tonnes évitées à la fin du plan (écran, Excel, synthèse PDF).
+- [x] Décret BACS : puissance de chauffage ou de climatisation, obligation de GTB (plus de 290 kW depuis 2025, 70 à 290 kW en 2030).
+- [x] DPE de l'ADEME : étiquette climat et énergie de chauffage reprises du DPE le plus proche.
+- [ ] Décret BACS : ajouter au catalogue un travail « Système d'automatisation et de contrôle (GTB) » chiffré, déclenché par l'obligation.
+- [ ] Facture énergétique estimée (€/an) avant et après travaux, avec des prix de l'énergie publiés (SDES, tarifs réglementés), et temps de retour des travaux.
+- [ ] Réseaux de chaleur : proposer le contenu CO₂ de l'arrêté annuel pour le réseau choisi (France Chaleur Urbaine), au lieu d'une saisie libre.
+- [ ] Aides financières indicatives (CEE, MaPrimeRénov' Copropriété, Fonds chaleur) : seulement après vérification des barèmes en vigueur sur les sources officielles.
+- [ ] Suivre le projet de loi sur le logement (navette en décembre 2026) : mettre à jour le calendrier de décence s'il est promulgué.
+
 ## Questions pour l'utilisateur
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 18/12/2026 (soir, avec l'utilisateur, PR 94) : améliorations du produit appuyées sur des recherches web. Émissions de CO₂ et étiquette climat, coefficient de l'électricité au 1er janvier 2027, décence énergétique des logements loués, CO₂ du plan pluriannuel, décret BACS, énergie reprise des DPE de l'ADEME ; correctif du test de clic sur le plan repris de la PR 93. Sources : arrêté du 15 septembre 2006 (annexe 4) ; ministère de la Transition écologique, communiqué du 31/08/2026 (arrêté du 19 août 2026) ; loi n° 2021-1104, art. 160 et état de la navette du projet de loi logement (Selectra, 13/12/2026) ; décret n° 2025-1343 du 26 décembre 2025 (CCH art. R. 175-2) ; schéma du jeu dpe03existant (ADEME). 106 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
 - 11-12/12/2026 (nuit, séance planifiée, PR 56 à 89, toutes fusionnées) : revue du site faute de backlog, puis les points de la « Revue du 11/12 » ci-dessus : téléphone (ordre de la fiche, 360 px sans débordement), suivi des fissures et de la flèche, analyse photo intérieure et thermographie intérieure, calendrier des inspections (.ics), check-list de terrain PDF, travaux réalisés, avis d'alerte sécurité et alerte traitée, météo et registre des vols, photos des désordres, impression, typographie. Rien de visible supprimé. 90 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
