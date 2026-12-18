@@ -73,6 +73,10 @@ const { chromium, open } = require('./lib');
       const row = calcInd(b, score(b)).find(x => /décret BACS/.test(x[1]));
       return (r && near(r.c, c) && near(r.g, g) && near(r.n, c / g) && /temps de retour estimé d'une GTB/.test(row[2])) || JSON.stringify([r, c, g, row]);
     });
+    t('plan pluriannuel : facture du parc qui baisse année après année', () => {
+      const B = inDos(), P = ppiPlan(B, 1e9, 4), E = ppiEffect(B, P), last = E.rows[E.rows.length - 1];
+      return (E.e0.nfac === B.filter(b => factOf(b, meas(b)) != null).length && E.e0.fac > 0 && last.fac < E.e0.fac) || JSON.stringify([E.e0.fac, E.rows.map(r => r.fac)]);
+    });
     t('simulation : le remplacement du chauffage d\'un bâtiment au gaz réduit la facture estimée', () => { const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']); return factOf(b, m2) < factOf(b, m) || JSON.stringify([factOf(b, m), factOf(b, m2)]); });
     t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
       const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
