@@ -84,6 +84,11 @@ const { chromium, open } = require('./lib');
       return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
+    t('toiture solaire ou végétalisée (CCH L. 171-4) : signalée pour des travaux de structure sur un bâtiment scolaire de plus de 500 m² d\'emprise, pas pour un logement', () => {
+      const b = clone(inDos()[0]); Object.assign(b, { type: 'École', L: 40, P: 20 }); b.des = b.des.concat([{ id: 'zz', t: 'fissure', face: 'S', u: .5, v: .5, l: 2, ouv: 3 }]);
+      const f = x => investig(x, score(x)).find(i => /Toiture solaire/.test(i[0])), a = f(b), small = f(Object.assign(clone(b), { L: 20, P: 20 })), hab = f(Object.assign(clone(b), { type: 'Logement social' }));
+      return (a && /800\sm²/.test(a[1]) && new RegExp(solPart() + '\\s%').test(a[1]) && !small && !hab && solPart('2026-12-18') === 40 && solPart('2027-07-01') === 50 && solPart('2025-01-01') === 30) || JSON.stringify([a, small, hab]);
+    });
     // Réseau de chaleur le plus proche (France Chaleur Urbaine)
     t('réseau de chaleur : réponse de France Chaleur Urbaine lue (distance, contenu CO₂, EnR&R, périmètre prioritaire), champs absents tolérés', () => {
       const r = rcuOf({ distance: 59.6, futurNetwork: false, id: '4911C', inPDP: true, isEligible: true, name: 'Réseau de Belle Beille', rateCO2: 0.121, rateENRR: 64.2, isClasse: true }),
