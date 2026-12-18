@@ -40,7 +40,7 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 10) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 11) || JSON.stringify([a.eff, c.eff, n.config.ver]);
     });
     t('décence énergétique : G depuis 2025, F en 2028, E en 2034, logements seulement', () => {
       const L = { type: 'Logement social' }, a = decence(L, 6, '2026-12-18'), f = decence(L, 5, '2026-12-18'), f2 = decence(L, 5, '2028-01-01'), e = decence(L, 4, '2026-12-18'), d = decence(L, 3, '2026-12-18');
@@ -56,6 +56,30 @@ const { chromium, open } = require('./lib');
       return (a.k === 'oui' && /1er janvier 2025/.test(a.txt) && c.k === '2030' && c2.k === 'oui' && d.k === 'non' && u.k === '?' && bacs({ type: 'Logement social', pch: 500 }) === null) || JSON.stringify([a, c, c2, d, u]);
     });
     t('DPE de l\'ADEME : énergie principale de chauffage reconnue (pompe à chaleur par le générateur)', () => enAdeme('Gaz naturel') === 'gaz' && enAdeme('Électricité', 'PAC air/eau') === 'pac' && enAdeme('Électricité', 'Convecteur électrique NFC') === 'elec' && enAdeme('Bois – Granulés (pellets) ou briquettes') === 'bois' && enAdeme('Propane') === 'gpl' && enAdeme('Réseau de Chauffage urbain') === 'rcu' && enAdeme('Fioul domestique') === 'fioul' && enAdeme('Non affecté') === null && enAdeme('') === null);
+    // Facture énergétique, temps de retour et gestion technique du chauffage (décret BACS)
+    t('facture énergétique : consommation × surface × prix du kWh, pompe à chaleur au prix de l\'électricité, prix inconnu non calculé', () => {
+      const P = S.config.prix;
+      return (near(factOf({ surf: 1000 }, { con: 200, en: 'gaz' }), 200 * 1000 * P.gaz) && near(factOf({ surf: 100 }, { con: 100, en: 'pac' }), 100 * 100 * P.elec) && factOf({ surf: 100 }, { con: 100, en: 'rcu' }) === null && factOf({ surf: 100 }, { con: 100, en: null }) === null
+        && /à saisir dans les paramètres/.test(factTxt({ surf: 100 }, { con: 100, en: 'rcu' })) && /non renseignée/.test(factTxt({ surf: 100 }, { con: 100, en: null })) && /par an/.test(factTxt({ surf: 1000 }, { con: 200, en: 'gaz' }))) || JSON.stringify(P);
+    });
+    t('GTB (décret BACS) : préconisée au-delà de 70 kW en tertiaire, ni en logement ni sans puissance connue', () => {
+      const b = clone(inDos()[0]), t14 = S.config.travaux.find(t => t.id === 't14'), m = meas(b);
+      const r = [['École', 320], ['École', 180], ['École', 45], ['École', null], ['Logement social', 500]].map(([ty, p]) => { b.type = ty; b.pch = p; return trig(t14, m, b); });
+      return (t14 && t14.pu === 25 && JSON.stringify(r) === JSON.stringify([true, true, false, false, false])) || JSON.stringify([t14, r]);
+    });
+    t('GTB : temps de retour = coût TTC ÷ 15 % de la facture, signalé dans l\'indicateur BACS', () => {
+      const b = clone(inDos()[0]); Object.assign(b, { type: 'École', pch: 320, en: 'gaz', con: 200, surf: 1000, cout: {} });
+      const m = meas(b), r = triGTB(b, m), C = S.config, c = 1000 * 25 * (1 + C.aleas / 100) * (1 + C.tva / 100), g = 0.15 * 200 * 1000 * C.prix.gaz;
+      const row = calcInd(b, score(b)).find(x => /décret BACS/.test(x[1]));
+      return (r && near(r.c, c) && near(r.g, g) && near(r.n, c / g) && /temps de retour estimé d'une GTB/.test(row[2])) || JSON.stringify([r, c, g, row]);
+    });
+    t('simulation : le remplacement du chauffage d\'un bâtiment au gaz réduit la facture estimée', () => { const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']); return factOf(b, m2) < factOf(b, m) || JSON.stringify([factOf(b, m), factOf(b, m2)]); });
+    t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
+      const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
+      const n = normState(o), T = n.config.travaux, i = T.findIndex(t => t.id === 't14');
+      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
+    });
+    t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
     t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
@@ -159,7 +183,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 10) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 11) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -222,7 +246,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 10) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 11) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
@@ -252,7 +276,7 @@ const { chromium, open } = require('./lib');
     t('sauvegarde abîmée : chargée sans erreur, parties invalides remplacées', () => {
       const cas = [{ config: {}, parc: [null, 5, 'x'] }, { config: { travaux: 'x', ind: 5, types: [] }, parc: {} }, { config: null, parc: [{ des: [null, { t: 'inconnu' }], hist: 1, L: 'abc' }] }];
       const r = cas.map(o => { try { const n = normState(o); return n.parc.length + ':' + n.config.travaux.length + ':' + (n.parc[0] ? n.parc[0].des.length + '/' + n.parc[0].L : '-'); } catch (e) { return 'ERREUR ' + e.message; } });
-      return JSON.stringify(r) === JSON.stringify(['0:13:-', '0:13:-', '1:13:0/20']) || JSON.stringify(r);
+      return JSON.stringify(r) === JSON.stringify(['0:14:-', '0:14:-', '1:14:0/20']) || JSON.stringify(r);
     });
     t('nom de bâtiment piégé : affiché comme du texte, jamais exécuté', () => {
       const b = S.parc[0], old = [b.nom, b.type, b.note, ui.sel]; b.nom = '<img id=pwn1 src=x>'; b.note = '<b id=pwn2>x</b>'; ui.sel = b.id; render();
