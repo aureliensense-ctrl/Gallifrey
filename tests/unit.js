@@ -47,6 +47,10 @@ const { chromium, open } = require('./lib');
       return (a.past && /depuis le 1er janvier 2025/.test(a.txt) && !f.past && /à partir du 1er janvier 2028/.test(f.txt) && f2.past && /2034/.test(e.txt) && d.ok && decence({ type: 'École' }, 6) === null) || JSON.stringify([a, f, f2, e, d]);
     });
     t('classe au 1er janvier 2027 signalée pour un bâtiment chauffé à l\'électricité', () => { const m = { con: 100, en: 'elec', dpe: null }; return dpe2027(m) === (today() < '2027-01-01' ? 2 : null) && dpe2027({ con: 100, en: 'gaz', dpe: null }) === null; });
+    t('plan pluriannuel : émissions du parc qui baissent année après année', () => {
+      const B = inDos(), P = ppiPlan(B, 1e9, 4), E = ppiEffect(B, P), last = E.rows[E.rows.length - 1];
+      return (E.e0.nco2 === B.length && E.e0.co2 > 0 && last.co2 < E.e0.co2 && E.rows.every((r, i) => i === 0 || r.co2 <= E.rows[i - 1].co2 + 1e-9)) || JSON.stringify([E.e0.co2, E.rows.map(r => r.co2)]);
+    });
     t('fiche : émissions de gaz à effet de serre dans les indicateurs calculés', () => { const b = inDos().find(x => x.en === 'gaz'), r = calcInd(b, score(b)).find(x => /gaz à effet de serre/.test(x[1])); return (r && /kgCO₂e\/m²\/an, étiquette climat [A-G]/.test(r[2])) || JSON.stringify(r); });
 
     // Indice global
