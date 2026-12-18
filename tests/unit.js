@@ -73,6 +73,11 @@ const { chromium, open } = require('./lib');
       const row = calcInd(b, score(b)).find(x => /décret BACS/.test(x[1]));
       return (r && near(r.c, c) && near(r.g, g) && near(r.n, c / g) && /temps de retour estimé d'une GTB/.test(row[2])) || JSON.stringify([r, c, g, row]);
     });
+    t('travaux préconisés : économie sur la facture et temps de retour affichés pour les travaux qui réduisent la consommation', () => {
+      const b = inDos().find(x => x.nom === 'Groupe scolaire des Tilleuls'); select(b.id, true); ui.tab = 'trav'; drawFiche();
+      const t = [...document.querySelectorAll('.tmeta')].map(x => x.textContent), gtb = t.find(x => /consommation −15/.test(x)), fis = t.find(x => /fissures/.test(x));
+      return (gtb && /facture −[\d\s]+€\/an, retour en [\d,]+\sans/.test(gtb) && fis && !/facture/.test(fis)) || JSON.stringify(t);
+    });
     t('plan pluriannuel : facture du parc qui baisse année après année', () => {
       const B = inDos(), P = ppiPlan(B, 1e9, 4), E = ppiEffect(B, P), last = E.rows[E.rows.length - 1];
       return (E.e0.nfac === B.filter(b => factOf(b, meas(b)) != null).length && E.e0.fac > 0 && last.fac < E.e0.fac) || JSON.stringify([E.e0.fac, E.rows.map(r => r.fac)]);
