@@ -568,6 +568,13 @@ const { chromium, open } = require('./lib');
         && R.length === 1 && !R[0].ep && R[0].c === 300 && R[0].en === 'pac' && dpeAdeme(null, true).length === 0 && dpeAdeme({ results: 'x' }, false).length === 0;
       return ok || JSON.stringify([L, R]);
     });
+    t('Régulation par pièce : rappelée avec l\'échéance de 2030 quand des travaux sur le chauffage sont préconisés', () => {
+      const b0 = S.parc.find(x => x.type === 'Maison individuelle') || S.parc[0];
+      const b = JSON.parse(JSON.stringify(b0)); b.temp = 16; const a = investig(b, score(b)).find(r => /Régulation automatique/.test(r[0]));
+      const c = JSON.parse(JSON.stringify(b0)); c.temp = 20; c.dpe = 'B'; c.en = 'pac'; c.con = 40;
+      const tc = S.config.travaux.filter(t => ['t8', 't9', 't11'].includes(t.id) && trig(t, meas(c), c)), d = investig(c, score(c)).find(r => /Régulation automatique/.test(r[0]));
+      return (a && /1er janvier 2030/.test(a[1]) && /R\. 241-6/.test(a[1]) && /10\sans/.test(a[1]) && (tc.length ? !!d : !d)) || JSON.stringify([a, tc.map(t => t.id), d]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
