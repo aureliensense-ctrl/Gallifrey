@@ -616,6 +616,12 @@ const { chromium, open } = require('./lib');
       return (a && c && !d && /une fois par mois/.test(a[1]) && /1\u00a0000\u00a0UFC\/L/.test(a[1]) && /55\u00a0°C/.test(a[1]) && x && /chaque jour/.test(x[1]) && /seuil de détection/.test(x[1])
         && y && /pompe à chaleur atteint mal 55/.test(y[1]) && reg.some(r => /légionelles/.test(r[0]))) || JSON.stringify([a, c && c[0], d, x && x[1].slice(0, 120), y && y[1].slice(-160)]);
     });
+    t('Registre public d\'accessibilité rappelé pour chaque ERP (obligation), pas pour un logement', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Registre public d'accessibilité/.test(r[0]));
+      const mi = S.parc.find(x => x.type === 'Mairie'), lo = S.parc.find(x => x.type === 'Logement social'), miss = S.parc.filter(x => ERP.includes(x.type) && !R(x));
+      const a = R(mi);
+      return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
