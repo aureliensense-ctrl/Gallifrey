@@ -575,6 +575,19 @@ const { chromium, open } = require('./lib');
       const tc = S.config.travaux.filter(t => ['t8', 't9', 't11'].includes(t.id) && trig(t, meas(c), c)), d = investig(c, score(c)).find(r => /Régulation automatique/.test(r[0]));
       return (a && /1er janvier 2030/.test(a[1]) && /R\. 241-6/.test(a[1]) && /10\sans/.test(a[1]) && (tc.length ? !!d : !d)) || JSON.stringify([a, tc.map(t => t.id), d]);
     });
+    t('Rapport PDF : indicateurs, investigations et notes du site sans caractère hors des polices du PDF', () => {
+      const bad = {};
+      S.parc.forEach(b0 => { const b = JSON.parse(JSON.stringify(b0)); b.site = b.site || demoSite(b); if (b.site) b.site.nat = b.site.nat.map(n => n.k === 'radon' ? { ...n, adr: 'Risque Existant - significatif' } : n); b.surf = 2000; b.temp = 16;
+        const s = score(b), T = [...investig(b, s).flat(), ...siteNotes(b), ...calcInd(b, s).flat()].join(' ');
+        for (const c of T) if (/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test(c)) bad[c] = (bad[c] || 0) + 1; });
+      return Object.keys(bad).length === 0 || JSON.stringify(bad);
+    });
+    t('EHPAD : pièce rafraîchie et plan bleu rappelés, pas pour une école', () => {
+      const e = S.parc.find(x => x.type === 'EHPAD'), c = S.parc.find(x => x.type === 'École');
+      if (!e || !c) return 'pas d\'EHPAD ou d\'école dans la démonstration';
+      const a = investig(e, score(e)).find(r => /pièce rafraîchie/.test(r[0])), d = investig(c, score(c)).find(r => /pièce rafraîchie/.test(r[0]));
+      return (a && /D\. 312-161/.test(a[1]) && !d) || JSON.stringify([a, d]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
