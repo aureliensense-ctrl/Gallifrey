@@ -607,6 +607,11 @@ const { chromium, open } = require('./lib');
       const e = f('E'), d = f('D'), c = f('C');
       return (e && /est obligatoire/.test(e[1]) && /L\. 126-28-1/.test(e[1]) && d && /2034/.test(d[1]) && !c && INV_REG.test(e[0])) || JSON.stringify([e, d, c]);
     });
+    t('Prix du gaz : prix repère de la CRE de janvier 2027 par défaut, ancien défaut remplacé, prix saisi conservé', () => {
+      const a = normState({ parc: [], config: Object.assign(defaultConfig(), { prix: { gaz: .158, elec: .2 } }) }), b = normState({ parc: [], config: Object.assign(defaultConfig(), { prix: { gaz: .15, elec: .2 } }) });
+      const ga = (a.config || a.C || {}).prix, gb = (b.config || b.C || {}).prix;
+      return (defaultConfig().prix.gaz === .177 && ga && ga.gaz === .177 && gb && gb.gaz === .15) || JSON.stringify([ga, gb]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
