@@ -541,6 +541,21 @@ const { chromium, open } = require('./lib');
       b.surf = 800; const c = investig(b, score(b)).find(r => /PEMD/.test(r[0]));
       return (a && /R\. 126-8/.test(a[1]) && /1\s500\sm²/.test(a[1]) && !c) || JSON.stringify([a, c]);
     });
+    t('Mention A0 (DPE 2027) : logement A ou B sans énergie fossile, sous réserve pour le réseau de chaleur, jamais pour le gaz ou un bureau', () => {
+      const M = { type: 'Maison individuelle' }, B = { type: 'Bureaux' };
+      const r = [a0Of(M, { con: 40, en: 'pac', dpe: null, dc: 'hab' }), a0Of(M, { con: 40, en: 'gaz', dpe: null, dc: 'hab' }), a0Of(M, { con: 60, en: 'rcu', fe: .05, dpe: null, dc: 'hab' }),
+        a0Of(B, { con: 40, en: 'pac', dpe: null, dc: 'bur' }), a0Of(M, { con: 200, en: 'elec', dpe: null, dc: 'hab' }), a0Of(M, { con: 200, en: 'elec', dpe: 1, dc: 'hab' })];
+      const t1 = a0Txt(M, { con: 60, en: 'rcu', fe: .05, dpe: null, dc: 'hab' });
+      return (r.join() === '1,,2,,,1' && /reconnu efficace/.test(t1) && /eau chaude/.test(t1)) || r.join() + ' | ' + t1;
+    });
+    t('Mention A0 : citée dans l\'indicateur « Classe DPE » d\'un logement chauffé par pompe à chaleur classé B', () => {
+      const b0 = S.parc.find(x => /Logement|Maison/.test(x.type));
+      if (!b0) return 'pas de logement dans la démonstration';
+      const b = JSON.parse(JSON.stringify(b0)); b.dpe = 'B'; b.en = 'pac';
+      const row = calcInd(b, score(b)).find(r => r[1] === 'Classe DPE'); b.en = 'gaz';
+      const row2 = calcInd(b, score(b)).find(r => r[1] === 'Classe DPE');
+      return (/mention A0/.test(row[2]) && !/mention A0/.test(row2[2])) || JSON.stringify([row, row2]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
