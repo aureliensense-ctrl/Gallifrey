@@ -522,6 +522,25 @@ const { chromium, open } = require('./lib');
       const cv = alertCov(b, score(b).m), n1 = nextInsp(b);
       return (n0.mo === 0 && cv.ok && n1.mo === 1 && n1.why === 'contrôle après mise en sécurité') || JSON.stringify([n0, cv.ok, n1]);
     });
+    t('Radon : mesure tous les 10 ans pour un établissement sensible en zone 3, pas d\'obligation pour des bureaux', () => {
+      const b0 = S.parc.find(x => /École|Crèche|EHPAD|Collège/.test(x.type));
+      if (!b0) return 'pas d\'établissement sensible dans la démonstration';
+      const b = JSON.parse(JSON.stringify(b0)); b.site = b.site || demoSite(b); if (!b.site) return 'pas de contexte du site'; b.site.nat = b.site.nat.map(n => n.k === 'radon' ? { ...n, pres: true, adr: 'Risque Existant - significatif' } : n);
+      const it = investig(b, score(b)).find(r => /radon/i.test(r[0]));
+      const bur = JSON.parse(JSON.stringify(b)); bur.type = 'Bureaux';
+      const it2 = investig(bur, score(bur)).find(r => /radon/i.test(r[0]));
+      const nt = siteNotes(b).find(x => /radon/.test(x)), nt2 = siteNotes(bur).find(x => /radon/.test(x));
+      const f = JSON.parse(JSON.stringify(b)); f.site.nat = f.site.nat.map(n => n.k === 'radon' ? { ...n, adr: 'Risque Existant - faible' } : n);
+      const it3 = investig(f, score(f)).find(r => /radon/i.test(r[0]));
+      return (it && /10\sans/.test(it[1]) && /300\sBq/.test(it[1]) && !it2 && !it3 && /zone 3/.test(nt) && /D\. 1333-32/.test(nt2)) || JSON.stringify([it, it2, it3, nt, nt2]);
+    });
+    t('Diagnostic PEMD : signalé pour une rénovation globale préconisée sur plus de 1 000 m² seulement', () => {
+      const b0 = S.parc.find(x => { const s = score(x); return S.config.travaux.some(t => t.id === 't11' && trig(t, s.m, x)); });
+      if (!b0) return 'aucun bâtiment avec rénovation globale préconisée';
+      const b = JSON.parse(JSON.stringify(b0)); b.surf = 1500; const a = investig(b, score(b)).find(r => /PEMD/.test(r[0]));
+      b.surf = 800; const c = investig(b, score(b)).find(r => /PEMD/.test(r[0]));
+      return (a && /R\. 126-8/.test(a[1]) && /1\s500\sm²/.test(a[1]) && !c) || JSON.stringify([a, c]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
