@@ -556,6 +556,18 @@ const { chromium, open } = require('./lib');
       const row2 = calcInd(b, score(b)).find(r => r[1] === 'Classe DPE');
       return (/mention A0/.test(row[2]) && !/mention A0/.test(row2[2])) || JSON.stringify([row, row2]);
     });
+    t('DPE de l\'ADEME : base du tertiaire pour un bâtiment non résidentiel, base des logements sinon', () => {
+      const u1 = dpeURL({ type: 'Mairie' }, 45.1, 5.7), u2 = dpeURL({ type: 'Logement social' }, 45.1, 5.7);
+      return (/dpe01tertiaire\/lines\?.*geo_distance=5\.7,45\.1,50/.test(u1) && /conso_kwhep_m2_an/.test(u1) && /secteur_activite/.test(u1) && /dpe03existant/.test(u2) && /conso_5_usages_par_m2_ef/.test(u2)) || [u1, u2].join(' | ');
+    });
+    t('DPE de l\'ADEME : lecture des DPE tertiaires (énergie primaire, secteur d\'activité, DPE vierges écartés, du plus proche au plus loin)', () => {
+      const v = { results: [{ etiquette_dpe: 'I', _geo_distance: 3 }, { etiquette_dpe: 'E', conso_kwhep_m2_an: '400', secteur_activite: 'R : Établissements d’éveil, d’enseignement', etiquette_ges: 'D', emission_ges_kg_co2_m2_an: 40, type_energie_principale_chauffage: 'Fioul domestique', date_etablissement_dpe: '2023-01-05', adresse_ban: '2 rue <b>X</b>', _geo_distance: 30.4 },
+        { etiquette_dpe: 'C', conso_kwhep_m2_an: 150, secteur_activite: 'W : Administrations, banques, bureaux', type_energie_principale_chauffage: 'Électricité', _geo_distance: 8 }] };
+      const L = dpeAdeme(v, true), R = dpeAdeme({ results: [{ etiquette_dpe: 'F', conso_5_usages_par_m2_ef: 300, type_batiment: 'immeuble', type_energie_principale_chauffage: 'Électricité', type_generateur_chauffage_principal: 'PAC air/eau', _geo_distance: 5 }] }, false);
+      const ok = L.length === 2 && L[0].e === 'C' && L[0].ep && L[0].type === 'Administrations, banques, bureaux' && L[0].en === 'elec' && L[1].c === 400 && L[1].ges === 40 && L[1].en === 'fioul' && L[1].dist === 30 && L[1].type === 'Établissements d’éveil, d’enseignement'
+        && R.length === 1 && !R[0].ep && R[0].c === 300 && R[0].en === 'pac' && dpeAdeme(null, true).length === 0 && dpeAdeme({ results: 'x' }, false).length === 0;
+      return ok || JSON.stringify([L, R]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
@@ -565,6 +577,20 @@ const { chromium, open } = require('./lib');
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
+  // Consultation des bases publiques avec des réponses simulées (le réseau est coupé pendant les tests)
+  {
+    const urls = [], J = o => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+    await page.route(/georisques\.gouv\.fr|data\.ademe\.fr|france-chaleur-urbaine/, r => {
+      const u = r.request().url(); urls.push(u);
+      if (/resultats_rapport_risque/.test(u)) return r.fulfill(J({ commune: { libelle: 'Montvallon', codeInsee: '99999' }, adresse: { libelle: '1 place de la Mairie' }, url: '', risquesNaturels: { radon: { libelle: 'Radon', present: true, libelleStatutAdresse: 'Risque Existant - faible' } }, risquesTechnologiques: {} }));
+      if (/dpe01tertiaire/.test(u)) return r.fulfill(J({ total: 2, results: [{ etiquette_dpe: 'I', _geo_distance: 5 }, { etiquette_dpe: 'D', conso_kwhep_m2_an: 260, adresse_ban: '1 place de la Mairie 99999 Montvallon', date_etablissement_dpe: '2024-03-12', secteur_activite: 'W : Administrations, banques, bureaux', etiquette_ges: 'C', emission_ges_kg_co2_m2_an: 22, type_energie_principale_chauffage: 'Gaz naturel', _geo_distance: 12 }] }));
+      return r.abort();
+    });
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const b = S.parc.find(x => x.type === 'Mairie'); if (!b) return 'pas de mairie'; b.dpe = ''; b.dpeSrc = ''; await fetchSite(b);
+      const x = b.site && b.site.dpe && b.site.dpe[0]; drawSite(b); const h = $('fsite') ? $('fsite').innerHTML : '';
+      return (x && x.ep && x.e === 'D' && x.c === 260 && x.type === 'Administrations, banques, bureaux' && x.en === 'gaz' && b.site.dpe.length === 1 && b.dpe === 'D' && /ADEME/.test(b.dpeSrc) && (!$('fsite') || /kWhEP/.test(h))) || JSON.stringify({ s: b.site && b.site.dpe, dpe: b.dpe, err: b.site && b.site.err, e: ui.siteErr[b.id] }) })()`);
+    results.push(['Contexte du site : DPE d\'une mairie lus dans la base tertiaire de l\'ADEME (réponses simulées)', r === true && urls.some(u => /dpe01tertiaire/.test(u)) && !urls.some(u => /dpe03existant/.test(u)) ? true : JSON.stringify([r, urls])]);
+  }
   await browser.close();
   let ko = 0;
   errors.forEach(e => { ko++; console.log('  ÉCHEC erreur JS → ' + e); });
