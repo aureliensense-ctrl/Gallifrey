@@ -612,6 +612,24 @@ const { chromium, open } = require('./lib');
       const ga = (a.config || a.C || {}).prix, gb = (b.config || b.C || {}).prix;
       return (defaultConfig().prix.gaz === .177 && ga && ga.gaz === .177 && gb && gb.gaz === .15) || JSON.stringify([ga, gb]);
     });
+    t('Financements : propriétaire probable selon le type de bâtiment', () => {
+      const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux'].map(ownOf).join();
+      return r === 'pub,pub,pub,soc,part,ent' || r;
+    });
+    t('Financements : pistes et conditions vérifiées sur les travaux simulés, sans montant d\'aide inventé', () => {
+      const e = S.parc.find(x => x.type === 'École'), mi = S.parc.find(x => x.type === 'Maison individuelle'), so = S.parc.find(x => x.type === 'Logement social');
+      if (!e || !mi || !so) return 'bâtiments de démonstration manquants';
+      const sim = ['t4', 't8', 't11'], fe = finList(e, score(e).m, simulate(e, sim)), fm = finList(mi, score(mi).m, simulate(mi, sim)), f0 = finList(mi, score(mi).m, null), fs = finList(so, score(so).m, simulate(so, sim));
+      const T = [...fe, ...fm, ...fs].flat().join(' ');
+      const ok = /Fonds vert/.test(fe[0][0]) && /Travaux simulés : \d+\s% d'économies d'énergie, condition (non )?remplie/.test(fe[0][1]) && fe.some(x => /Fonds chaleur/.test(x[0]))
+        && /MaPrimeRénov'/.test(fm[0][0]) && /classe [A-G] → [A-G], condition (non )?remplie/.test(fm[0][1]) && !fm.some(x => /Fonds chaleur|Fonds vert/.test(x[0])) && !/Travaux simulés/.test(f0.flat().join(' '))
+        && /Éco-prêt logement social/.test(fs[0][0]) && fs.some(x => /CEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test(T);
+      return ok || JSON.stringify([fe, fm, fs]);
+    });
+    t('Financements : carte affichée dans l\'onglet Travaux quand des travaux sont préconisés ou simulés', () => {
+      const e = S.parc.find(x => x.type === 'École'); const h = finHTML(e, score(e), []), h2 = finHTML(e, score(e), ['t8']);
+      return (/Financements à étudier/.test(h) && /Travaux simulés/.test(h2) && !/Travaux simulés/.test(h)) || 'carte absente ou simulation non prise en compte';
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
