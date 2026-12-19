@@ -601,6 +601,12 @@ const { chromium, open } = require('./lib');
       drawObl(); const h = $('obl') ? $('obl').innerHTML : '';
       return (L.length > 0 && n === tot && L.every((x, i) => i === 0 || L[i - 1][1].length >= x[1].length) && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h))) || JSON.stringify(L.map(x => [x[0], x[1].length]));
     });
+    t('Maison classée E, F ou G : audit énergétique obligatoire en cas de vente ; D annoncé pour 2034 ; rien en C', () => {
+      const b0 = S.parc.find(x => x.type === 'Maison individuelle'); if (!b0) return 'pas de maison dans la démonstration';
+      const f = k => { const b = JSON.parse(JSON.stringify(b0)); b.dpe = k; return investig(b, score(b)).find(r => /Audit énergétique/.test(r[0])) };
+      const e = f('E'), d = f('D'), c = f('C');
+      return (e && /est obligatoire/.test(e[1]) && /L\. 126-28-1/.test(e[1]) && d && /2034/.test(d[1]) && !c && INV_REG.test(e[0])) || JSON.stringify([e, d, c]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
