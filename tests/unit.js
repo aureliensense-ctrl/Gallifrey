@@ -59,7 +59,26 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 11) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 12) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+    });
+    t('ancienne sauvegarde (version 11) : pompe à chaleur ×0,4 et rénovation globale ×0,15, effet modifié conservé', () => {
+      const o = clone(S); o.config.ver = 11; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.5; en=pac; temp=20'; t11.eff = 'con*0.5; en=pac; dpe=1';
+      const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
+      const o2 = clone(S); o2.config.ver = 11; Object.assign(o2.config.travaux.find(t => t.id === 't11'), { eff: 'con*0.45; en=pac; dpe=1', nom: 'Rénovation énergétique globale (objectif niveau RE2020)' }); o2.config.ind.find(i => i.id === 'dpe').lab = 'Classe DPE et écart au niveau RE2020';
+      const n2 = normState(o2), c2 = n2.config.travaux.find(t => t.id === 't11');
+      if (/RE2020/.test(c2.nom + n2.config.ind.find(i => i.id === 'dpe').lab)) return 'RE2020 encore cité : ' + c2.nom;
+      return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === 'con*0.15; en=pac; dpe=1' && n.config.ver === 12) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
+    });
+    t('simulation : la rénovation globale donne une consommation cohérente avec la classe A ou B annoncée', () => {
+      const bad = S.parc.filter(b => S.config.travaux.some(t => t.id === 't11' && trig(t, meas(b), b))).map(b => simulate(b, ['t11'])).filter(m2 => dpeEst({ ...m2, dpe: null }) > 1 || m2.dpe > 1);
+      return bad.length === 0 || JSON.stringify(bad.map(m => [m.con, m.en, m.dpe]));
+    });
+    t('simulation : classe DPE relevée décalée de l\'écart calculé ; classe fixée jamais plus mauvaise qu\'au départ', () => {
+      const b = clone(S.parc.find(x => x.en === 'gaz' && x.type === 'Logement social' && num(x.con) > 300)); b.dpe = 'G'; const m = meas(b), m2 = simulate(b, ['t8']), e = x => dpeEst({ ...x, dpe: null });
+      const ok1 = m2.dpe === m.dpe + e(m2) - e(m) && m2.dpe < m.dpe;
+      const c = clone(b); c.dpe = 'A'; const m3 = simulate(c, ['t11']);
+      const d = clone(b); d.dpe = 'G'; const m4 = simulate(d, ['t11']);
+      return (ok1 && m3.dpe === 0 && m4.dpe === 1) || JSON.stringify([m.dpe, m2.dpe, e(m), e(m2), m3.dpe, m4.dpe]);
     });
     t('décence énergétique : G depuis 2025, F en 2028, E en 2034, logements seulement', () => {
       const L = { type: 'Logement social' }, a = decence(L, 6, '2026-12-18'), f = decence(L, 5, '2026-12-18'), f2 = decence(L, 5, '2028-01-01'), e = decence(L, 4, '2026-12-18'), d = decence(L, 3, '2026-12-18');
@@ -105,7 +124,7 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
       const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
       const n = normState(o), T = n.config.travaux, i = T.findIndex(t => t.id === 't14');
-      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
+      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 12) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
     t('toiture solaire ou végétalisée (CCH L. 171-4) : signalée pour des travaux de structure sur un bâtiment scolaire de plus de 500 m² d\'emprise, pas pour un logement', () => {
@@ -230,7 +249,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 11) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 12) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -293,7 +312,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 11) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 12) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
@@ -588,6 +607,21 @@ const { chromium, open } = require('./lib');
       const a = investig(e, score(e)).find(r => /pièce rafraîchie/.test(r[0])), d = investig(c, score(c)).find(r => /pièce rafraîchie/.test(r[0]));
       return (a && /D\. 312-161/.test(a[1]) && !d) || JSON.stringify([a, d]);
     });
+    t('Légionelles : surveillance de l\'eau chaude pour un EHPAD ou un gymnase (obligation), quotidienne à l\'hôpital, rien pour une mairie', () => {
+      const L = b => investig(b, score(b)).find(r => /légionelles/.test(r[0]));
+      const e = S.parc.find(x => x.type === 'EHPAD'), g = S.parc.find(x => x.type === 'Gymnase'), mi = S.parc.find(x => x.type === 'Mairie');
+      const h = clone(e); h.type = 'Hôpital'; h.nom = 'Hôpital test';
+      const pc = clone(e); pc.con = 400; pc.dpe = 'G';
+      const a = L(e), c = L(g), d = L(mi), x = L(h), y = L(pc), reg = invSplit(investig(e, score(e)))[1];
+      return (a && c && !d && /une fois par mois/.test(a[1]) && /1\u00a0000\u00a0UFC\/L/.test(a[1]) && /55\u00a0°C/.test(a[1]) && x && /chaque jour/.test(x[1]) && /seuil de détection/.test(x[1])
+        && y && /pompe à chaleur atteint mal 55/.test(y[1]) && reg.some(r => /légionelles/.test(r[0]))) || JSON.stringify([a, c && c[0], d, x && x[1].slice(0, 120), y && y[1].slice(-160)]);
+    });
+    t('Registre public d\'accessibilité rappelé pour chaque ERP (obligation), pas pour un logement', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Registre public d'accessibilité/.test(r[0]));
+      const mi = S.parc.find(x => x.type === 'Mairie'), lo = S.parc.find(x => x.type === 'Logement social'), miss = S.parc.filter(x => ERP.includes(x.type) && !R(x));
+      const a = R(mi);
+      return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
@@ -611,6 +645,24 @@ const { chromium, open } = require('./lib');
       const a = normState({ parc: [], config: Object.assign(defaultConfig(), { prix: { gaz: .158, elec: .2 } }) }), b = normState({ parc: [], config: Object.assign(defaultConfig(), { prix: { gaz: .15, elec: .2 } }) });
       const ga = (a.config || a.C || {}).prix, gb = (b.config || b.C || {}).prix;
       return (defaultConfig().prix.gaz === .177 && ga && ga.gaz === .177 && gb && gb.gaz === .15) || JSON.stringify([ga, gb]);
+    });
+    t('Financements : propriétaire probable selon le type de bâtiment', () => {
+      const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux'].map(ownOf).join();
+      return r === 'pub,pub,pub,soc,part,ent' || r;
+    });
+    t('Financements : pistes et conditions vérifiées sur les travaux simulés, sans montant d\'aide inventé', () => {
+      const e = S.parc.find(x => x.type === 'École'), mi = S.parc.find(x => x.type === 'Maison individuelle'), so = S.parc.find(x => x.type === 'Logement social');
+      if (!e || !mi || !so) return 'bâtiments de démonstration manquants';
+      const sim = ['t4', 't8', 't11'], fe = finList(e, score(e).m, simulate(e, sim)), fm = finList(mi, score(mi).m, simulate(mi, sim)), f0 = finList(mi, score(mi).m, null), fs = finList(so, score(so).m, simulate(so, sim));
+      const T = [...fe, ...fm, ...fs].flat().join(' ');
+      const ok = /Fonds vert/.test(fe[0][0]) && /Travaux simulés : \d+\s% d'économies d'énergie, condition (non )?remplie/.test(fe[0][1]) && fe.some(x => /Fonds chaleur/.test(x[0]))
+        && /MaPrimeRénov'/.test(fm[0][0]) && /classe [A-G] → [A-G], condition (non )?remplie/.test(fm[0][1]) && !fm.some(x => /Fonds chaleur|Fonds vert/.test(x[0])) && !/Travaux simulés/.test(f0.flat().join(' '))
+        && /Éco-prêt logement social/.test(fs[0][0]) && fs.some(x => /CEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test(T);
+      return ok || JSON.stringify([fe, fm, fs]);
+    });
+    t('Financements : carte affichée dans l\'onglet Travaux quand des travaux sont préconisés ou simulés', () => {
+      const e = S.parc.find(x => x.type === 'École'); const h = finHTML(e, score(e), []), h2 = finHTML(e, score(e), ['t8']);
+      return (/Financements à étudier/.test(h) && /Travaux simulés/.test(h2) && !/Travaux simulés/.test(h)) || 'carte absente ou simulation non prise en compte';
     });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));

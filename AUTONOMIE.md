@@ -116,11 +116,22 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [ ] Mention A0 : à partir du 1er janvier 2027, vérifier qu'aucune précision n'a été publiée pour le bois et les réseaux de chaleur (aujourd'hui « sous réserve »).
 - [ ] Prix repère du gaz de février 2027 (publié vers le 10 janvier) et tarif bleu du 1er février 2027 : mettre à jour les prix par défaut et la migration (prix par défaut inchangé seulement).
 
+### Séance du 19/12 (matin, à la demande de l'utilisateur « continue l'amélioration », PR 95)
+
+- [x] Financements à étudier selon le propriétaire probable (Fonds vert, éco-prêt logement social, MaPrimeRénov' rénovation d'ampleur, éco-PTZ, CEE, Fonds chaleur), conditions vérifiées sur les travaux simulés, sans montant inventé.
+- [x] Simulation : pompe à chaleur ×0,4 (COP saisonnier réel de 2,9 mesuré par l'ADEME) et rénovation globale ×0,15 (cohérente avec la classe B fixée) ; classe DPE relevée décalée de l'écart calculé après travaux.
+- [x] Obligations : surveillance des légionelles dans l'eau chaude sanitaire (arrêté du 1er février 2010) et registre public d'accessibilité des ERP (arrêté du 19 avril 2017).
+- [x] Rénovation globale : objectif « classe A ou B » (rénovation performante, CCH L. 111-1) au lieu de « niveau RE2020 », réservée au neuf.
+- [ ] Prix des réseaux de chaleur : aucune source récente trouvée (dernière enquête AMORCE en ligne : 2015 ; le SDES ne publie pas de prix) ; à reprendre si France Chaleur Urbaine expose un prix par réseau.
+- [ ] Pompe à chaleur : la simulation applique ×0,4 même si le bâtiment est déjà chauffé par pompe à chaleur ; n'appliquer le gain qu'aux énergies fossiles et à l'électricité directe.
+
 ## Questions pour l'utilisateur
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 19/12/2026 (matin, à la demande de l'utilisateur, PR 94 fusionnée à 6h06 à sa demande et artefact mis à jour ; puis PR 95) : financements à étudier selon le propriétaire ; pompe à chaleur et rénovation globale recalées sur des mesures réelles (l'ancienne rénovation globale donnait une étiquette E pour une classe B annoncée) et classe DPE relevée décalée après travaux ; surveillance des légionelles ; registre public d'accessibilité ; « RE2020 » remplacé par « classe A ou B ». Sources : ADEME via Que Choisir (COP saisonnier de 2,9 des PAC air-eau, 2023-2024) https://www.quechoisir.org/actualite-pompe-a-chaleur-l-ademe-a-mesure-les-performances-reelles-n171872/ ; Effinergie, Perf in Mind (besoin de chauffage d'environ 45 kWh/m²/an après rénovation performante) ; arrêté du 1er février 2010 (légionelles) ; ARS PACA (prévention des légionelles en ERP, 2020) ; arrêté du 19 avril 2017 présenté par Actu-Juridique ; CCH L. 111-1 (rénovation performante) ; Kelwatt (tarif bleu du 1er août 2026 : 0,2001 €/kWh, défaut de 0,20 inchangé). 143 tests unitaires, 70 étapes de parcours, aucune erreur JS ni d'accessibilité.
 
 - 19/12/2026 (nuit, séance planifiée de 4h10, PR 94, fusion toujours bloquée par le mode auto : PR laissée ouverte, site non republié) : échelles du DPE tertiaire (bureaux et enseignement, occupation continue, autres usages) ; mesurage du radon et diagnostic PEMD ; mention A0 du DPE 2027 ; DPE tertiaires de l'ADEME dans le contexte du site ; régulation par pièce au 1er janvier 2030 ; EHPAD (pièce rafraîchie, plan bleu) ; investigations séparées et obligations réglementaires du dossier (page et PDF) ; audit énergétique à la vente d'une maison ; prix du gaz de janvier 2027. Sources : arrêté du 7 décembre 2007, annexes 3.3.2 et 4.2.2 (aida.ineris.fr) ; ASNR, fiche radon ERP et FAQ du mesurage du radon (janvier 2026) ; ministère de la Transition écologique, page diagnostic PEMD, et article R. 126-9 du CCH (preventionbtp.fr) ; FFB, Économie Matin et Selectra sur l'arrêté du 11 juin 2026 et son rectificatif du 31 octobre 2026 (mention A0) ; data.gouv.fr et schéma data-fair du jeu ADEME dpe01tertiaire ; service-public.gouv.fr (thermostats, A18805, et audit énergétique, F37110) ; Landot avocats sur le décret n° 2025-1343 ; Cap Retraite et arrêté du 7 juillet 2005 (plan bleu) ; CRE, grille du prix repère du gaz de janvier 2027 ; Selectra, tarif bleu du 1er août 2026 ; Vie publique (projet de loi logement, état au 18/12/2026, inchangé). 135 tests unitaires (dont une consultation des bases publiques avec réponses simulées), 70 étapes de parcours, axe-core sans erreur.
 
