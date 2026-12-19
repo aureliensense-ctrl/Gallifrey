@@ -606,6 +606,15 @@ const { chromium, open } = require('./lib');
       const a = investig(e, score(e)).find(r => /pièce rafraîchie/.test(r[0])), d = investig(c, score(c)).find(r => /pièce rafraîchie/.test(r[0]));
       return (a && /D\. 312-161/.test(a[1]) && !d) || JSON.stringify([a, d]);
     });
+    t('Légionelles : surveillance de l\'eau chaude pour un EHPAD ou un gymnase (obligation), quotidienne à l\'hôpital, rien pour une mairie', () => {
+      const L = b => investig(b, score(b)).find(r => /légionelles/.test(r[0]));
+      const e = S.parc.find(x => x.type === 'EHPAD'), g = S.parc.find(x => x.type === 'Gymnase'), mi = S.parc.find(x => x.type === 'Mairie');
+      const h = clone(e); h.type = 'Hôpital'; h.nom = 'Hôpital test';
+      const pc = clone(e); pc.con = 400; pc.dpe = 'G';
+      const a = L(e), c = L(g), d = L(mi), x = L(h), y = L(pc), reg = invSplit(investig(e, score(e)))[1];
+      return (a && c && !d && /une fois par mois/.test(a[1]) && /1\u00a0000\u00a0UFC\/L/.test(a[1]) && /55\u00a0°C/.test(a[1]) && x && /chaque jour/.test(x[1]) && /seuil de détection/.test(x[1])
+        && y && /pompe à chaleur atteint mal 55/.test(y[1]) && reg.some(r => /légionelles/.test(r[0]))) || JSON.stringify([a, c && c[0], d, x && x[1].slice(0, 120), y && y[1].slice(-160)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
