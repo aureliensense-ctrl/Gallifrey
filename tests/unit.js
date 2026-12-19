@@ -64,8 +64,9 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 11) : pompe à chaleur ×0,4 et rénovation globale ×0,15, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 11; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.5; en=pac; temp=20'; t11.eff = 'con*0.5; en=pac; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      const o2 = clone(S); o2.config.ver = 11; o2.config.travaux.find(t => t.id === 't11').eff = 'con*0.45; en=pac; dpe=1';
-      const c2 = normState(o2).config.travaux.find(t => t.id === 't11');
+      const o2 = clone(S); o2.config.ver = 11; Object.assign(o2.config.travaux.find(t => t.id === 't11'), { eff: 'con*0.45; en=pac; dpe=1', nom: 'Rénovation énergétique globale (objectif niveau RE2020)' }); o2.config.ind.find(i => i.id === 'dpe').lab = 'Classe DPE et écart au niveau RE2020';
+      const n2 = normState(o2), c2 = n2.config.travaux.find(t => t.id === 't11');
+      if (/RE2020/.test(c2.nom + n2.config.ind.find(i => i.id === 'dpe').lab)) return 'RE2020 encore cité : ' + c2.nom;
       return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === 'con*0.15; en=pac; dpe=1' && n.config.ver === 12) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
     });
     t('simulation : la rénovation globale donne une consommation cohérente avec la classe A ou B annoncée', () => {
