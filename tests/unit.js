@@ -594,6 +594,13 @@ const { chromium, open } = require('./lib');
         && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
+    t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, la plus fréquente en tête', () => {
+      const B = inDos(), L = oblParc(B);
+      if (B.length < 2) return 'dossier de démonstration trop petit';
+      const tot = B.reduce((a, b) => a + invSplit(investig(b, score(b)))[1].length, 0), n = L.reduce((a, x) => a + x[1].length, 0);
+      drawObl(); const h = $('obl') ? $('obl').innerHTML : '';
+      return (L.length > 0 && n === tot && L.every((x, i) => i === 0 || L[i - 1][1].length >= x[1].length) && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h))) || JSON.stringify(L.map(x => [x[0], x[1].length]));
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';

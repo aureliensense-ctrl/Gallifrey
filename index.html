@@ -256,7 +256,7 @@ footer{font-size:13px;color:var(--mute)}
   </div>
 </div></section>
 
-<section class="band" id="ppiband"><div class="wrap" id="ppi"></div><div class="wrap" id="insp" style="margin-top:36px"></div></section>
+<section class="band" id="ppiband"><div class="wrap" id="ppi"></div><div class="wrap" id="insp" style="margin-top:36px"></div><div class="wrap" id="obl" style="margin-top:36px"></div></section>
 
 <section class="band no-client" id="objband"><div class="wrap" id="obj"></div></section>
 
@@ -1005,7 +1005,7 @@ function render0(){
  document.body.classList.toggle('client',!!ui.client);
  {const v=new Date(document.lastModified),C=S.config;$('foot').innerHTML=`<p style="margin:0 0 8px">${esc(C.societe)} · ${esc(C.sousTitre)}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}${C.contact?' Contact : '+esc(C.contact)+'.':''}</p>
  <details class="small"><summary style="cursor:pointer">Données personnelles et mentions</summary><p style="margin:6px 0 0">Ce site ne dépose aucun cookie et ne mesure pas l'audience. ${ui.mode==="shared"?"Les données sont enregistrées dans l'espace partagé de l'équipe.":ui.client?"Les données affichées viennent du lien reçu : elles ne sont enregistrées nulle part.":"Les données saisies restent dans ce navigateur ; une sauvegarde se télécharge dans « Paramètres »."} Les images du drone sont floutées (visages, plaques) avant diffusion, conformément au RGPD. Seules l'adresse et les coordonnées des bâtiments (jamais leur nom ni le client) sont envoyées aux services publics consultés (Base adresse nationale, Géorisques, ADEME, IGN, BRGM) et à Open-Meteo pour la météo du vol. Éditeur : ${esc(C.societe)}${C.contact?' ('+esc(C.contact)+')':''}. Hébergement : GitHub Pages (GitHub Inc.).</p></details>`}
- applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
+ applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObl();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
 
@@ -1648,6 +1648,8 @@ async function makeSynth(){if(!await needLib('pdf'))return;const K=pdfKit(),doc=
  K.tbl(["Rang","Bâtiment","Type","Indice","Classe","Prochaine inspection","Travaux préconisés (TTC)"],R.map((x,i)=>[String(i+1),x.b.nom+(x.s.alerte?" (alerte)":""),x.b.type,String(Math.round(x.s.G)),cls(x.s.G)[0],nextInsp(x.b,x.s).txt,eur(costs[i])]).concat([["","Total","","","","",eur(tot)]]),{columnStyles:{0:{halign:'right',cellWidth:12},3:{halign:'right'},5:{halign:'right'},6:{halign:'right'}},didParseCell:d=>{if(d.section==='body'&&d.row.index===R.length)d.cell.styles.fontStyle='bold'}});
  {const AL=R.filter(x=>x.s.alerte);if(AL.length){K.title("Alertes sécurité");K.para(`${nb(AL.length,"bâtiment")} au-delà des seuils de sécurité : mesures conservatoires à prendre sans attendre les travaux (balisage, interdiction d'accès, protection provisoire, avis d'un bureau d'études). Un avis d'une page par bâtiment peut être remis au propriétaire depuis sa fiche.`,9.5);K.y+=1;
   K.tbl(["Bâtiment","Motif","Désordres en cause"],AL.map(x=>[x.b.nom,alTxt(x.s.m)+((cv=>cv.ok?` (traitée par travaux le ${frDate(cv.d)}, contrôle à faire)`:"")(alertCov(x.b,x.s.m))),alertDes(x.b).map(d=>(d.t==="fissure"?`fissure ${fmt(d.ouv,1)} mm`:d.t==="deformation"?`flèche ${fmt(d.def)} mm`:`garde-corps ${num(d.h)>0?fmt(d.h,2)+" m":"absent"}`)+" ("+locTxt(x.b,d)+")").join("\n")]),{columnStyles:{0:{cellWidth:45,fontStyle:'bold'},1:{cellWidth:55}}})}}
+ {const OL=oblParc(R.map(x=>x.b));if(OL.length){K.title("Obligations réglementaires à vérifier");K.para("Diagnostics et démarches imposés par un texte, selon l'usage des bâtiments et les travaux préconisés ; le détail et les références sont dans le rapport de chaque bâtiment.",9.5);K.y+=1;
+  K.tbl(["Obligation","Bâtiments concernés"],OL.map(([t,bs])=>[t,`${bs.length} : ${bs.map(b=>b.nom).join(", ")}`]),{columnStyles:{0:{fontStyle:'bold',cellWidth:80}}})}}
  K.title("Indicateurs de réussite");K.tbl(["Objectif","Indicateur","Sur ce dossier","Cible"],perfRows(R.map(x=>x.b)),{columnStyles:{0:{fontStyle:'bold',cellWidth:24}}});
  {const v=valStats(R.map(x=>x.b));if(v.n){K.title("Validation sur des diagnostics de référence");K.tbl(["Bâtiment","Outil","Expert","Écart"],v.R.map(x=>[x.b.nom,x.l,x.e,x.d?nb(x.d,"classe"):"concordant"]))}}
  {const B=R.map(x=>x.b);if(B.length>=2){const all=ppiItems(B),cfg=ppiCfg(ui.dossier,all.reduce((a,x)=>a+x.c,0)),P=ppiPlan(B,cfg.budget,cfg.n),E=ppiEffect(B,P),ht=P.hors.reduce((a,x)=>a+x.c,0);
@@ -2019,6 +2021,13 @@ function makeICS(L,D){const e=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g
  const ev=L.map(({b,s,n,cl})=>{const d=n.d.replace(/-/g,''),e2=new Date(n.d+'T12:00:00');e2.setDate(e2.getDate()+1);
   return ['BEGIN:VEVENT',`UID:${b.id}-${d}@gallifrey`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${isoD(e2).replace(/-/g,'')}`,`SUMMARY:${e('Inspection drone : '+b.nom)}`,`LOCATION:${e(b.adresse)}`,`DESCRIPTION:${e(`Indice ${fmt(s.G)}/100 (${cl[0]}). Motif : ${n.why}. Dernier relevé : ${frDate(lastDrone(b))||'aucun'}. Client : ${b.client}.`)}`,'END:VEVENT']});
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gallifrey Droning Diagnostic//FR','CALSCALE:GREGORIAN',`X-WR-CALNAME:${e('Inspections '+D)}`,...ev.flat(),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'}
+/* obligations réglementaires du dossier : chaque obligation avec les bâtiments concernés, de la plus fréquente à la plus rare */
+function oblParc(B){const M=new Map();B.forEach(b=>invSplit(investig(b,score(b)))[1].forEach(([t])=>{if(!M.has(t))M.set(t,[]);M.get(t).push(b)}));
+ return[...M.entries()].sort((a,c)=>c[1].length-a[1].length||a[0].localeCompare(c[0]))}
+function drawObl(){const el=$('obl');if(!el)return;const B=inDos();if(B.length<2){el.innerHTML='';return}const L=oblParc(B);if(!L.length){el.innerHTML='';return}
+ el.innerHTML=`<h2>Obligations réglementaires du dossier</h2><p class="mute" style="max-width:62ch">Diagnostics et démarches imposés par un texte, selon l'usage des bâtiments et les travaux préconisés : à prévoir dans les marchés et le calendrier. Le détail et les références sont dans la fiche de chaque bâtiment, onglet « Travaux et coût ».</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Obligation</th><th class="r">Bâtiments</th><th>Concernés</th></tr></thead><tbody>${L.map(([t,bs])=>`<tr><td><b>${esc(t)}</b></td><td class="r">${bs.length}</td><td>${bs.map(b=>`<button class="link" data-obl="${esc(b.id)}" title="Ouvrir la fiche de ${esc(b.nom)}">${esc(b.nom)}</button>`).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
+ el.querySelectorAll('[data-obl]').forEach(x=>x.onclick=()=>select(x.dataset.obl,true))}
 function drawInsp(){const el=$('insp');if(!el)return;const B=inDos(),D=ui.dossier;if(B.length<2){el.innerHTML='';return}const L=inspList(B),soon=L.filter(x=>x.n.mo===0||x.n.d<=isoD(addMo(new Date(),3))).length;
  el.innerHTML=`<h2>Calendrier des inspections</h2><p class="mute" style="max-width:62ch">La date du prochain passage du drone dépend de la classe du bâtiment (6 mois en urgent, 12 en prioritaire, 24 à programmer, 36 en surveillance), avancée si des fissures s'ouvrent ; immédiate en cas d'alerte sécurité. ${soon?`<b style="color:var(--ink)">${nb(soon,'bâtiment')} à inspecter d'ici 3 mois.</b>`:''}</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Prochaine inspection</th><th>Bâtiment</th><th>Indice</th><th>Dernier relevé</th><th>Motif</th></tr></thead><tbody>${L.map(({b,s,n,cl})=>`<tr><td><b>${esc(n.mo===0?'Immédiate':n.txt)}</b></td><td><button class="link" data-insp="${esc(b.id)}" title="Ouvrir la fiche">${esc(b.nom)}</button></td><td><span class="dot" style="background:${cl[1]}"></span>${fmt(s.G)} · ${esc(cl[0])}</td><td>${esc(frDate(lastDrone(b))||'aucun')}</td><td>${esc(n.why)}</td></tr>`).join('')}</tbody></table></div>
