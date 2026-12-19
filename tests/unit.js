@@ -59,7 +59,25 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 11) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 12) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+    });
+    t('ancienne sauvegarde (version 11) : pompe à chaleur ×0,4 et rénovation globale ×0,15, effet modifié conservé', () => {
+      const o = clone(S); o.config.ver = 11; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.5; en=pac; temp=20'; t11.eff = 'con*0.5; en=pac; dpe=1';
+      const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
+      const o2 = clone(S); o2.config.ver = 11; o2.config.travaux.find(t => t.id === 't11').eff = 'con*0.45; en=pac; dpe=1';
+      const c2 = normState(o2).config.travaux.find(t => t.id === 't11');
+      return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === 'con*0.15; en=pac; dpe=1' && n.config.ver === 12) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
+    });
+    t('simulation : la rénovation globale donne une consommation cohérente avec la classe A ou B annoncée', () => {
+      const bad = S.parc.filter(b => S.config.travaux.some(t => t.id === 't11' && trig(t, meas(b), b))).map(b => simulate(b, ['t11'])).filter(m2 => dpeEst({ ...m2, dpe: null }) > 1 || m2.dpe > 1);
+      return bad.length === 0 || JSON.stringify(bad.map(m => [m.con, m.en, m.dpe]));
+    });
+    t('simulation : classe DPE relevée décalée de l\'écart calculé ; classe fixée jamais plus mauvaise qu\'au départ', () => {
+      const b = clone(S.parc.find(x => x.en === 'gaz' && x.type === 'Logement social' && num(x.con) > 300)); b.dpe = 'G'; const m = meas(b), m2 = simulate(b, ['t8']), e = x => dpeEst({ ...x, dpe: null });
+      const ok1 = m2.dpe === m.dpe + e(m2) - e(m) && m2.dpe < m.dpe;
+      const c = clone(b); c.dpe = 'A'; const m3 = simulate(c, ['t11']);
+      const d = clone(b); d.dpe = 'G'; const m4 = simulate(d, ['t11']);
+      return (ok1 && m3.dpe === 0 && m4.dpe === 1) || JSON.stringify([m.dpe, m2.dpe, e(m), e(m2), m3.dpe, m4.dpe]);
     });
     t('décence énergétique : G depuis 2025, F en 2028, E en 2034, logements seulement', () => {
       const L = { type: 'Logement social' }, a = decence(L, 6, '2026-12-18'), f = decence(L, 5, '2026-12-18'), f2 = decence(L, 5, '2028-01-01'), e = decence(L, 4, '2026-12-18'), d = decence(L, 3, '2026-12-18');
@@ -105,7 +123,7 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
       const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
       const n = normState(o), T = n.config.travaux, i = T.findIndex(t => t.id === 't14');
-      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
+      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 12) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
     t('toiture solaire ou végétalisée (CCH L. 171-4) : signalée pour des travaux de structure sur un bâtiment scolaire de plus de 500 m² d\'emprise, pas pour un logement', () => {
@@ -230,7 +248,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 11) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 12) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -293,7 +311,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 11) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 12) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
