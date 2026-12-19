@@ -28,6 +28,25 @@ const { chromium, open } = require('./lib');
     t('coefficient de l\'électricité : 2,3 en 2025, 1,9 en 2026, 1,7 à partir du 1er janvier 2027', () => coefElec('2025-12-31') === 2.3 && coefElec('2026-01-01') === 1.9 && coefElec('2026-12-31') === 1.9 && coefElec('2027-01-01') === 1.7);
     t('dpeEst : énergie inconnue, consommation seule (comme avant)', () => dpeEst({ con: 240 }) === 3 && dpeEst({ con: 240, en: null }) === 3);
     t('dpeEst : gaz, la plus mauvaise des deux étiquettes (240 kWh → énergie D, climat E)', () => near(gesOf({ con: 240, en: 'gaz' }), 54.48) && dpeEst({ con: 240, en: 'gaz' }) === 4);
+    t('DPE tertiaire : échelle selon l\'usage du bâtiment (arrêté du 7 décembre 2007)', () => {
+      const c = ['Bureaux', 'Mairie', 'École', 'Crèche', 'Collège', 'EHPAD', 'Gymnase', 'Médiathèque', 'Logement social', 'Maison individuelle'].map(dpeCat).join(',');
+      return c === 'bur,bur,bur,bur,bur,cont,aut,aut,hab,hab' || c;
+    });
+    t('DPE tertiaire : classe donnée par l\'énergie seule, sur l\'échelle de l\'usage (285 kWh gaz : bureaux D, logement E)', () => {
+      const r = [dpeEst({ con: 285, en: 'gaz', dc: 'bur' }), dpeEst({ con: 285, en: 'gaz', dc: 'hab' }), dpeEst({ con: 285, en: 'gaz' }), dpeEst({ con: 300, en: 'gaz', dc: 'cont' }), dpeEst({ con: 200, en: 'gaz', dc: 'aut' })];
+      return r.join() === '3,4,4,2,3' || r.join();
+    });
+    t('DPE tertiaire : étiquette climat sur l\'échelle de l\'usage (240 kWh gaz : bureaux D, logement E)', () => {
+      const r = [gesCls({ con: 240, en: 'gaz', dc: 'bur' }), gesCls({ con: 240, en: 'gaz', dc: 'hab' }), gesCls({ con: 240, en: null, dc: 'bur' })];
+      return r.join() === '3,4,' || r.join();
+    });
+    t('DPE tertiaire : indicateur « Classe DPE » qui cite l\'échelle utilisée quand le DPE n\'est pas fourni', () => {
+      const b0 = S.parc.find(x => x.type === 'Mairie' || x.type === 'Bureaux');
+      if (!b0) return 'pas de mairie ni de bureaux dans la démonstration';
+      const b = JSON.parse(JSON.stringify(b0)); b.dpe = ''; const s = score(b);
+      const row = calcInd(b, s).find(r => r[1] === 'Classe DPE');
+      return (row && /échelle des bureaux, administration et enseignement/.test(row[2])) || JSON.stringify(row);
+    });
     t('dpeEst : électricité multipliée par 1,9 en 2026 puis 1,7 en 2027 (100 kWh → D puis C)', () => dpeEst({ con: 100, en: 'elec' }, '2026-06-01') === 3 && dpeEst({ con: 100, en: 'elec' }, '2027-01-01') === 2);
     t('émissions : réseau de chaleur sans contenu CO₂ saisi → non calculées ; contenu saisi → utilisé', () => gesOf({ con: 200, en: 'rcu' }) === null && near(gesOf({ con: 200, en: 'rcu', fe: 0.1 }), 20));
     t('énergie lue dans un fichier : libellé ou code, accents ignorés', () => enKey('Gaz naturel') === 'gaz' && enKey('fioul') === 'fioul' && enKey('Électricité') === 'elec' && enKey('pompe a chaleur') === 'pac' && enKey('Réseau de chaleur') === 'rcu' && enKey('vapeur') === null);
