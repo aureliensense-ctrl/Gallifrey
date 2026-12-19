@@ -588,6 +588,12 @@ const { chromium, open } = require('./lib');
       const a = investig(e, score(e)).find(r => /pièce rafraîchie/.test(r[0])), d = investig(c, score(c)).find(r => /pièce rafraîchie/.test(r[0]));
       return (a && /D\. 312-161/.test(a[1]) && !d) || JSON.stringify([a, d]);
     });
+    t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
+      const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
+      const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
+        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h);
+      return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
