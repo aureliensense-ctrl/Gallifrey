@@ -87,11 +87,46 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Photos des désordres jointes au désordre et reprises dans le rapport PDF ; vignettes dans Documents ; champs fichier accessibles au clavier.
 - [x] Impression d'une fiche sans la barre du dossier ni les autres onglets ; liens alignés dans les tableaux empilés sur téléphone ; espaces insécables entre nombres et unités.
 
+### Séance du 18/12 (soir, à la demande de l'utilisateur : améliorer le produit avec des recherches web)
+
+- [x] Émissions de gaz à effet de serre : énergie de chauffage par bâtiment, kgCO₂e/m²/an et t/an, étiquette climat, classe DPE estimée au double seuil, coefficient de l'électricité selon la date (1,9 en 2026, 1,7 dès le 1er janvier 2027), total du parc, CO₂ évité par les travaux simulés (fiche, PDF, Excel). Remplacement du chauffage simulé par une pompe à chaleur.
+- [x] Logements loués : échéance de décence énergétique (G depuis 2025, F en 2028, E en 2034) avant et après travaux, fiche et PDF.
+- [x] Plan pluriannuel : CO₂ émis après chaque année et tonnes évitées à la fin du plan (écran, Excel, synthèse PDF).
+- [x] Décret BACS : puissance de chauffage ou de climatisation, obligation de GTB (plus de 290 kW depuis 2025, 70 à 290 kW en 2030).
+- [x] DPE de l'ADEME : étiquette climat et énergie de chauffage reprises du DPE le plus proche.
+- [x] Décret BACS : travail « Gestion technique du chauffage (GTB) » au catalogue (25 € HT/m², 15 % d'économie, gain par défaut du guide BACS), temps de retour et dérogation au-delà de 10 ans dans l'indicateur.
+- [x] Facture énergétique estimée (€/an) : prix TTC du kWh par énergie dans les paramètres (novembre 2026), fiche, PDF, simulation (économie, temps de retour), parc, plan pluriannuel, économie et retour de chaque travail préconisé.
+- [x] Réseaux de chaleur : réseau le plus proche par l'API France Chaleur Urbaine (distance, contenu CO₂, EnR&R, périmètre prioritaire), contenu CO₂ repris pour un bâtiment raccordé, obligation de raccordement signalée.
+- [x] Projet de loi logement : adopté en nouvelle lecture à l'Assemblée le 16/12/2026, attendu au Sénat en janvier 2027 ; fiche, PDF et méthode le précisent (calendrier de la loi Climat et résilience toujours applicable).
+- [x] Travaux de structure sur un bâtiment tertiaire de plus de 500 m² d'emprise : obligation de toiture solaire ou végétalisée (CCH L. 171-4) rappelée dans les investigations.
+- [ ] Aides financières indicatives (CEE, MaPrimeRénov' Copropriété, Fonds chaleur) : toujours en attente. Recherche du 18/12 : montants CEE de la fiche BAT-TH-116 (GTB) non trouvés sur une source officielle, et éligibilité à vérifier pour un bâtiment soumis au décret BACS ; ne rien afficher sans barème officiel.
+- [ ] Projet de loi logement : à la promulgation (janvier 2027 au plus tôt), mettre à jour DECENCE (report de 3 ans pour une maison, 5 ans en copropriété, si le propriétaire s'engage à faire des travaux).
+- [ ] Prix de l'énergie : les revoir chaque trimestre (tarif bleu au 1er février et au 1er août, prix repère du gaz de la CRE chaque mois) ; prix des réseaux de chaleur (enquête AMORCE) à étudier.
+- [ ] France Chaleur Urbaine : l'API n'a pas pu être appelée depuis cette session (accès refusé) ; vérifier sur le site publié qu'une vraie consultation remplit bien le réseau le plus proche.
+
+### Séance du 19/12 (nuit, séance planifiée de 4h10, PR 94)
+
+- [x] DPE des bâtiments tertiaires : échelles énergie et climat selon l'usage (arrêté du 7 décembre 2007), classe par l'énergie seule.
+- [x] Investigations : mesurage du radon en zone 3 (établissements sensibles), diagnostic PEMD (rénovation globale > 1 000 m²), régulation par pièce au 1er janvier 2030, pièce rafraîchie et plan bleu en EHPAD, audit énergétique à la vente d'une maison E, F ou G.
+- [x] Mention A0 du DPE (bâtiment à émissions nulles) pour les DPE de logements établis à partir du 1er janvier 2027, aujourd'hui et après travaux simulés.
+- [x] Contexte du site : DPE tertiaires de l'ADEME (jeu dpe01tertiaire) pour les bâtiments non résidentiels.
+- [x] Investigations séparées (techniques / obligations réglementaires) ; obligations réglementaires du dossier (page Plan de travaux et rapport de synthèse).
+- [x] Prix du gaz : prix repère de la CRE au 1er janvier 2027 pour l'usage chauffage (0,177 €/kWh) ; électricité vérifiée (0,2001 €/kWh en option base depuis le 1er août 2026, inchangé).
+- [ ] ADEME, DPE tertiaires : l'API n'a pas pu être appelée depuis la session (accès refusé ; schéma des champs lu) ; vérifier sur le site publié qu'une mairie ou une école trouve bien ses DPE.
+- [ ] Mention A0 : à partir du 1er janvier 2027, vérifier qu'aucune précision n'a été publiée pour le bois et les réseaux de chaleur (aujourd'hui « sous réserve »).
+- [ ] Prix repère du gaz de février 2027 (publié vers le 10 janvier) et tarif bleu du 1er février 2027 : mettre à jour les prix par défaut et la migration (prix par défaut inchangé seulement).
+
 ## Questions pour l'utilisateur
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 19/12/2026 (nuit, séance planifiée de 4h10, PR 94, fusion toujours bloquée par le mode auto : PR laissée ouverte, site non republié) : échelles du DPE tertiaire (bureaux et enseignement, occupation continue, autres usages) ; mesurage du radon et diagnostic PEMD ; mention A0 du DPE 2027 ; DPE tertiaires de l'ADEME dans le contexte du site ; régulation par pièce au 1er janvier 2030 ; EHPAD (pièce rafraîchie, plan bleu) ; investigations séparées et obligations réglementaires du dossier (page et PDF) ; audit énergétique à la vente d'une maison ; prix du gaz de janvier 2027. Sources : arrêté du 7 décembre 2007, annexes 3.3.2 et 4.2.2 (aida.ineris.fr) ; ASNR, fiche radon ERP et FAQ du mesurage du radon (janvier 2026) ; ministère de la Transition écologique, page diagnostic PEMD, et article R. 126-9 du CCH (preventionbtp.fr) ; FFB, Économie Matin et Selectra sur l'arrêté du 11 juin 2026 et son rectificatif du 31 octobre 2026 (mention A0) ; data.gouv.fr et schéma data-fair du jeu ADEME dpe01tertiaire ; service-public.gouv.fr (thermostats, A18805, et audit énergétique, F37110) ; Landot avocats sur le décret n° 2025-1343 ; Cap Retraite et arrêté du 7 juillet 2005 (plan bleu) ; CRE, grille du prix repère du gaz de janvier 2027 ; Selectra, tarif bleu du 1er août 2026 ; Vie publique (projet de loi logement, état au 18/12/2026, inchangé). 135 tests unitaires (dont une consultation des bases publiques avec réponses simulées), 70 étapes de parcours, axe-core sans erreur.
+
+- 18/12/2026 (nuit, séance planifiée de 23h03, PR 94) : facture énergétique et GTB chiffrée, réseau de chaleur le plus proche (France Chaleur Urbaine), état du projet de loi logement, facture du parc et du plan pluriannuel, toiture solaire ou végétalisée (L. 171-4), économie et temps de retour de chaque travail. Sources : guide d'application du décret BACS (ministère de la Transition écologique, janvier 2026) ; Selectra, coût d'une GTB ; CRE (prix repère du gaz, novembre 2026), DGEC (prix du fioul, 23/10/2026), tarif bleu de l'électricité ; API France Chaleur Urbaine (data.gouv.fr et schéma OpenAPI) ; arrêté du 25 avril 2026 sur les contenus CO₂ des réseaux (rt-re-batiment) ; Cerema, « DPE des réseaux de chaleur et de froid » ; décret n° 2022-666 ; LCP (17/12/2026), Vie publique et Sénat sur le projet de loi logement ; Légifrance, CCH art. L. 171-4 en vigueur depuis le 28/05/2026. 117 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
+
+- 18/12/2026 (soir, avec l'utilisateur, PR 94) : améliorations du produit appuyées sur des recherches web. Émissions de CO₂ et étiquette climat, coefficient de l'électricité au 1er janvier 2027, décence énergétique des logements loués, CO₂ du plan pluriannuel, décret BACS, énergie reprise des DPE de l'ADEME ; correctif du test de clic sur le plan repris de la PR 93. Sources : arrêté du 15 septembre 2006 (annexe 4) ; ministère de la Transition écologique, communiqué du 31/08/2026 (arrêté du 19 août 2026) ; loi n° 2021-1104, art. 160 et état de la navette du projet de loi logement (Selectra, 13/12/2026) ; décret n° 2025-1343 du 26 décembre 2025 (CCH art. R. 175-2) ; schéma du jeu dpe03existant (ADEME). 106 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
 - 11-12/12/2026 (nuit, séance planifiée, PR 56 à 89, toutes fusionnées) : revue du site faute de backlog, puis les points de la « Revue du 11/12 » ci-dessus : téléphone (ordre de la fiche, 360 px sans débordement), suivi des fissures et de la flèche, analyse photo intérieure et thermographie intérieure, calendrier des inspections (.ics), check-list de terrain PDF, travaux réalisés, avis d'alerte sécurité et alerte traitée, météo et registre des vols, photos des désordres, impression, typographie. Rien de visible supprimé. 90 tests unitaires, 70 étapes de parcours, axe-core sans erreur.
 
