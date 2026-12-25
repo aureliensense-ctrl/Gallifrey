@@ -643,6 +643,13 @@ const { chromium, open } = require('./lib');
       const a = R(b), c = R(r), d = R(n), e = R(l);
       return (a && /L\. 126-31/.test(a[1]) && /14-2/.test(a[1]) && !c && d && /si le permis de construire a été déposé avant le 1er janvier 2013/.test(d[1]) && /14-2/.test(d[1]) && !e) || JSON.stringify([a && a[1], c, d && d[1], e]);
     });
+    t('Dossier technique amiante : bâtiment collectif ou ERP antérieur à 1997 (obligation), pas pour une maison ni un bâtiment récent', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Dossier technique amiante/.test(r[0]));
+      const e = clone(S.parc.find(x => x.type === 'École')); e.annee = 1970; const l = clone(S.parc.find(x => x.type === 'Logement social')); l.annee = 1965;
+      const r = clone(e); r.annee = 2005; const m = clone(S.parc.find(x => x.type === 'Maison individuelle')); m.annee = 1960;
+      const a = R(e), c = R(l);
+      return (a && /R\. 1334-29-5/.test(a[1]) && !/parties privatives/.test(a[1]) && c && /parties privatives/.test(c[1]) && !R(r) && !R(m)) || JSON.stringify([a && a[1], c && c[0], R(r), R(m)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
