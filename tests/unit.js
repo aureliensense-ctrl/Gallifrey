@@ -656,6 +656,13 @@ const { chromium, open } = require('./lib');
       const n = clone(p); delete n.site; const a = R(p);
       return (a && /L\. 125-5/.test(a[1]) && /sismicité/.test(a[1]) && /6\u00a0mois/.test(a[1]) && !R(e) && R(o) && !R(n) && ersZones(n) === null) || JSON.stringify([a, !!R(e), !!R(o), !!R(n)]);
     });
+    t('Diagnostics de vente ou de location d\'un logement selon son année (plomb avant 1949, amiante avant 1997, installations de plus de 15 ans) ; rien pour une école', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Diagnostics à fournir/.test(r[0]));
+      const m = clone(S.parc.find(x => x.type === 'Maison individuelle')); m.annee = 1935; const r = clone(m); r.annee = 2018; const l = clone(m); l.type = 'Logement social'; l.annee = 1985;
+      const a = R(m), c = R(r), d = R(l), e = S.parc.find(x => x.type === 'École');
+      return (a && /CREP/.test(a[1]) && /amiante/.test(a[1]) && /électricité et de gaz/.test(a[1]) && /assainissement/.test(a[1]) && c && !/CREP|amiante|électricité/.test(c[1]) && /DPE/.test(c[1])
+        && d && !/CREP/.test(d[1]) && /amiante/.test(d[1]) && !/assainissement/.test(d[1]) && !R(e) && oblKind(a[0]) === 2) || JSON.stringify([a && a[1], c && c[1], d && d[1]]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
