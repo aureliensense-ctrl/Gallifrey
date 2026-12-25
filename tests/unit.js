@@ -630,11 +630,12 @@ const { chromium, open } = require('./lib');
       return (a && c && !d && /une fois par mois/.test(a[1]) && /1\u00a0000\u00a0UFC\/L/.test(a[1]) && /55\u00a0°C/.test(a[1]) && x && /chaque jour/.test(x[1]) && /seuil de détection/.test(x[1])
         && y && /pompe à chaleur atteint mal 55/.test(y[1]) && reg.some(r => /légionelles/.test(r[0]))) || JSON.stringify([a, c && c[0], d, x && x[1].slice(0, 120), y && y[1].slice(-160)]);
     });
-    t('Registre public d\'accessibilité rappelé pour chaque ERP (obligation), pas pour un logement', () => {
+    t('Registre public d\'accessibilité et vérifications périodiques rappelés pour chaque ERP (obligations), pas pour un logement', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /Registre public d'accessibilité/.test(r[0]));
       const mi = S.parc.find(x => x.type === 'Mairie'), lo = S.parc.find(x => x.type === 'Logement social'), miss = S.parc.filter(x => ERP.includes(x.type) && !R(x));
       const a = R(mi);
-      return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom)]);
+      const V = b => invSplit(investig(b, score(b)))[1].find(r => /Vérifications périodiques/.test(r[0])), v = V(mi);
+      return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0 && v && /R\. 123-51/.test(v[1]) && /25 juin 1980/.test(v[1]) && !V(lo) && oblKind(v[0]) === 1) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom), v]);
     });
     t('Copropriété : DPE collectif (permis avant 2013) et projet de plan pluriannuel (plus de 15 ans) en obligations ; rien pour un immeuble de 2015', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /DPE collectif/.test(r[0]));
