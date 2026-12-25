@@ -695,7 +695,7 @@ const { chromium, open } = require('./lib');
       drawObl(); const h = $('obl') ? $('obl').innerHTML : '';
       const ord = L.every((x, i) => i === 0 || oblKind(L[i - 1][0]) < oblKind(x[0]) || (oblKind(L[i - 1][0]) === oblKind(x[0]) && L[i - 1][1].length >= x[1].length));
       const k = [oblKind("Repérage de l'amiante avant travaux (norme NF X 46-020)"), oblKind('Dossier technique amiante (DTA) à tenir à jour'), oblKind('État des risques à remettre en cas de vente ou de location'), oblKind('Audit énergétique en cas de vente'), oblKind('Registre public d\'accessibilité')].join();
-      return (L.length > 0 && n === tot && ord && k === '0,1,2,2,1' && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h) && /Avant ou pendant les travaux/.test(h))) || JSON.stringify([k, L.map(x => [oblKind(x[0]), x[0], x[1].length])]);
+      return (L.length > 0 && n === tot && ord && k === '0,1,2,2,1' && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h) && /<h3[^>]*>Avant ou pendant les travaux \(\d+\)<\/h3>/.test(h) && /<h3[^>]*>En continu/.test(h) && (h.match(/<table/g) || []).length === new Set(L.map(x => oblKind(x[0]))).size)) || JSON.stringify([k, L.map(x => [oblKind(x[0]), x[0], x[1].length])]);
     });
     t('Maison classée E, F ou G : audit énergétique obligatoire en cas de vente ; D annoncé pour 2034 ; rien en C', () => {
       const b0 = S.parc.find(x => x.type === 'Maison individuelle'); if (!b0) return 'pas de maison dans la démonstration';
