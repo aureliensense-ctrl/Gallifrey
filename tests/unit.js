@@ -664,6 +664,16 @@ const { chromium, open } = require('./lib');
       return (a && /CREP/.test(a[1]) && /amiante/.test(a[1]) && /électricité et de gaz/.test(a[1]) && /assainissement/.test(a[1]) && c && !/CREP|amiante|électricité/.test(c[1]) && /DPE/.test(c[1])
         && d && !/CREP/.test(d[1]) && /amiante/.test(d[1]) && !/assainissement/.test(d[1]) && !R(e) && oblKind(a[0]) === 2) || JSON.stringify([a && a[1], c && c[1], d && d[1]]);
     });
+    t('Entretien périodique du chauffage selon l\'énergie et la puissance (chaudière annuelle, plus de 400 kW, pompe à chaleur) ; rien pour des radiateurs électriques', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Entretien périodique du chauffage/.test(r[0]));
+      const e = clone(S.parc.find(x => x.type === 'École')); e.en = 'gaz'; e.pch = 220;
+      const g = clone(e); g.pch = 520; const q = clone(e); q.en = 'pac'; q.pch = 40; const r = clone(q); r.pch = 110; const u = clone(q); u.pch = null;
+      const l = clone(S.parc.find(x => x.type === 'Logement social')); l.en = 'fioul'; const el = clone(e); el.en = 'elec';
+      const a = R(e), c = R(g), d = R(q), f = R(r), v = R(u), h = R(l);
+      return (a && /R\. 224-41-4/.test(a[1]) && /chaque année/.test(a[1]) && /2023-641/.test(a[1]) && !/organisme accrédité/.test(a[1]) && c && /plus de 400\u00a0kW est contrôlée par un organisme accrédité/.test(c[1])
+        && d && /une année sur deux/.test(d[1]) && !/2023-641/.test(d[1]) && !/inspection tous les 5/.test(d[1]) && f && /au moins tous les 5\u00a0ans/.test(f[1]) && v && /relever la puissance/.test(v[1])
+        && h && /syndicat des copropriétaires/.test(h[1]) && !/relever la puissance/.test(h[1]) && !R(el) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], d && d[1], f && f[1], v && v[1], h && h[1], !!R(el)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
