@@ -687,6 +687,12 @@ const { chromium, open } = require('./lib');
         && de && /quelle que soit la catégorie/.test(de[1]) && dg && /quelle que soit la catégorie/.test(dg[1]) && dc && /de la 1re à la 4e catégorie/.test(dc[1]) && /Géo'DAE/.test(dc[1]) && !D(o) && !D(l) && oblKind(de[0]) === 1 && oblKind(a[0]) === 1)
         || JSON.stringify([a, fm && fm[1], de && de[1], dg && dg[1], dc && dc[1], !!D(o)]);
     });
+    t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Chaudière au fioul/.test(r[0]));
+      const m = S.parc.find(x => x.en === 'fioul'), g = clone(m); g.en = 'gaz'; const p = clone(m); p.en = 'gpl'; const c = clone(m); c.en = 'charbon';
+      const a = R(m), d = R(c);
+      return (a && /2022-8/.test(a[1]) && /300\u00a0gCO₂e/.test(a[1]) && /entretenue et réparée/.test(a[1]) && d && /au charbon :/.test(d[1]) && !R(g) && !R(p) && oblKind(a[0]) === 0) || JSON.stringify([a, d && d[1], !!R(g), !!R(p)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
