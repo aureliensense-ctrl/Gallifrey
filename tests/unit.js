@@ -699,6 +699,13 @@ const { chromium, open } = require('./lib');
       let h2 = ''; if (c) { c.type = 'Copropriété'; drawPPI(); h2 = $('ppi').innerHTML; c.type = keep; drawPPI(); }
       return (!$('ppi') || (/Collectivité : ce plan prépare/.test(h) && /Bailleur social : ce plan/.test(h) && !/PPPT/.test(h) && (!c || /PPPT/.test(h2)))) || JSON.stringify([/Collectivité/.test(h), /Bailleur/.test(h), /PPPT/.test(h), /PPPT/.test(h2)]);
     });
+    t('Affichage du DPE : ERP public de plus de 250 m² (classe saisie ou diagnostic à faire) ; rien sous 250 m², pour des bureaux ni un logement', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Affichage du DPE/.test(r[0]));
+      const m = clone(S.parc.find(x => x.type === 'Mairie')); m.surf = 1200; m.dpe = 'D'; const n = clone(m); n.dpe = ''; const p = clone(m); p.surf = 200;
+      const o = clone(S.parc.find(x => x.type === 'Bureaux')); o.surf = 2000; const l = S.parc.find(x => x.type === 'Logement social');
+      const a = R(m), c = R(n);
+      return (a && /L\. 126-30/.test(a[1]) && /Classe D saisie/.test(a[1]) && c && /faire réaliser le diagnostic/.test(c[1]) && !R(p) && !R(o) && !R(l) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], !!R(p), !!R(o)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
