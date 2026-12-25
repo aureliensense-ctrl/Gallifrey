@@ -652,8 +652,14 @@ const { chromium, open } = require('./lib');
       return (defaultConfig().prix.gaz === .177 && ga && ga.gaz === .177 && gb && gb.gaz === .15) || JSON.stringify([ga, gb]);
     });
     t('Financements : propriétaire probable selon le type de bâtiment', () => {
-      const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux'].map(ownOf).join();
-      return r === 'pub,pub,pub,soc,part,ent' || r;
+      const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux', 'Copropriété', 'Résidence en copropriété'].map(ownOf).join();
+      return r === 'pub,pub,pub,soc,part,ent,copro,copro' || r;
+    });
+    t('Copropriété : traitée comme du logement ; MaPrimeRénov\' Copropriété (gain de 35 %) au lieu des aides individuelles', () => {
+      const b = clone(S.parc.find(x => x.type === 'Logement social' && num(x.con) > 300)); b.type = 'Copropriété'; const s = score(b), m2 = simulate(b, ['t11']), L = finList(b, s.m, m2), n = L.map(x => x[0]);
+      const mp = L.find(x => /MaPrimeRénov' Copropriété/.test(x[0]));
+      return (dpeCat(b.type) === 'hab' && !dtSoumis(b) && mp && /35\u00a0%/.test(mp[1]) && /condition remplie/.test(mp[1]) && /taux de 45/.test(mp[1]) && /sortie de passoire/.test(mp[1])
+        && !n.some(x => /rénovation d'ampleur|Fonds chaleur|Éco-prêt logement social/.test(x)) && n.some(x => /CEE/.test(x))) || JSON.stringify(L.map(x => [x[0], x[1].slice(-140)]));
     });
     t('Financements : pistes et conditions vérifiées sur les travaux simulés, sans montant d\'aide inventé', () => {
       const e = S.parc.find(x => x.type === 'École'), mi = S.parc.find(x => x.type === 'Maison individuelle'), so = S.parc.find(x => x.type === 'Logement social');
