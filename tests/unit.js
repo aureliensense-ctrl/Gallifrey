@@ -687,6 +687,14 @@ const { chromium, open } = require('./lib');
         && de && /quelle que soit la catégorie/.test(de[1]) && dg && /quelle que soit la catégorie/.test(dg[1]) && dc && /de la 1re à la 4e catégorie/.test(dc[1]) && /Géo'DAE/.test(dc[1]) && !D(o) && !D(l) && oblKind(de[0]) === 1 && oblKind(a[0]) === 1)
         || JSON.stringify([a, fm && fm[1], de && de[1], dg && dg[1], dc && dc[1], !!D(o)]);
     });
+    t('Lieu de travail : vérifications électriques, aération et incendie pour les bâtiments non résidentiels, extincteurs calculés ; rien pour un logement', () => {
+      const W = b => invSplit(investig(b, score(b)))[1].find(r => /^Lieu de travail/.test(r[0]));
+      const P = k => S.parc.find(x => x.type === k), o = clone(P('Bureaux')), e = P('École'), l = P('Logement social'), m = P('Maison individuelle');
+      o.surf = 2100; o.niv = 3; const w = W(o), u = clone(o); u.surf = 300; u.niv = 4; const wu = W(u), we = W(e);
+      return (w && /R\. 4226-16/.test(w[1]) && /26 décembre 2011/.test(w[1]) && /8 octobre 1987/.test(w[1]) && /R\. 4227-39/.test(w[1]) && /au moins 11 pour/.test(w[1]) && !/règlement des ERP/.test(w[1])
+        && wu && /au moins 4 pour/.test(wu[1]) && we && /règlement des ERP/.test(we[1]) && !W(l) && !W(m) && oblKind(w[0]) === 1)
+        || JSON.stringify([w && w[1], wu && wu[1], !!we, !!W(l), !!W(m)]);
+    });
     t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /Chaudière au fioul/.test(r[0]));
       const m = S.parc.find(x => x.en === 'fioul'), g = clone(m); g.en = 'gaz'; const p = clone(m); p.en = 'gpl'; const c = clone(m); c.en = 'charbon';
