@@ -258,7 +258,7 @@ footer{font-size:13px;color:var(--mute)}
   </div>
 </div></section>
 
-<section class="band" id="ppiband"><div class="wrap" id="ppi"></div><div class="wrap" id="insp" style="margin-top:36px"></div><div class="wrap" id="obl" style="margin-top:36px"></div></section>
+<section class="band" id="ppiband"><div class="wrap" id="ppi"></div><div class="wrap" id="insp" style="margin-top:36px"></div><div class="wrap" id="obl" style="margin-top:36px"></div><div class="wrap" id="ech" style="margin-top:36px"></div></section>
 
 <section class="band no-client" id="objband"><div class="wrap" id="obj"></div></section>
 
@@ -1016,7 +1016,7 @@ function render0(){
  document.body.classList.toggle('client',!!ui.client);
  {const v=new Date(document.lastModified),C=S.config;$('foot').innerHTML=`<p style="margin:0 0 8px">${esc(C.societe)} · ${esc(C.sousTitre)}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}${C.contact?' Contact : '+esc(C.contact)+'.':''}</p>
  <details class="small"><summary style="cursor:pointer">Données personnelles et mentions</summary><p style="margin:6px 0 0">Ce site ne dépose aucun cookie et ne mesure pas l'audience. ${ui.mode==="shared"?"Les données sont enregistrées dans l'espace partagé de l'équipe.":ui.client?"Les données affichées viennent du lien reçu : elles ne sont enregistrées nulle part.":"Les données saisies restent dans ce navigateur ; une sauvegarde se télécharge dans « Paramètres »."} Les images du drone sont floutées (visages, plaques) avant diffusion, conformément au RGPD. Seules l'adresse et les coordonnées des bâtiments (jamais leur nom ni le client) sont envoyées aux services publics consultés (Base adresse nationale, Géorisques, ADEME, IGN, BRGM) et à Open-Meteo pour la météo du vol. Éditeur : ${esc(C.societe)}${C.contact?' ('+esc(C.contact)+')':''}. Hébergement : GitHub Pages (GitHub Inc.).</p></details>`}
- applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObl();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
+ applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObl();drawEch();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
 
@@ -2096,6 +2096,32 @@ function makeICS(L,D){const e=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g
  const ev=L.map(({b,s,n,cl})=>{const d=n.d.replace(/-/g,''),e2=new Date(n.d+'T12:00:00');e2.setDate(e2.getDate()+1);
   return ['BEGIN:VEVENT',`UID:${b.id}-${d}@gallifrey`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${isoD(e2).replace(/-/g,'')}`,`SUMMARY:${e('Inspection drone : '+b.nom)}`,`LOCATION:${e(b.adresse)}`,`DESCRIPTION:${e(`Indice ${fmt(s.G)}/100 (${cl[0]}). Motif : ${n.why}. Dernier relevé : ${frDate(lastDrone(b))||'aucun'}. Client : ${b.client}.`)}`,'END:VEVENT']});
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gallifrey Droning Diagnostic//FR','CALSCALE:GREGORIAN',`X-WR-CALNAME:${e('Inspections '+D)}`,...ev.flat(),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'}
+/* agenda iCalendar générique : un évènement sur la journée par élément {uid, d (AAAA-MM-JJ), sum, desc} */
+function icsCal(name,E){const e=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n'),now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const fold=l=>{const o=[];let c='',n=0;for(const ch of l){const k=new TextEncoder().encode(ch).length;if(n+k>(o.length?74:75)){o.push(c);c='';n=0}c+=ch;n+=k}o.push(c);return o.join('\r\n ')};
+ const ev=E.map(x=>{const d=x.d.replace(/-/g,''),e2=new Date(x.d+'T12:00:00');e2.setDate(e2.getDate()+1);
+  return ['BEGIN:VEVENT',`UID:${x.uid}@gallifrey`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${isoD(e2).replace(/-/g,'')}`,`SUMMARY:${e(x.sum)}`,`DESCRIPTION:${e(x.desc)}`,'END:VEVENT']});
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gallifrey Droning Diagnostic//FR','CALSCALE:GREGORIAN',`X-WR-CALNAME:${e(name)}`,...ev.flat(),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'}
+/* échéances réglementaires datées et à venir : décret BACS (70 à 290 kW), décence énergétique des logements loués,
+   décret tertiaire (déclaration OPERAT avant le 30 septembre, prochain objectif non atteint), régulation par pièce */
+function echeances(B,d=today()){const out=[],add=(dt,t,b,txt)=>{if(dt>d)out.push({d:dt,t,b,txt})},y=+d.slice(0,4),op=`${d.slice(5)>"09-30"?y+1:y}-09-30`;
+ B.forEach(b=>{const s=score(b),m=s.m,x=bacs(b),di=dpeIdxOf(m),dc=decence(b,di,d);
+  if(x&&x.k==="2030")add("2030-01-01","Système d'automatisation et de contrôle du chauffage (décret BACS)",b,x.txt);
+  if(dc&&!dc.ok&&!dc.past)add(`${dc.an}-01-01`,`Logement loué classé ${DPEL[di]} : plus de nouveau bail ni de renouvellement (décence énergétique)`,b,dc.txt);
+  if(dtSoumis(b)){add(op,"Décret tertiaire : déclaration annuelle des consommations sur OPERAT",b,"consommations de l'année écoulée, à déclarer avant le 30 septembre");
+   const c=dtCalc(b,m),o=c&&c.obj.find(o=>!o.ok);if(o)add(`${o.an}-12-31`,`Décret tertiaire : objectif de −${o.p} %`,b,`consommation à ramener à ${fmt(o.c)} kWh/m²/an (aujourd'hui ${fmt(c.now)})`)}
+  if(investig(b,s).some(r=>/^Régulation automatique/.test(r[0])))add("2030-01-01","Régulation automatique de la température par pièce ou par zone",b,"obligatoire dans les bâtiments existants au 1er janvier 2030 (travaux de chauffage préconisés)")});
+ return out.sort((a,c)=>a.d.localeCompare(c.d)||a.t.localeCompare(c.t))}
+function echGroups(B){const M=new Map();echeances(B).forEach(x=>{const k=x.d+"|"+x.t;if(!M.has(k))M.set(k,{d:x.d,t:x.t,L:[]});M.get(k).L.push(x)});return[...M.values()]}
+function drawEch(){const el=$('ech');if(!el)return;const B=inDos(),D=ui.dossier;if(B.length<2){el.innerHTML='';return}const G=echGroups(B),bo=B.filter(b=>{const x=bacs(b);return x&&x.k==="oui"}),dg=B.filter(b=>{const c=decence(b,dpeIdxOf(meas(b)));return c&&c.past});if(!G.length&&!bo.length&&!dg.length){el.innerHTML='';return}
+ const op=matchMedia('(min-width:901px)').matches,dl=d=>/-12-31$/.test(d)?"Année "+d.slice(0,4):frDate(d);
+ const bl=L=>{const a=L.map((x,i)=>`<button class="link" style="padding:0" data-ech="${esc(x.b.id)}" title="${esc(x.b.nom+" : "+x.txt)}">${esc(x.b.nom)}</button>${i<L.length-1?',':''}`).join(' ');return L.length>4&&!op?`<details><summary style="cursor:pointer;min-height:24px">${L.length} bâtiments</summary>${a}</details>`:a};
+ el.innerHTML=`<h2>Échéances réglementaires du dossier</h2><p class="mute" style="max-width:62ch">Dates à venir fixées par un texte pour les bâtiments du dossier, à reporter dans le plan pluriannuel et le budget. Le détail est dans la fiche de chaque bâtiment.</p>
+ <div class="scroll"><table class="stack" style="table-layout:fixed"><thead><tr><th style="width:9em">Échéance</th><th style="width:42%">Obligation</th><th>Bâtiments concernés</th></tr></thead><tbody>${G.map(g=>`<tr><td><b>${dl(g.d)}</b></td><td>${esc(g.t)}</td><td>${bl(g.L)}</td></tr>`).join('')}</tbody></table></div>
+ ${bo.length||dg.length?`<p class="small" style="margin:10px 0 0"><b>Déjà en vigueur :</b> ${[bo.length?`système d'automatisation et de contrôle du chauffage obligatoire depuis le 1er janvier 2025 au-delà de 290\u00a0kW (${bo.map(b=>esc(b.nom)).join(", ")})`:"",dg.length?`logement classé G non décent depuis le 1er janvier 2025 s'il est loué (${dg.map(b=>esc(b.nom)).join(", ")})`:""].filter(Boolean).join(" ; ")}.</p>`:''}
+ <div class="bar"><button class="sm" id="echics">Ajouter ces échéances à mon agenda (.ics)</button><span class="small mute">Un rappel par échéance, avec les bâtiments concernés.</span></div>`;
+ el.querySelectorAll('[data-ech]').forEach(x=>x.onclick=()=>select(x.dataset.ech,true));
+ $('echics').onclick=()=>saveFile(`ECHEANCES_${slug(D||'dossier')}_${stamp()}.ics`,new Blob([icsCal("Échéances réglementaires "+(D||""),G.map(g=>({uid:`ech-${g.d}-${slug(g.t)}-${slug(D||'dossier')}`,d:g.d,sum:g.t,desc:g.L.map(x=>x.b.nom+" : "+x.txt).join("\n")})))],{type:'text/calendar'}))}
 /* obligations réglementaires du dossier : chaque obligation avec les bâtiments concernés, de la plus fréquente à la plus rare */
 /* moment où l'obligation se présente : 0 avant ou pendant les travaux, 1 en continu (registres, contrôles périodiques), 2 à la vente ou à la location */
 const OBL_K=["Avant ou pendant les travaux","En continu (registres, contrôles)","À la vente ou à la location"];
@@ -2139,7 +2165,7 @@ const MOPT=[
  ["Garde-corps","Photo et LiDAR",["Repérage des balcons, terrasses, coursives et toitures accessibles","Hauteur mesurée depuis la zone de stationnement","Absence, hauteur insuffisante ou corrosion notées"],"NF P 01-012 : 1 m minimum ; absent ou trop bas = alerte sécurité","Garde-corps à reprendre, au mètre linéaire"],
  ["Intérieur","Drone à cage (sans GPS), LiDAR et photo",["Vol pièce par pièce, portes ouvertes","Murs, plafonds, escaliers, gaines techniques, combles","Fissures, traces d'humidité, éléments dégradés localisés dans la pièce"],"Mêmes seuils que l'extérieur","Pièces, cloisons et dalles dans la maquette IFC, désordres intérieurs"],
  ["Confort et qualité de l'air","Sondes T°, humidité, CO₂",["Pose pour 7 jours dans les locaux occupés","Import du fichier des sondes dans la fiche","Calcul de l'indice de confinement ICONE"],"NF EN 16798-1 (confort), ICONE (CSTB), décret 2022-1689","Notes de confort et d'air, travaux de ventilation"],
- ["Investigations réglementaires","Hors drone : diagnostiqueur certifié",["Amiante avant travaux si permis de construire avant juillet 1997","Plomb si construit avant 1949","Surveillance de l'air intérieur pour les établissements recevant des enfants"],"NF X 46-020, CSP R. 1334-15, décret 2022-1689","Liste dans la fiche, rubrique « Investigations à prévoir »"]];
+ ["Investigations réglementaires","Hors drone : diagnostiqueur certifié",["Amiante avant travaux si permis de construire avant juillet 1997","Plomb si construit avant 1949","Surveillance de l'air intérieur pour les établissements recevant des enfants"],"NF X 46-020, CSP R. 1334-15, décret 2022-1689","Liste dans la fiche, onglet « Travaux et coût » : obligations réglementaires à vérifier, classées par moment"]];
 /* météo du vol (Open-Meteo, sans clé) : heures de vol possibles (vent, rafales, pluie, de jour) et créneaux de thermographie
    (nuit ou petit matin sans soleil sur les façades, au sec depuis 36 h, écart d'au moins 10 °C avec l'intérieur) */
 const hRng=L=>{const out=[];L.forEach(h=>{const l=out[out.length-1];if(l&&l[1]===h)l[1]=h+1;else out.push([h,h+1])});return out.map(([a,b])=>`${a} h–${b} h`).join(', ')};

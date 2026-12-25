@@ -706,6 +706,16 @@ const { chromium, open } = require('./lib');
       const a = R(m), c = R(n);
       return (a && /L\. 126-30/.test(a[1]) && /Classe D saisie/.test(a[1]) && c && /faire réaliser le diagnostic/.test(c[1]) && !R(p) && !R(o) && !R(l) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], !!R(p), !!R(o)]);
     });
+    t('Échéances réglementaires du dossier : dates à venir triées (OPERAT, décence, BACS 2030, objectif tertiaire), déjà en vigueur, agenda .ics', () => {
+      const B = inDos(), G = echGroups(B), d = G.map(g => g.d), sorted = d.every((x, i) => !i || d[i - 1] <= x);
+      const ti = B.find(x => x.nom === 'Groupe scolaire des Tilleuls'), bacs30 = G.find(g => /décret BACS/.test(g.t)), opr = G.find(g => /OPERAT/.test(g.t));
+      const past = echeances(B, '2031-01-01').every(x => x.d > '2031-01-01');
+      drawEch(); const h = $('ech') ? $('ech').innerHTML : '';
+      const ics = icsCal('Test', G.map(g => ({ uid: 'u-' + g.d, d: g.d, sum: g.t, desc: 'x' })));
+      return (G.length >= 3 && sorted && d.every(x => x > today()) && bacs30 && bacs30.d === '2030-01-01' && bacs30.L.some(x => x.b === ti) && opr && /-09-30$/.test(opr.d) && past
+        && (!$('ech') || (/Échéances réglementaires du dossier/.test(h) && /Déjà en vigueur/.test(h) && /echics/.test(h))) && (ics.match(/BEGIN:VEVENT/g) || []).length === G.length && /DTSTART;VALUE=DATE:20300101/.test(ics))
+        || JSON.stringify([G.map(g => [g.d, g.t, g.L.length]), sorted, past]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
