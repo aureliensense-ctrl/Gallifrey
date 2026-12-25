@@ -693,6 +693,12 @@ const { chromium, open } = require('./lib');
       const a = R(m), d = R(c);
       return (a && /2022-8/.test(a[1]) && /300\u00a0gCO₂e/.test(a[1]) && /entretenue et réparée/.test(a[1]) && d && /au charbon :/.test(d[1]) && !R(g) && !R(p) && oblKind(a[0]) === 0) || JSON.stringify([a, d && d[1], !!R(g), !!R(p)]);
     });
+    t('Plan pluriannuel : notes selon les propriétaires du dossier (collectivité, bailleur social ; copropriété seulement s\'il y en a une)', () => {
+      drawPPI(); const h = $('ppi') ? $('ppi').innerHTML : '';
+      const B = inDos(), c = B.find(x => x.type === 'Résidence Les Peupliers' || x.nom === 'Résidence Les Peupliers'), keep = c && c.type;
+      let h2 = ''; if (c) { c.type = 'Copropriété'; drawPPI(); h2 = $('ppi').innerHTML; c.type = keep; drawPPI(); }
+      return (!$('ppi') || (/Collectivité : ce plan prépare/.test(h) && /Bailleur social : ce plan/.test(h) && !/PPPT/.test(h) && (!c || /PPPT/.test(h2)))) || JSON.stringify([/Collectivité/.test(h), /Bailleur/.test(h), /PPPT/.test(h), /PPPT/.test(h2)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
