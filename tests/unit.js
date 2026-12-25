@@ -650,6 +650,12 @@ const { chromium, open } = require('./lib');
       const a = R(e), c = R(l);
       return (a && /R\. 1334-29-5/.test(a[1]) && !/parties privatives/.test(a[1]) && c && /parties privatives/.test(c[1]) && !R(r) && !R(m)) || JSON.stringify([a && a[1], c && c[0], R(r), R(m)]);
     });
+    t('État des risques : logement ou bureaux en zone sismique, radon 3 ou argiles moyennes à fortes (obligation) ; rien sans consultation Géorisques ni pour une école', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /État des risques/.test(r[0]));
+      const p = S.parc.find(x => x.type === 'Logement social' && x.site), e = S.parc.find(x => x.type === 'École' && x.site), o = S.parc.find(x => x.type === 'Bureaux' && x.site);
+      const n = clone(p); delete n.site; const a = R(p);
+      return (a && /L\. 125-5/.test(a[1]) && /sismicité/.test(a[1]) && /6\u00a0mois/.test(a[1]) && !R(e) && R(o) && !R(n) && ersZones(n) === null) || JSON.stringify([a, !!R(e), !!R(o), !!R(n)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
