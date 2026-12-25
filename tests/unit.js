@@ -636,6 +636,13 @@ const { chromium, open } = require('./lib');
       const a = R(mi);
       return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom)]);
     });
+    t('Copropriété : DPE collectif (permis avant 2013) et projet de plan pluriannuel (plus de 15 ans) en obligations ; rien pour un immeuble de 2015', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /DPE collectif/.test(r[0]));
+      const b = clone(S.parc.find(x => x.type === 'Logement social')); b.type = 'Copropriété'; b.annee = 1975;
+      const r = clone(b); r.annee = 2015; const n = clone(b); n.annee = 0; const l = clone(b); l.type = 'Logement social';
+      const a = R(b), c = R(r), d = R(n), e = R(l);
+      return (a && /L\. 126-31/.test(a[1]) && /14-2/.test(a[1]) && !c && d && /si le permis de construire a été déposé avant le 1er janvier 2013/.test(d[1]) && /14-2/.test(d[1]) && !e) || JSON.stringify([a && a[1], c, d && d[1], e]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
