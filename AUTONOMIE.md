@@ -123,7 +123,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Obligations : surveillance des légionelles dans l'eau chaude sanitaire (arrêté du 1er février 2010) et registre public d'accessibilité des ERP (arrêté du 19 avril 2017).
 - [x] Rénovation globale : objectif « classe A ou B » (rénovation performante, CCH L. 111-1) au lieu de « niveau RE2020 », réservée au neuf.
 - [ ] Prix des réseaux de chaleur : aucune source récente trouvée (dernière enquête AMORCE en ligne : 2015 ; le SDES ne publie pas de prix) ; à reprendre si France Chaleur Urbaine expose un prix par réseau.
-- [ ] Pompe à chaleur : la simulation applique ×0,4 même si le bâtiment est déjà chauffé par pompe à chaleur ; n'appliquer le gain qu'aux énergies fossiles et à l'électricité directe.
+- [x] Pompe à chaleur déjà en place : le gain du changement d'énergie (×0,4) n'est plus compté (remplacement : consommation inchangée ; rénovation globale : ×0,375).
 
 ## Questions pour l'utilisateur
 

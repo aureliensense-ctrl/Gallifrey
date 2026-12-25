@@ -54,6 +54,11 @@ const { chromium, open } = require('./lib');
       const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']);
       return (m2.en === 'pac' && gesOf(m2) < gesOf(m) * 0.25 && epOf(m2, '2027-01-01') < epOf(m, '2027-01-01')) || JSON.stringify([m.en, m2.en, gesOf(m), gesOf(m2)]);
     });
+    t('simulation : bâtiment déjà chauffé par pompe à chaleur, le gain du changement d\'énergie n\'est pas compté', () => {
+      const b = clone(inDos().find(x => x.en === 'gaz')); b.en = 'pac'; const m = meas(b), a = simulate(b, ['t8']), c = simulate(b, ['t11']);
+      const g = clone(b); g.en = 'gaz'; const d = simulate(g, ['t8']);
+      return (a.con === m.con && near(c.con, m.con * 0.375) && near(d.con, m.con * 0.4) && c.dpe === 1) || JSON.stringify([m.con, a.con, c.con, d.con]);
+    });
     t('simulation : énergie inconnue, le remplacement du chauffage ne change pas d\'énergie', () => { const b = clone(inDos()[0]); delete b.en; const m2 = simulate(b, ['t8']); return m2.en === null && gesOf(m2) === null; });
     t('effet lisible : « en=pac » devient « chauffage → pompe à chaleur »', () => effTxt('con*0.5; en=pac').includes('chauffage → pompe à chaleur'));
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
