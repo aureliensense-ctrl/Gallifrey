@@ -93,7 +93,7 @@ body.isadm .admtag{display:inline-block}
 @media(max-width:900px){.simbar{display:flex;position:sticky;bottom:10px;z-index:5;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}.simbar b{font-size:20px}.grid,.grid2{grid-template-columns:minmax(0,1fr)}
 /* Téléphone : l'état avant les réglages et la saisie (classement avant la pondération ; notes et maquette avant la fiche d'identité) */
 .pgrid,.fsyn{display:flex;flex-direction:column;align-items:stretch;gap:0}.pgrid>div>*,.pgrid>div,.fsyn>div,.fsyn>#fleft>*{min-width:0}.pgrid>div:first-child,.fsyn>#fleft{display:contents}.pgrid>div:first-child>.box{order:2;margin-top:20px}.pgrid>div:last-child{order:1;margin-top:20px}
-.fsyn>#fleft>*{order:2}.fsyn>#fleft>:nth-child(2){order:0}.fsyn>div:last-child{order:1}.fsyn>#fleft>#fsite{order:3}.fsyn>#fleft>:first-child{order:4}}
+.fsyn>#fleft>*{order:2}.fsyn>#fleft>:nth-child(2){order:0}.fsyn>div:last-child{order:1}.fsyn>#fleft>#fsite{order:3}.fsyn>#fleft>:first-child{order:4}.fsyn.fnew>#fleft>:first-child{order:-1}}
 .map{background:var(--ground);border-radius:14px;overflow:hidden}
 .map svg{display:block;width:100%;height:auto}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -556,6 +556,7 @@ const inp=(f,v,type="text",extra="")=>`<input data-f="${f}" type="${type}" value
 function drawFiche(){
  const b=cur();if(!b){$('fhead').innerHTML='<p>Aucun bâtiment dans le parc.</p>';$('ftabs').innerHTML=$('fleft').innerHTML=$('fbottom').innerHTML=$('fhist').innerHTML=$('fdes').innerHTML=$('fdes2').innerHTML='';return}
  const s=score(b),m=s.m,[l,c]=cls(s.G),pos=ranked().findIndex(x=>x.b.id===b.id)+1,A=ui.admin;
+ if(ui.newB&&ui.newB!==b.id)ui.newB=null;document.querySelector('.fsyn')?.classList.toggle('fnew',!!ui.newB);
  $('fhead').innerHTML=`<div class="fhead"><div><p class="mute small" style="margin:0">${inDos().length>1?`Fiche bâtiment · rang ${pos} sur ${inDos().length}`:'Bâtiment isolé'}${lastDrone(b)?` · dernier relevé drone le ${frDate(lastDrone(b))}`:''}</p><h2 style="margin:4px 0" id="fnom" tabindex="-1">${esc(b.nom)}</h2><p class="mute" style="margin:0">${esc(b.adresse)} · client : ${esc(b.client)}</p></div>
   <div style="text-align:right"><div class="big">${fmt(s.G)}<span style="font-size:22px;color:var(--mute)">/100</span></div><span class="badge" style="background:${c}">${l}</span><div class="small mute" style="margin-top:8px">Prochaine inspection : <b style="color:var(--ink)">${nextInsp(b,s).txt}</b></div></div></div>
   <div class="bar" style="margin:-4px 0 18px"><button class="main" id="pdfbtn">Rapport PDF pour le client</button><button id="linkbtn">Copier le lien</button></div>
@@ -572,7 +573,7 @@ function drawFiche(){
   if(i.id==="dpe"){u="";cell=A?`<select data-f="dpe" style="width:auto"><option value="">Estimée : ${DPEL[dpeEst(m)]}</option>${[...DPEL].map(x=>`<option ${b.dpe===x?'selected':''}>${x}</option>`).join('')}</select>`:m.dpe!=null?`<b>${DPEL[m.dpe]}</b>`:`${DPEL[dpeEst(m)]} <span class="small mute">(estimée)</span>`}
   else cell=A&&sensor?`<input data-f="${fk}" type="number" step="any" value="${esc(raw??'')}" placeholder="non mesuré" style="width:96px">`:raw==null?'<span class="mute">non mesuré</span>':fmt(raw,1);
   return `<tr><td>${esc(lab)}</td><td>${esc(i.src)}</td><td class="r">${cell} ${raw==null&&i.id!=="dpe"&&!A?'':esc(u)}</td><td class="r">${v==null?'—':`<span class="dot" style="background:${cls(v)[1]}"></span>${fmt(v)}${v>0&&v<50?'<br><span class="small" style="color:var(--p-tx)">seuil dépassé</span>':''}`}</td></tr>`}).join('');
- $('fleft').innerHTML=`<div class="card">${ident}</div>
+ $('fleft').innerHTML=`<div class="card">${ui.newB&&A?`<p class="small" style="margin:0 0 10px"><b>Nouveau bâtiment :</b> saisissez son nom, son adresse, son type, son année et ses dimensions ; l'indice et les préconisations se mettent à jour à chaque saisie.</p>`:''}${ident}</div>
   <div class="card"><h3>Notes par bloc</h3><p class="small mute" style="margin:-4px 0 10px">${esc($('wform').textContent)}</p><div class="blocks">${["P","F","E"].map(k=>`<div class="blk"><span>${BL[k]}</span><span class="meter"><i style="width:${s[k]}%;background:${cls(s[k])[1]}"></i></span><span>${fmt(s[k])}</span></div>`).join('')}</div>${(()=>{const W=S.config.W,t=W.p+W.f+W.e||1,raw=(W.p*s.P+W.f*s.F+W.e*s.E)/t,f=x=>fmt(x/t,2);
    return `<p class="small" style="margin:10px 0 0">Calcul : ${f(W.p)} × ${fmt(s.P,1)} + ${f(W.f)} × ${fmt(s.F,1)} + ${f(W.e)} × ${fmt(s.E,1)} = <b>${fmt(raw,1)}</b>${Math.round(raw)!==Math.round(s.G)||s.alerte?'':`, arrondi à ${fmt(s.G)}`}${s.alerte&&s.G>raw+0.5?` ; alerte sécurité : l'indice est relevé au plancher d'urgence, <b>${fmt(s.G)}</b>`:''}.</p>`})()}
   <h3 style="margin-top:18px">Indicateurs calculés</h3><table class="stack"><thead><tr><th>Bloc</th><th>Indicateur</th><th>Valeur</th></tr></thead><tbody>${calcInd(b,s).map(r=>`<tr><td class="small mute">${r[0]}</td><td>${r[1]}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</tbody></table></div>
@@ -976,8 +977,8 @@ $('admin').addEventListener('click',e=>{
  else if(el.id==="addtv"){C.travaux.push({id:"t"+uid(),nom:"Nouveaux travaux",desc:"",ind:"con",op:">=",seuil:200,eff:"",base:"forfait",unite:"forfait",pu:0});changed()}
  else if(el.dataset.editb){select(el.dataset.editb,true)}
  else if(el.dataset.delb){askConfirm(`Supprimer « ${S.parc.find(b=>b.id===el.dataset.delb)?.nom} » et tout son historique ?`,()=>{S.parc=S.parc.filter(b=>b.id!==el.dataset.delb);changed()})}
- else if(el.id==="addb"){const b=newBuilding(ui.dossier||"Nouveau dossier");select(b.id,true);changed();toast("Bâtiment ajouté : complétez sa fiche")}
- else if(el.id==="adddos"){const d=$('newdos').value.trim();if(!d){toast("Donnez un nom au dossier");return}if(dossiers().includes(d)){toast("Ce dossier existe déjà");return}const b=newBuilding(d);ui.dossier=d;ui.sel=b.id;changed();select(b.id,true);toast("Dossier créé avec un premier bâtiment")}
+ else if(el.id==="addb"){const b=newBuilding(ui.dossier||"Nouveau dossier");ui.newB=b.id;ui.tab="syn";select(b.id,true);changed();toast("Bâtiment ajouté : saisissez son nom et son adresse");focusNom()}
+ else if(el.id==="adddos"){const d=$('newdos').value.trim();if(!d){toast("Donnez un nom au dossier");return}if(dossiers().includes(d)){toast("Ce dossier existe déjà");return}const b=newBuilding(d);ui.dossier=d;ui.sel=b.id;ui.newB=b.id;ui.tab="syn";changed();select(b.id,true);toast("Dossier créé avec un premier bâtiment : saisissez son nom et son adresse");focusNom()}
  else if(el.id==="xtpl"){exportXlsx(true)}else if(el.id==="xexp"){exportXlsx(false)}
  else if(el.id==="ximpok"){applyImport()}else if(el.id==="ximpno"){IMP=null;$('ximpprev').innerHTML=''}
  else if(el.id==="txreset"){askConfirm("Remettre tous les textes d'origine ?",()=>{C.textes=defaultTextes();changed()})}
@@ -997,7 +998,8 @@ function drawMethod(){const C=S.config;
 /* ---------- rendu global ---------- */
 let lastB=null,lastSig='';
 /* le champ qui a le curseur le retrouve après un nouveau rendu (Tab d'un champ à l'autre) */
-function focusKey(){const a=document.activeElement;if(!a||a===document.body||a.type==="file")return null;if(a.id)return '#'+CSS.escape(a.id);for(const at of a.attributes)if(at.name.startsWith('data-'))return `${a.tagName}[${at.name}="${CSS.escape(at.value)}"]`;return null}
+/* identifiant stable de l'élément qui a le focus ; les identifiants chpN, posés pour relier un libellé à son champ, changent à chaque rendu */
+function focusKey(){const a=document.activeElement;if(!a||a===document.body||a.type==="file")return null;if(a.id&&!/^chp\d+$/.test(a.id))return '#'+CSS.escape(a.id);for(const at of a.attributes)if(at.name.startsWith('data-'))return `${a.tagName}[${at.name}="${CSS.escape(at.value)}"]`;return a.id?'#'+CSS.escape(a.id):null}
 function render(){
  if(ui.rendering){ui.again=true;return}ui.rendering=true;const fk=focusKey(),ae=document.activeElement,txt=fk&&/^(text|search|number|textarea|)$/.test(ae.type||'')&&'value' in ae?[ae.value,ae.selectionStart,ae.selectionEnd]:null;
  try{render0()}finally{ui.rendering=false}
@@ -1105,6 +1107,8 @@ function drawDos(solo){const D=dossiers();
  $('dossel').onchange=e=>{ui.dossier=e.target.value;ui.sel=null;render()};
 }
 function freeSpot(){const R0=inDos().map(rectOf);for(let y=60;y<=440;y+=60)for(let x=70;x<=740;x+=70){if(Math.abs(x-407)<60||Math.abs(y-237)<40)continue;if(!R0.some(([a,b,w,h])=>x>a-60&&x<a+w+60&&y>b-40&&y<b+h+40))return[x,y]}return[400,120]}
+/* bâtiment qui vient d'être ajouté : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone */
+function focusNom(){setTimeout(()=>{const n=document.querySelector('#fleft [data-f="nom"]');if(n){n.focus({preventScroll:true});n.select();n.scrollIntoView({block:'center'})}},30)}
 function newBuilding(dossier){const keep=ui.dossier;ui.dossier=dossier;const[x,y]=freeSpot();ui.dossier=keep;
  const b={id:"b"+uid(),dossier,x,y,nom:"Nouveau bâtiment",adresse:"Adresse, code postal ville",client:"Client",type:Object.keys(S.config.types)[0]||"Bureaux",annee:2000,surf:1000,occ:50,niv:2,L:30,P:15,temp:20,hum:50,co2:800,con:150,note:"",des:[],hist:[]};
  S.parc.push(normB(b));ui.scanned.add(b.id);ui.dossier=dossier;ui.sel=b.id;return b}
@@ -2329,8 +2333,8 @@ const TOUR=[
 {const DEF=new Set(["Nouveau bâtiment","Adresse, code postal ville","Client"]);
  document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[data-f]')&&DEF.has(t.value)){t.select();t.addEventListener('mouseup',ev=>ev.preventDefault(),{once:true})}})}
 /* clavier : après un re-rendu, le focus revient sur l'élément équivalent au lieu de repartir en haut de la page */
-{const fkey=e=>{if(!e||e===document.body)return null;if(e.id)return '#'+CSS.escape(e.id);
-  for(const x of e.attributes)if(x.name.startsWith('data-'))return `${e.localName}[${x.name}="${CSS.escape(x.value)}"]`;return null};
+{const fkey=e=>{if(!e||e===document.body)return null;if(e.id&&!/^chp\d+$/.test(e.id))return '#'+CSS.escape(e.id);
+  for(const x of e.attributes)if(x.name.startsWith('data-'))return `${e.localName}[${x.name}="${CSS.escape(x.value)}"]`;return e.id?'#'+CSS.escape(e.id):null};
  const keep=f=>function(...a){const k=fkey(document.activeElement),r=f.apply(this,a);
   if(k&&(!document.activeElement||document.activeElement===document.body)){const n=document.querySelector(k);if(n&&n.focus)n.focus({preventScroll:true})}return r};
  render=keep(render);drawTabs=keep(drawTabs);drawPPI=keep(drawPPI);drawFiche=keep(drawFiche)}

@@ -747,6 +747,24 @@ const { chromium, open } = require('./lib');
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
+  // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
+  {
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb').click(); await new Promise(r => setTimeout(r, 150));
+      const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fleft').innerHTML;
+      const ok = S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
+      const res = ok || JSON.stringify([S.parc.length - n0, b.nom, a && (a.dataset.f || a.id || a.tagName), f && f.className, ui.tab]);
+      S.parc = S.parc.filter(x => x.id !== b.id); ui.sel = S.parc[0].id; changed(); await new Promise(r => setTimeout(r, 60));
+      return res === true && !ui.newB && !document.querySelector('.fsyn').classList.contains('fnew') ? true : res; })()`);
+    results.push(['Bâtiment ajouté : champ « Nom » sélectionné et fiche d\'identité en tête sur téléphone, jusqu\'au changement de bâtiment', r]);
+  }
+  // Clavier : saisie d'un champ puis Tab, le re-rendu garde le focus sur le champ suivant (identifiants chpN instables ignorés)
+  {
+    await page.evaluate(() => window.__G(`ui.tab = 'syn'; select(S.parc[0].id, true);`));
+    await page.waitForTimeout(250);
+    await page.focus('#fleft [data-f="nom"]'); await page.keyboard.press('End'); await page.keyboard.type(' x'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => window.__G(`(() => { const a = document.activeElement, ok = !!a && a.dataset.f === 'adresse' && / x$/.test(cur().nom); cur().nom = cur().nom.replace(/ x$/, ''); changed(); return ok || String(a && (a.dataset.f || a.id || a.tagName)); })()`));
+    results.push(['Clavier : après la saisie d\'un champ de la fiche puis Tab, le focus reste sur le champ suivant', r]);
+  }
   // Consultation des bases publiques avec des réponses simulées (le réseau est coupé pendant les tests)
   {
     const urls = [], J = o => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
