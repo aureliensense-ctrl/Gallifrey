@@ -674,6 +674,14 @@ const { chromium, open } = require('./lib');
         && d && /une année sur deux/.test(d[1]) && !/2023-641/.test(d[1]) && !/inspection tous les 5/.test(d[1]) && f && /au moins tous les 5\u00a0ans/.test(f[1]) && v && /relever la puissance/.test(v[1])
         && h && /syndicat des copropriétaires/.test(h[1]) && !/relever la puissance/.test(h[1]) && !R(el) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], d && d[1], f && f[1], v && v[1], h && h[1], !!R(el)]);
     });
+    t('Détecteur de fumée pour chaque logement, défibrillateur pour chaque ERP (EHPAD et gymnase quelle que soit la catégorie) ; rien pour des bureaux', () => {
+      const F = b => invSplit(investig(b, score(b)))[1].find(r => /Détecteur de fumée/.test(r[0])), D = b => invSplit(investig(b, score(b)))[1].find(r => /Défibrillateur/.test(r[0]));
+      const P = k => S.parc.find(x => x.type === k), l = P('Logement social'), m = P('Maison individuelle'), e = P('EHPAD'), g = P('Gymnase'), c = P('Crèche'), o = P('Bureaux');
+      const a = F(l), fm = F(m), de = D(e), dg = D(g), dc = D(c);
+      return (a && /L\. 142-1/.test(a[1]) && /NF EN 14604/.test(a[1]) && /parties communes/.test(a[1]) && fm && !/parties communes/.test(fm[1]) && !F(e) && !F(o)
+        && de && /quelle que soit la catégorie/.test(de[1]) && dg && /quelle que soit la catégorie/.test(dg[1]) && dc && /de la 1re à la 4e catégorie/.test(dc[1]) && /Géo'DAE/.test(dc[1]) && !D(o) && !D(l) && oblKind(de[0]) === 1 && oblKind(a[0]) === 1)
+        || JSON.stringify([a, fm && fm[1], de && de[1], dg && dg[1], dc && dc[1], !!D(o)]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
