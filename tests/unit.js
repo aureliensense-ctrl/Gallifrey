@@ -662,12 +662,14 @@ const { chromium, open } = require('./lib');
         && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
-    t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, la plus fréquente en tête', () => {
+    t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, classées par moment (travaux, en continu, vente) puis la plus fréquente en tête', () => {
       const B = inDos(), L = oblParc(B);
       if (B.length < 2) return 'dossier de démonstration trop petit';
       const tot = B.reduce((a, b) => a + invSplit(investig(b, score(b)))[1].length, 0), n = L.reduce((a, x) => a + x[1].length, 0);
       drawObl(); const h = $('obl') ? $('obl').innerHTML : '';
-      return (L.length > 0 && n === tot && L.every((x, i) => i === 0 || L[i - 1][1].length >= x[1].length) && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h))) || JSON.stringify(L.map(x => [x[0], x[1].length]));
+      const ord = L.every((x, i) => i === 0 || oblKind(L[i - 1][0]) < oblKind(x[0]) || (oblKind(L[i - 1][0]) === oblKind(x[0]) && L[i - 1][1].length >= x[1].length));
+      const k = [oblKind("Repérage de l'amiante avant travaux (norme NF X 46-020)"), oblKind('Dossier technique amiante (DTA) à tenir à jour'), oblKind('État des risques à remettre en cas de vente ou de location'), oblKind('Audit énergétique en cas de vente'), oblKind('Registre public d\'accessibilité')].join();
+      return (L.length > 0 && n === tot && ord && k === '0,1,2,2,1' && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h) && /Avant ou pendant les travaux/.test(h))) || JSON.stringify([k, L.map(x => [oblKind(x[0]), x[0], x[1].length])]);
     });
     t('Maison classée E, F ou G : audit énergétique obligatoire en cas de vente ; D annoncé pour 2034 ; rien en C', () => {
       const b0 = S.parc.find(x => x.type === 'Maison individuelle'); if (!b0) return 'pas de maison dans la démonstration';
