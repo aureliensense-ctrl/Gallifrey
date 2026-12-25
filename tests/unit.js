@@ -678,6 +678,12 @@ const { chromium, open } = require('./lib');
       const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux', 'Copropriété', 'Résidence en copropriété'].map(ownOf).join();
       return r === 'pub,pub,pub,soc,part,ent,copro,copro' || r;
     });
+    t('Financements : Coup de pouce chauffage collectif et tertiaire pour un chauffage au gaz ou au fioul remplacé, pas pour une maison ni une pompe à chaleur', () => {
+      const C = (b, sel) => finList(b, score(b).m, sel ? simulate(b, sel) : null).find(x => /Coup de pouce/.test(x[0]));
+      const e = clone(S.parc.find(x => x.type === 'École' && x.en === 'gaz')), p = clone(e); p.en = 'pac'; const mi = clone(S.parc.find(x => x.type === 'Maison individuelle')); mi.en = 'fioul';
+      const a = C(e, ['t8']), c = C(p, ['t8']), d = C(mi, ['t8']);
+      return (a && /×|multipliées par 3 à 5/.test(a[1]) && /31 décembre 2027/.test(a[1]) && /condition remplie/.test(a[1]) && !c && !d) || JSON.stringify([a, c, d]);
+    });
     t('Copropriété : traitée comme du logement ; MaPrimeRénov\' Copropriété (gain de 35 %) au lieu des aides individuelles', () => {
       const b = clone(S.parc.find(x => x.type === 'Logement social' && num(x.con) > 300)); b.type = 'Copropriété'; const s = score(b), m2 = simulate(b, ['t11']), L = finList(b, s.m, m2), n = L.map(x => x[0]);
       const mp = L.find(x => /MaPrimeRénov' Copropriété/.test(x[0]));
