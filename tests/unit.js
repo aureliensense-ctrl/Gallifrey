@@ -96,7 +96,7 @@ const { chromium, open } = require('./lib');
     });
     t('décence énergétique : G depuis 2025, F en 2028, E en 2034, logements seulement', () => {
       const L = { type: 'Logement social' }, a = decence(L, 6, '2026-12-18'), f = decence(L, 5, '2026-12-18'), f2 = decence(L, 5, '2028-01-01'), e = decence(L, 4, '2026-12-18'), d = decence(L, 3, '2026-12-18');
-      return (a.past && /depuis le 1er janvier 2025/.test(a.txt) && !f.past && /à partir du 1er janvier 2028/.test(f.txt) && f2.past && /2034/.test(e.txt) && d.ok && decence({ type: 'École' }, 6) === null) || JSON.stringify([a, f, f2, e, d]);
+      return (a.past && /depuis le 1er janvier 2025/.test(a.txt) && !f.past && /à partir du 1er janvier 2028/.test(f.txt) && f2.past && /2034/.test(e.txt) && d.ok && decence({ type: 'École' }, 6) === null && !/gelé/.test(a.txt) && /loyer gelé.*art\. 159/.test(decence({ type: 'Maison individuelle' }, 5, '2026-12-18').txt) && !/gelé/.test(decence({ type: 'Maison individuelle' }, 4, '2026-12-18').txt)) || JSON.stringify([a, f, f2, e, d]);
     });
     t('classe au 1er janvier 2027 signalée pour un bâtiment chauffé à l\'électricité', () => { const m = { con: 100, en: 'elec', dpe: null }; return dpe2027(m) === (today() < '2027-01-01' ? 2 : null) && dpe2027({ con: 100, en: 'gaz', dpe: null }) === null; });
     t('plan pluriannuel : émissions du parc qui baissent année après année', () => {
