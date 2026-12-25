@@ -749,13 +749,13 @@ const { chromium, open } = require('./lib');
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
   {
-    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb').click(); await new Promise(r => setTimeout(r, 150));
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); await new Promise(r => setTimeout(r, 150));
       const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fleft').innerHTML;
       const ok = S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
       const res = ok || JSON.stringify([S.parc.length - n0, b.nom, a && (a.dataset.f || a.id || a.tagName), f && f.className, ui.tab]);
       S.parc = S.parc.filter(x => x.id !== b.id); ui.sel = S.parc[0].id; changed(); await new Promise(r => setTimeout(r, 60));
       return res === true && !ui.newB && !document.querySelector('.fsyn').classList.contains('fnew') ? true : res; })()`);
-    results.push(['Bâtiment ajouté : champ « Nom » sélectionné et fiche d\'identité en tête sur téléphone, jusqu\'au changement de bâtiment', r]);
+    results.push(['Bâtiment ajouté depuis le classement du parc : champ « Nom » sélectionné et fiche d\'identité en tête sur téléphone, jusqu\'au changement de bâtiment', r]);
   }
   // Clavier : saisie d'un champ puis Tab, le re-rendu garde le focus sur le champ suivant (identifiants chpN instables ignorés)
   {

@@ -251,6 +251,7 @@ footer{font-size:13px;color:var(--mute)}
   <div>
     <div class="kpi" id="kpi"></div>
     <h2>Classement du parc</h2>
+    <div class="bar adm-only" style="margin:-4px 0 10px"><button class="sm" id="addb2">+ Ajouter un bâtiment</button></div>
     <input type="search" id="rankq" class="hide" placeholder="Rechercher un bâtiment, une adresse, un type…" aria-label="Rechercher dans le classement" aria-controls="rank" style="width:100%;margin:0 0 10px">
     <p id="rankn" class="small mute" aria-live="polite" style="margin:-4px 0 8px"></p>
     <ol class="rank" id="rank"></ol>
@@ -540,7 +541,7 @@ function drawMap(){
 function select(id,scroll){ui.sel=id;if(!ui.client)try{history.replaceState(null,'',location.pathname+location.search+'#b='+encodeURIComponent(id))}catch(_){}render();if(scroll){showPage('fiche-band');return}$('fiche-band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
 const deacc=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-$('rankq').addEventListener('input',()=>drawRank());
+$('rankq').addEventListener('input',()=>drawRank());$('addb2').addEventListener('click',addBuilding);
 function drawRank(){
  const R=ranked().sort((x,y)=>ui.scanned.has(y.b.id)-ui.scanned.has(x.b.id)),done=R.filter(x=>ui.scanned.has(x.b.id));
  const P_=inDos(),urg=done.filter(x=>x.s.G>=70).length,surf=P_.reduce((a,b)=>a+num(b.surf),0),mwh=P_.reduce((a,b)=>a+num(b.con)*num(b.surf),0)/1000,dtN=P_.filter(dtSoumis).length;
@@ -977,7 +978,7 @@ $('admin').addEventListener('click',e=>{
  else if(el.id==="addtv"){C.travaux.push({id:"t"+uid(),nom:"Nouveaux travaux",desc:"",ind:"con",op:">=",seuil:200,eff:"",base:"forfait",unite:"forfait",pu:0});changed()}
  else if(el.dataset.editb){select(el.dataset.editb,true)}
  else if(el.dataset.delb){askConfirm(`Supprimer « ${S.parc.find(b=>b.id===el.dataset.delb)?.nom} » et tout son historique ?`,()=>{S.parc=S.parc.filter(b=>b.id!==el.dataset.delb);changed()})}
- else if(el.id==="addb"){const b=newBuilding(ui.dossier||"Nouveau dossier");ui.newB=b.id;ui.tab="syn";select(b.id,true);changed();toast("Bâtiment ajouté : saisissez son nom et son adresse");focusNom()}
+ else if(el.id==="addb")addBuilding();
  else if(el.id==="adddos"){const d=$('newdos').value.trim();if(!d){toast("Donnez un nom au dossier");return}if(dossiers().includes(d)){toast("Ce dossier existe déjà");return}const b=newBuilding(d);ui.dossier=d;ui.sel=b.id;ui.newB=b.id;ui.tab="syn";changed();select(b.id,true);toast("Dossier créé avec un premier bâtiment : saisissez son nom et son adresse");focusNom()}
  else if(el.id==="xtpl"){exportXlsx(true)}else if(el.id==="xexp"){exportXlsx(false)}
  else if(el.id==="ximpok"){applyImport()}else if(el.id==="ximpno"){IMP=null;$('ximpprev').innerHTML=''}
@@ -1108,6 +1109,7 @@ function drawDos(solo){const D=dossiers();
 }
 function freeSpot(){const R0=inDos().map(rectOf);for(let y=60;y<=440;y+=60)for(let x=70;x<=740;x+=70){if(Math.abs(x-407)<60||Math.abs(y-237)<40)continue;if(!R0.some(([a,b,w,h])=>x>a-60&&x<a+w+60&&y>b-40&&y<b+h+40))return[x,y]}return[400,120]}
 /* bâtiment qui vient d'être ajouté : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone */
+function addBuilding(){if(!ui.admin)return;const b=newBuilding(ui.dossier||"Nouveau dossier");ui.newB=b.id;ui.tab="syn";select(b.id,true);changed();toast("Bâtiment ajouté : saisissez son nom et son adresse");focusNom()}
 function focusNom(){setTimeout(()=>{const n=document.querySelector('#fleft [data-f="nom"]');if(n){n.focus({preventScroll:true});n.select();n.scrollIntoView({block:'center'})}},30)}
 function newBuilding(dossier){const keep=ui.dossier;ui.dossier=dossier;const[x,y]=freeSpot();ui.dossier=keep;
  const b={id:"b"+uid(),dossier,x,y,nom:"Nouveau bâtiment",adresse:"Adresse, code postal ville",client:"Client",type:Object.keys(S.config.types)[0]||"Bureaux",annee:2000,surf:1000,occ:50,niv:2,L:30,P:15,temp:20,hum:50,co2:800,con:150,note:"",des:[],hist:[]};
