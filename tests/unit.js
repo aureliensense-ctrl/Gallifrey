@@ -829,6 +829,10 @@ const { chromium, open } = require('./lib');
       const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
       return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
     });
+    t('Éclairage nocturne (arrêté du 27 décembre 2018) : obligation en continu pour un bâtiment non résidentiel, point de check-list du vol de nuit', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Éclairage nocturne/.test(r[0])), mr = S.parc.find(x => x.type === 'Mairie'), lg = S.parc.find(x => HAB_T.test(x.type || '')), r = mr && R(mr);
+      return (r && /27 décembre 2018/.test(r[1]) && /1\u00a0heure après/.test(r[1]) && oblKind(r[0]) === 1 && (!lg || !R(lg)) && MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'nuit')))) || JSON.stringify([!!r, lg && !!R(lg)]);
+    });
     t('Vagues de chaleur (circulaire du 27 mai 2026) : investigation technique pour une école, pas pour une mairie', () => {
       const R = b => investig(b, score(b)).find(r => /^Exposition à la chaleur/.test(r[0])), e = S.parc.find(x => x.type === 'École'), mr = S.parc.find(x => x.type === 'Mairie');
       const r = e && R(e);
