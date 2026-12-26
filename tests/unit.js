@@ -829,6 +829,11 @@ const { chromium, open } = require('./lib');
       const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
       return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
     });
+    t('Vagues de chaleur (circulaire du 27 mai 2026) : investigation technique pour une école, pas pour une mairie', () => {
+      const R = b => investig(b, score(b)).find(r => /^Exposition à la chaleur/.test(r[0])), e = S.parc.find(x => x.type === 'École'), mr = S.parc.find(x => x.type === 'Mairie');
+      const r = e && R(e);
+      return (r && /27 mai 2026/.test(r[1]) && invSplit([r])[0].length === 1 && (!mr || !R(mr))) || JSON.stringify([!!r, mr && !!R(mr)]);
+    });
     t('Débroussaillement obligatoire (code forestier L. 131-10) : seulement si Géorisques signale un risque de feux de forêt', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
       const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
