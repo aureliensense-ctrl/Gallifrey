@@ -751,7 +751,7 @@ const { chromium, open } = require('./lib');
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Bornes de recharge/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
       g.npl = 20; const r0 = R(g); g.npl = 21; const r1 = R(g); g.npl = 95; const r2 = R(g); const l = clone(S.parc.find(x => x.type === 'Logement social')); l.npl = 80; const rl = R(l);
       const n = normB({ nom: 'x', npl: '12.6' }), z = normB({ nom: 'x', npl: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="npl"]');
-      return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
+      return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && /2024\/1275[^]*au moins 9 ici/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
         && BAT_COLS.some(c => c[0] === 'places_parking' && c[1] === 'npl') && NUMK.includes('npl')) || JSON.stringify([!!r0, r1 && r1[1].slice(0, 160), r2 && r2[1].slice(0, 160), !!rl, n.npl, z.npl, !!inp]);
     });
     t('Export Excel du plan : onglets Obligations (une ligne par bâtiment, triées par moment) et Echeances (retards et DPE expirés en tête)', () => {
