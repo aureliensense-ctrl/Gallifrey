@@ -852,6 +852,11 @@ const { chromium, open } = require('./lib');
       const c = R(P('Crèche')), e = R(P('École'));
       return (c && e && /96-1136/.test(c[1]) && oblKind(c[0]) === 1 && !R(P('Collège')) && !R(P('Gymnase'))) || JSON.stringify([!!c, !!e, c && oblKind(c[0])]);
     });
+    t('Piscine (CSP L. 1332-1) : obligation pour un type « Piscine municipale » ou « Centre aquatique », pas pour un gymnase', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Piscine/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
+      const p = clone(g); p.type = 'Piscine municipale'; const c = clone(g); c.type = 'Centre aquatique'; const r = R(p);
+      return (r && /L\. 1332-1/.test(r[1]) && /19 décembre 2025/.test(r[1]) && /1er janvier 2027/.test(r[1]) && oblKind(r[0]) === 1 && R(c) && !R(g)) || JSON.stringify([!!r, !!R(c), !!R(g)]);
+    });
     t('Équipements sportifs (code du sport R. 322-19 à R. 322-26) : obligation pour un gymnase, pas pour une école ni des bureaux', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Équipements sportifs/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const g = R(P('Gymnase'));
