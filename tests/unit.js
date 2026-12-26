@@ -784,7 +784,7 @@ const { chromium, open } = require('./lib');
       const w = clone(S.parc.find(x => x.type === 'École')); w.verif = {}; const E = () => echeances([w], '2026-12-26').some(x => /réseau d'eau/.test(x.t)); const e1 = E(); w.oblOk = { "Évaluation des risques du réseau d'eau intérieur (légionelles, plomb)": '2026-12-01' }; const e2 = E();
       if (!e1 || e2) return 'échéance eau non retirée : ' + [e1, e2];
       delete b.oblOk[t0]; changed(); ui.dossier = d0;
-      return (v === today() && h.includes('fait ou sans objet (' + frDate(today()) + ')') && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
+      return (v === today() && h.includes('fait ou sans objet, noté le ' + frDate(today())) && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet, noté le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
         || JSON.stringify([v, h.includes('fait ou sans objet'), row && row.statut, n.oblOk, txt.slice(0, 160)]);
     });
     t('Décret tertiaire : attestation OPERAT, modulation avant le 30 septembre 2027 si l\'objectif 2030 n\'est pas atteint, sanctions', () => {
