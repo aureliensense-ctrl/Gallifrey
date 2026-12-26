@@ -808,7 +808,7 @@ const { chromium, open } = require('./lib');
     t('Chauffage au-dessus de 19 °C (code de l\'énergie R. 241-26) : rappel et économie estimée ; rien sous 19,5 °C ni pour une crèche', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Température de chauffage/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
-      return (r && /R\. 241-26/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
+      return (r && /R\. 241-26/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && /chauffant à 19|chauffés? au-dessus de 19/.test(document.body.textContent)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
     });
     t('Diagnostic structurel (CCH L. 126-6-1) : immeuble collectif de plus de 15 ans, pas une maison, un bâtiment public ni un immeuble récent', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Diagnostic structurel/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
