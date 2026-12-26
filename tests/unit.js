@@ -54,16 +54,49 @@ const { chromium, open } = require('./lib');
       const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']);
       return (m2.en === 'pac' && gesOf(m2) < gesOf(m) * 0.25 && epOf(m2, '2027-01-01') < epOf(m, '2027-01-01')) || JSON.stringify([m.en, m2.en, gesOf(m), gesOf(m2)]);
     });
+    t('simulation : bâtiment déjà chauffé par pompe à chaleur, le gain du changement d\'énergie n\'est pas compté', () => {
+      const b = clone(inDos().find(x => x.en === 'gaz')); b.en = 'pac'; const m = meas(b), a = simulate(b, ['t8']), c = simulate(b, ['t11']);
+      const g = clone(b); g.en = 'gaz'; const d = simulate(g, ['t8']);
+      return (a.con === m.con && near(c.con, m.con * 0.375) && near(d.con, m.con * 0.4) && c.dpe === 1) || JSON.stringify([m.con, a.con, c.con, d.con]);
+    });
     t('simulation : énergie inconnue, le remplacement du chauffage ne change pas d\'énergie', () => { const b = clone(inDos()[0]); delete b.en; const m2 = simulate(b, ['t8']); return m2.en === null && gesOf(m2) === null; });
     t('effet lisible : « en=pac » devient « chauffage → pompe à chaleur »', () => effTxt('con*0.5; en=pac').includes('chauffage → pompe à chaleur'));
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 11) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 14) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+    });
+    t('ancienne sauvegarde (version 11) : pompe à chaleur ×0,4 et rénovation globale ×0,15, effet modifié conservé', () => {
+      const o = clone(S); o.config.ver = 11; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.5; en=pac; temp=20'; t11.eff = 'con*0.5; en=pac; dpe=1';
+      const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
+      const o2 = clone(S); o2.config.ver = 11; Object.assign(o2.config.travaux.find(t => t.id === 't11'), { eff: 'con*0.45; en=pac; dpe=1', nom: 'Rénovation énergétique globale (objectif niveau RE2020)' }); o2.config.ind.find(i => i.id === 'dpe').lab = 'Classe DPE et écart au niveau RE2020';
+      const n2 = normState(o2), c2 = n2.config.travaux.find(t => t.id === 't11');
+      if (/RE2020/.test(c2.nom + n2.config.ind.find(i => i.id === 'dpe').lab)) return 'RE2020 encore cité : ' + c2.nom;
+      return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === 'con*0.15; en=pac; dpe=1' && n.config.ver === 14) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
+    });
+    t('isolation par l\'extérieur : chiffrée sur les murs (80 % des façades), gain de 20 %, ancienne sauvegarde migrée', () => {
+      const b = clone(inDos().find(x => x.en === 'gaz')), L = costLines(b, ['t4'])[0], m = meas(b), m2 = applyEff(m, S.config.travaux.find(t => t.id === 't4').eff);
+      const o = clone(S); o.config.ver = 12; Object.assign(o.config.travaux.find(t => t.id === 't4'), { eff: 'th=5; con*0.7', base: 'dep_m2', pu: 170, desc: 'Traitement des parois repérées en déperdition.' });
+      const n = normState(o), t4 = n.config.travaux.find(t => t.id === 't4');
+      const o2 = clone(S); o2.config.ver = 12; Object.assign(o2.config.travaux.find(t => t.id === 't4'), { base: 'dep_m2', pu: 200 });
+      const k = normState(o2).config.travaux.find(t => t.id === 't4');
+      return (near(L.q, Math.round(facArea(b) * 0.8 * 10) / 10) && near(m2.con, m.con * 0.8) && t4.eff === 'th=5; con*0.8' && t4.base === 'mur_m2' && /façades repérées/.test(t4.desc) && k.base === 'dep_m2' && k.pu === 200 && n.config.ver === 14)
+        || JSON.stringify([L.q, facArea(b), m2.con, t4, k]);
+    });
+    t('simulation : la rénovation globale donne une consommation cohérente avec la classe A ou B annoncée', () => {
+      const bad = S.parc.filter(b => S.config.travaux.some(t => t.id === 't11' && trig(t, meas(b), b))).map(b => simulate(b, ['t11'])).filter(m2 => dpeEst({ ...m2, dpe: null }) > 1 || m2.dpe > 1);
+      return bad.length === 0 || JSON.stringify(bad.map(m => [m.con, m.en, m.dpe]));
+    });
+    t('simulation : classe DPE relevée décalée de l\'écart calculé ; classe fixée jamais plus mauvaise qu\'au départ', () => {
+      const b = clone(S.parc.find(x => x.en === 'gaz' && x.type === 'Logement social' && num(x.con) > 300)); b.dpe = 'G'; const m = meas(b), m2 = simulate(b, ['t8']), e = x => dpeEst({ ...x, dpe: null });
+      const ok1 = m2.dpe === m.dpe + e(m2) - e(m) && m2.dpe < m.dpe;
+      const c = clone(b); c.dpe = 'A'; const m3 = simulate(c, ['t11']);
+      const d = clone(b); d.dpe = 'G'; const m4 = simulate(d, ['t11']);
+      return (ok1 && m3.dpe === 0 && m4.dpe === 1) || JSON.stringify([m.dpe, m2.dpe, e(m), e(m2), m3.dpe, m4.dpe]);
     });
     t('décence énergétique : G depuis 2025, F en 2028, E en 2034, logements seulement', () => {
       const L = { type: 'Logement social' }, a = decence(L, 6, '2026-12-18'), f = decence(L, 5, '2026-12-18'), f2 = decence(L, 5, '2028-01-01'), e = decence(L, 4, '2026-12-18'), d = decence(L, 3, '2026-12-18');
-      return (a.past && /depuis le 1er janvier 2025/.test(a.txt) && !f.past && /à partir du 1er janvier 2028/.test(f.txt) && f2.past && /2034/.test(e.txt) && d.ok && decence({ type: 'École' }, 6) === null) || JSON.stringify([a, f, f2, e, d]);
+      return (a.past && /depuis le 1er janvier 2025/.test(a.txt) && !f.past && /à partir du 1er janvier 2028/.test(f.txt) && f2.past && /2034/.test(e.txt) && d.ok && decence({ type: 'École' }, 6) === null && !/gelé/.test(a.txt) && /loyer gelé.*art\. 159/.test(decence({ type: 'Maison individuelle' }, 5, '2026-12-18').txt) && !/gelé/.test(decence({ type: 'Maison individuelle' }, 4, '2026-12-18').txt)) || JSON.stringify([a, f, f2, e, d]);
     });
     t('classe au 1er janvier 2027 signalée pour un bâtiment chauffé à l\'électricité', () => { const m = { con: 100, en: 'elec', dpe: null }; return dpe2027(m) === (today() < '2027-01-01' ? 2 : null) && dpe2027({ con: 100, en: 'gaz', dpe: null }) === null; });
     t('plan pluriannuel : émissions du parc qui baissent année après année', () => {
@@ -102,10 +135,15 @@ const { chromium, open } = require('./lib');
       return (E.e0.nfac === B.filter(b => factOf(b, meas(b)) != null).length && E.e0.fac > 0 && last.fac < E.e0.fac) || JSON.stringify([E.e0.fac, E.rows.map(r => r.fac)]);
     });
     t('simulation : le remplacement du chauffage d\'un bâtiment au gaz réduit la facture estimée', () => { const b = clone(inDos().find(x => x.en === 'gaz')), m = meas(b), m2 = simulate(b, ['t8']); return factOf(b, m2) < factOf(b, m) || JSON.stringify([factOf(b, m), factOf(b, m2)]); });
+    t('ancienne sauvegarde (version 13) : prix du fioul par défaut d\'octobre (0,195) remplacé par celui de novembre 2026 (0,166), prix modifié conservé', () => {
+      const o = clone(S); o.config.ver = 13; o.config.prix.fioul = 0.195; const p = clone(S); p.config.ver = 13; p.config.prix.fioul = 0.21;
+      const n = normState(o), q = normState(p);
+      return (n.config.prix.fioul === 0.166 && q.config.prix.fioul === 0.21 && n.config.ver === 14 && defaultConfig().prix.fioul === 0.166) || JSON.stringify([n.config.prix.fioul, q.config.prix.fioul]);
+    });
     t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
       const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
       const n = normState(o), T = n.config.travaux, i = T.findIndex(t => t.id === 't14');
-      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 11) || JSON.stringify([i, n.config.prix, n.config.ver]);
+      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 14) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
     t('toiture solaire ou végétalisée (CCH L. 171-4) : signalée pour des travaux de structure sur un bâtiment scolaire de plus de 500 m² d\'emprise, pas pour un logement', () => {
@@ -230,7 +268,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 11) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 14) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -256,7 +294,7 @@ const { chromium, open } = require('./lib');
     t('investigations : amiante avant 1997 et plomb avant 1949, seulement si des travaux sont préconisés', () => {
       const b = all.find(x => S.config.travaux.some(t => trig(t, score(x).m, x)));
       const c = JSON.parse(JSON.stringify(b)); const lab = an => { c.annee = an; return investig(c, score(c)).map(x => x[0]).join(' | '); };
-      return (/amiante/.test(lab(1970)) && /plomb/i.test(lab(1930)) && !/amiante/.test(lab(2005)) && !/plomb/i.test(lab(1970))) || lab(1970);
+      return (/amiante/.test(lab(1970)) && /Diagnostic plomb/i.test(lab(1930)) && !/amiante/.test(lab(2005)) && !/Diagnostic plomb/i.test(lab(1970))) || lab(1970);
     });
     t('investigations : surveillance de l\'air intérieur pour les écoles et crèches uniquement', () => {
       const b = JSON.parse(JSON.stringify(all[0]));
@@ -293,7 +331,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 11) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 14) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
@@ -532,7 +570,8 @@ const { chromium, open } = require('./lib');
       const nt = siteNotes(b).find(x => /radon/.test(x)), nt2 = siteNotes(bur).find(x => /radon/.test(x));
       const f = JSON.parse(JSON.stringify(b)); f.site.nat = f.site.nat.map(n => n.k === 'radon' ? { ...n, adr: 'Risque Existant - faible' } : n);
       const it3 = investig(f, score(f)).find(r => /radon/i.test(r[0]));
-      return (it && /10\sans/.test(it[1]) && /300\sBq/.test(it[1]) && !it2 && !it3 && /zone 3/.test(nt) && /D\. 1333-32/.test(nt2)) || JSON.stringify([it, it2, it3, nt, nt2]);
+      const vr = verifList(b).find(v => v.id === 'radon'), vr3 = verifList(f).find(v => v.id === 'radon');
+      return (it && /10\sans/.test(it[1]) && /300\sBq/.test(it[1]) && !it2 && !it3 && /zone 3/.test(nt) && /D\. 1333-32/.test(nt2) && vr && vr.mo === 120 && !vr3) || JSON.stringify([it, it2, it3, nt, nt2, vr, vr3]);
     });
     t('Diagnostic PEMD : signalé pour une rénovation globale préconisée sur plus de 1 000 m² seulement', () => {
       const b0 = S.parc.find(x => { const s = score(x); return S.config.travaux.some(t => t.id === 't11' && trig(t, s.m, x)); });
@@ -588,18 +627,436 @@ const { chromium, open } = require('./lib');
       const a = investig(e, score(e)).find(r => /pièce rafraîchie/.test(r[0])), d = investig(c, score(c)).find(r => /pièce rafraîchie/.test(r[0]));
       return (a && /D\. 312-161/.test(a[1]) && !d) || JSON.stringify([a, d]);
     });
+    t('Légionelles : surveillance de l\'eau chaude pour un EHPAD ou un gymnase (obligation), quotidienne à l\'hôpital, rien pour une mairie', () => {
+      const L = b => investig(b, score(b)).find(r => /légionelles/.test(r[0]));
+      const e = S.parc.find(x => x.type === 'EHPAD'), g = S.parc.find(x => x.type === 'Gymnase'), mi = S.parc.find(x => x.type === 'Mairie');
+      const h = clone(e); h.type = 'Hôpital'; h.nom = 'Hôpital test';
+      const pc = clone(e); pc.con = 400; pc.dpe = 'G';
+      const a = L(e), c = L(g), d = L(mi), x = L(h), y = L(pc), reg = invSplit(investig(e, score(e)))[1];
+      return (a && c && !d && /une fois par mois/.test(a[1]) && /1\u00a0000\u00a0UFC\/L/.test(a[1]) && /55\u00a0°C/.test(a[1]) && x && /chaque jour/.test(x[1]) && /seuil de détection/.test(x[1])
+        && y && /pompe à chaleur atteint mal 55/.test(y[1]) && reg.some(r => /légionelles/.test(r[0]))) || JSON.stringify([a, c && c[0], d, x && x[1].slice(0, 120), y && y[1].slice(-160)]);
+    });
+    t('Registre public d\'accessibilité et vérifications périodiques rappelés pour chaque ERP (obligations), pas pour un logement', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Registre public d'accessibilité/.test(r[0]));
+      const mi = S.parc.find(x => x.type === 'Mairie'), lo = S.parc.find(x => x.type === 'Logement social'), miss = S.parc.filter(x => ERP.includes(x.type) && !R(x));
+      const a = R(mi);
+      const V = b => invSplit(investig(b, score(b)))[1].find(r => /Vérifications périodiques/.test(r[0])), v = V(mi);
+      return (a && /2017-431/.test(a[1]) && /4e catégorie/.test(a[1]) && !R(lo) && miss.length === 0 && v && /R\. 123-51/.test(v[1]) && /25 juin 1980/.test(v[1]) && !V(lo) && oblKind(v[0]) === 1) || JSON.stringify([a, lo && lo.nom, miss.map(x => x.nom), v]);
+    });
+    t('Copropriété : DPE collectif (permis avant 2013) et projet de plan pluriannuel (plus de 15 ans) en obligations ; rien pour un immeuble de 2015', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /DPE collectif/.test(r[0]));
+      const b = clone(S.parc.find(x => x.type === 'Logement social')); b.type = 'Copropriété'; b.annee = 1975;
+      const r = clone(b); r.annee = 2015; const n = clone(b); n.annee = 0; const l = clone(b); l.type = 'Logement social';
+      const a = R(b), c = R(r), d = R(n), e = R(l);
+      return (a && /L\. 126-31/.test(a[1]) && /14-2/.test(a[1]) && !c && d && /si le permis de construire a été déposé avant le 1er janvier 2013/.test(d[1]) && /14-2/.test(d[1]) && !e) || JSON.stringify([a && a[1], c, d && d[1], e]);
+    });
+    t('Dossier technique amiante : bâtiment collectif ou ERP antérieur à 1997 (obligation), pas pour une maison ni un bâtiment récent', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Dossier technique amiante/.test(r[0]));
+      const e = clone(S.parc.find(x => x.type === 'École')); e.annee = 1970; const l = clone(S.parc.find(x => x.type === 'Logement social')); l.annee = 1965;
+      const r = clone(e); r.annee = 2005; const m = clone(S.parc.find(x => x.type === 'Maison individuelle')); m.annee = 1960;
+      const a = R(e), c = R(l);
+      return (a && /R\. 1334-29-5/.test(a[1]) && !/parties privatives/.test(a[1]) && c && /parties privatives/.test(c[1]) && !R(r) && !R(m)) || JSON.stringify([a && a[1], c && c[0], R(r), R(m)]);
+    });
+    t('État des risques : zone exposée au recul du trait de côte (clé reculTraitCote de Géorisques)', () => {
+      const p = clone(S.parc.find(x => x.type === 'Logement social' && x.site));
+      const z0 = ersZones(p).some(z => /trait de côte/.test(z));
+      p.site.nat = [...p.site.nat.filter(n => n.k !== 'reculTraitCote'), { k: 'reculTraitCote', lab: 'Recul du trait de côte', pres: true, adr: 'Risque Existant', com: 'Risque Existant' }];
+      const z1 = ersZones(p).some(z => /trait de côte/.test(z));
+      p.site.nat = p.site.nat.map(n => n.k === 'reculTraitCote' ? { ...n, adr: 'Risque Inexistant' } : n); const z2 = ersZones(p).some(z => /trait de côte/.test(z));
+      return (!z0 && z1 && !z2) || JSON.stringify([z0, z1, z2]);
+    });
+    t('État des risques : logement ou bureaux en zone sismique, radon 3 ou argiles moyennes à fortes (obligation) ; rien sans consultation Géorisques ni pour une école', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /État des risques/.test(r[0]));
+      const p = S.parc.find(x => x.type === 'Logement social' && x.site), e = S.parc.find(x => x.type === 'École' && x.site), o = S.parc.find(x => x.type === 'Bureaux' && x.site);
+      const n = clone(p); delete n.site; const a = R(p);
+      return (a && /L\. 125-5/.test(a[1]) && /sismicité/.test(a[1]) && /6\u00a0mois/.test(a[1]) && !R(e) && R(o) && !R(n) && ersZones(n) === null) || JSON.stringify([a, !!R(e), !!R(o), !!R(n)]);
+    });
+    t('Diagnostics de vente ou de location d\'un logement selon son année (plomb avant 1949, amiante avant 1997, installations de plus de 15 ans) ; rien pour une école', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Diagnostics à fournir/.test(r[0]));
+      const m = clone(S.parc.find(x => x.type === 'Maison individuelle')); m.annee = 1935; const r = clone(m); r.annee = 2018; const l = clone(m); l.type = 'Logement social'; l.annee = 1985;
+      const a = R(m), c = R(r), d = R(l), e = S.parc.find(x => x.type === 'École');
+      return (a && /CREP/.test(a[1]) && /amiante/.test(a[1]) && /électricité et de gaz/.test(a[1]) && /assainissement/.test(a[1]) && c && !/CREP|amiante|électricité/.test(c[1]) && /DPE/.test(c[1])
+        && d && !/CREP/.test(d[1]) && /amiante/.test(d[1]) && !/assainissement/.test(d[1]) && !R(e) && oblKind(a[0]) === 2) || JSON.stringify([a && a[1], c && c[1], d && d[1]]);
+    });
+    t('Entretien périodique du chauffage selon l\'énergie et la puissance (chaudière annuelle, plus de 400 kW, pompe à chaleur) ; rien pour des radiateurs électriques', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Entretien périodique du chauffage/.test(r[0]));
+      const e = clone(S.parc.find(x => x.type === 'École')); e.en = 'gaz'; e.pch = 220;
+      const g = clone(e); g.pch = 520; const q = clone(e); q.en = 'pac'; q.pch = 40; const r = clone(q); r.pch = 110; const u = clone(q); u.pch = null;
+      const l = clone(S.parc.find(x => x.type === 'Logement social')); l.en = 'fioul'; const el = clone(e); el.en = 'elec';
+      const a = R(e), c = R(g), d = R(q), f = R(r), v = R(u), h = R(l);
+      return (a && /R\. 224-41-4/.test(a[1]) && /chaque année/.test(a[1]) && /2023-641/.test(a[1]) && !/organisme accrédité/.test(a[1]) && c && /plus de 400\u00a0kW est contrôlée par un organisme accrédité/.test(c[1])
+        && d && /une année sur deux/.test(d[1]) && !/2023-641/.test(d[1]) && !/inspection tous les 5/.test(d[1]) && f && /au moins tous les 5\u00a0ans/.test(f[1]) && v && /relever la puissance/.test(v[1])
+        && h && /syndicat des copropriétaires/.test(h[1]) && !/relever la puissance/.test(h[1]) && !R(el) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], d && d[1], f && f[1], v && v[1], h && h[1], !!R(el)]);
+    });
+    t('Détecteur de fumée pour chaque logement, défibrillateur pour chaque ERP (EHPAD et gymnase quelle que soit la catégorie) ; rien pour des bureaux', () => {
+      const F = b => invSplit(investig(b, score(b)))[1].find(r => /Détecteur de fumée/.test(r[0])), D = b => invSplit(investig(b, score(b)))[1].find(r => /Défibrillateur/.test(r[0]));
+      const P = k => S.parc.find(x => x.type === k), l = P('Logement social'), m = P('Maison individuelle'), e = P('EHPAD'), g = P('Gymnase'), c = P('Crèche'), o = P('Bureaux');
+      const a = F(l), fm = F(m), de = D(e), dg = D(g), dc = D(c);
+      return (a && /L\. 142-1/.test(a[1]) && /NF EN 14604/.test(a[1]) && /parties communes/.test(a[1]) && fm && !/parties communes/.test(fm[1]) && !F(e) && !F(o)
+        && de && /quelle que soit la catégorie/.test(de[1]) && dg && /quelle que soit la catégorie/.test(dg[1]) && dc && /de la 1re à la 4e catégorie/.test(dc[1]) && /Géo'DAE/.test(dc[1]) && !D(o) && !D(l) && oblKind(de[0]) === 1 && oblKind(a[0]) === 1)
+        || JSON.stringify([a, fm && fm[1], de && de[1], dg && dg[1], dc && dc[1], !!D(o)]);
+    });
+    t('Lieu de travail : vérifications électriques, aération et incendie pour les bâtiments non résidentiels, extincteurs calculés ; rien pour un logement', () => {
+      const W = b => invSplit(investig(b, score(b)))[1].find(r => /^Lieu de travail/.test(r[0]));
+      const P = k => S.parc.find(x => x.type === k), o = clone(P('Bureaux')), e = P('École'), l = P('Logement social'), m = P('Maison individuelle');
+      o.surf = 2100; o.niv = 3; const w = W(o), u = clone(o); u.surf = 300; u.niv = 4; const wu = W(u), we = W(e);
+      return (w && /R\. 4226-16/.test(w[1]) && /26 décembre 2011/.test(w[1]) && /8 octobre 1987/.test(w[1]) && /R\. 4227-39/.test(w[1]) && /au moins 11 pour/.test(w[1]) && !/règlement des ERP/.test(w[1])
+        && wu && /au moins 4 pour/.test(wu[1]) && we && /règlement des ERP/.test(we[1]) && !W(l) && !W(m) && oblKind(w[0]) === 1)
+        || JSON.stringify([w && w[1], wu && wu[1], !!we, !!W(l), !!W(m)]);
+    });
+    t('Suivi des vérifications périodiques : liste selon le type et le chauffage, prochaine visite calculée, retard signalé, échéances et saisie', () => {
+      const P = k => S.parc.find(x => x.type === k), e = clone(P('École')), l = clone(P('Logement social')), m = clone(P('Maison individuelle'));
+      e.en = 'gaz'; e.pch = 200; const ids = b => verifList(b).map(v => v.id + ':' + v.mo).join(',');
+      const f = clone(e); f.en = 'fioul'; f.pch = 600; const mf = clone(m); mf.en = 'fioul'; const pa = clone(e); pa.en = 'pac'; pa.pch = 120; const lg = clone(l); lg.en = 'elec';
+      const r1 = ids(e), r2 = ids(f), r3 = ids(mf), r4 = ids(pa), r5 = ids(lg);
+      const d0 = today(), past = isoD(addMo(new Date(d0 + 'T12:00:00'), -14)), rec = isoD(addMo(new Date(d0 + 'T12:00:00'), -1)), nx = isoD(addMo(new Date(rec + 'T12:00:00'), 12));
+      e.verif = { elec: past, ext: rec }; const V = verifList(e), h = verifHTML(e), E = echeances([e]);
+      const n = normB({ nom: 'x', type: 'Bureaux', verif: { elec: '2026-01-05', ext: 'hier', vent: 3 } });
+      const leap = isoD(addMo(new Date('2027-08-31T12:00:00'), 6));
+      const b = S.parc.find(x => x.type === 'École'); select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
+      const inp = document.querySelector('#verifc input[data-vf="vent"]'); if (inp) { inp.value = rec; inp.dispatchEvent(new Event('change', { bubbles: true })) }
+      const saved = b.verif && b.verif.vent; if (b.verif) delete b.verif.vent;
+      const cl = clone(P('École')); cl.verif = {}; ui.admin = false; const hc = verifHTML(cl); cl.verif = { ext: rec }; const hc2 = verifHTML(cl); ui.admin = true;
+      const bu = clone(P('Bureaux')); bu.en = 'elec'; const r6 = ids(bu);
+      return (r1 === 'elec:12,vent:12,ext:12,exo:6,ppms:6,ecl:12,chau:12,ramo:12,gaz:12,aer:12,qai:48,eau:72' && r2 === 'elec:12,vent:12,ext:12,exo:6,ppms:6,ecl:12,chau:36,ramo:6,aer:12,qai:48,eau:72' && r3 === 'chau:12,ramo:12' && r4 === 'elec:12,vent:12,ext:12,exo:6,ppms:6,ecl:12,pac:60,aer:12,qai:48,eau:72' && r5 === '' && r6 === 'elec:12,vent:12,ext:12,exo:6'
+        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /<details id="verifd" open>/.test(h) && /12 contrôles à suivre · 2 dates saisies/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
+        && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec && hc === '' && /non renseignée/.test(hc2) && !/<input/.test(hc2))
+        || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
+    });
+    t('Ascenseur : champ de la fiche, obligation d\'entretien et contrôle technique tous les 5 ans, suivi et colonne Excel', () => {
+      const b = clone(S.parc.find(x => x.type === 'Logement social')), R = x => invSplit(investig(x, score(x)))[1].find(r => /^Ascenseur/.test(r[0]));
+      const r0 = R(b); b.asc = 'oui'; const r1 = R(b), v = verifList(b).find(x => x.id === 'asc'); const c = clone(b); c.asc = 'non';
+      const n = normB({ nom: 'x', asc: 'peut-être' }), n2 = normB({ nom: 'x', asc: 'oui' });
+      const s = S.parc.find(x => num(x.niv) >= 2); select(s.id, true); drawFiche(); const sel = document.querySelector('select[data-f="asc"]');
+      return (!r0 && r1 && /6\u00a0semaines/.test(r1[1]) && /R\. 134-6 à R\. 134-13/.test(r1[1]) && oblKind(r1[0]) === 1 && v && v.mo === 60 && !R(c) && !verifList(c).some(x => x.id === 'asc')
+        && n.asc === '' && n2.asc === 'oui' && !!sel && BAT_COLS.some(x => x[0] === 'ascenseur') && vKey('Contrôle technique de l\'ascenseur') === 'asc')
+        || JSON.stringify([!!r0, r1 && r1[1], v, n.asc, n2.asc, !!sel]);
+    });
+    t('MaPrimeRénov\' rénovation d\'ampleur : logement E, F ou G exigé, guichet par geste fermé ; budget 2027 adopté', () => {
+      const m0 = clone(S.parc.find(x => x.type === 'Maison individuelle')), F = (b, sl) => { const s = score(b); return finList(b, s.m, sl ? simulate(b, sl) : null).find(x => /rénovation d'ampleur/.test(x[0])) };
+      const T = S.config.travaux.filter(t => trig(t, score(m0).m, m0)).map(t => t.id), r = F(m0, T), c1 = dpeIdxOf(score(m0).m), c2 = dpeIdxOf(simulate(m0, T));
+      const ok = c1 >= 4 && c1 - c2 >= 2;
+      return (r && /Logement classé E, F ou G/.test(r[1]) && /9 décembre 2026/.test(r[1]) && new RegExp('condition ' + (ok ? 'remplie' : 'non remplie')).test(r[1]) && /18 décembre 2026/.test(FIN_INTRO)) || JSON.stringify([r && r[1], c1, c2, T]);
+    });
+    t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
+      const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
+      const c = clone(b); c.verif = {}; c.dpeD = '2024-02-01'; const X = retards([b, c], '2026-12-26');
+      const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}), od = [e.dpe, e.dpeD]; ui.dossier = e.dossier; const k0 = (drawRank(), $('kpi').textContent);
+      e.verif = { elec: '2025-01-10' }; e.dpe = 'C'; e.dpeD = '2017-03-02'; drawRank(); const k1 = $('kpi').textContent; e.verif = ov; e.dpe = od[0]; e.dpeD = od[1]; drawRank();
+      if (/en retard|DPE à refaire/.test(k0) || !/1vérification en retard/.test(k1) || !/1DPE à refaire/.test(k1)) return JSON.stringify([k0, k1]);
+      return (X.vr.length === 1 && /^vérification des installations électriques \(.+, prévue le 10\/01\/2026\)$/.test(X.vr[0]) && X.dx.length === 1 && /expiré depuis le 31\/12\/2022/.test(X.dx[0])) || JSON.stringify(X);
+    });
+    t('Parking extérieur (loi APER) : ombrières au-delà de 1 500 m², échéances 2027-2028 ou report 2028 pour 10 000 m², champ et colonne Excel', () => {
+      const g = clone(S.parc.find(x => x.type === 'Gymnase')), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ombrières/.test(r[0])), Ed = b => echeances([b], '2026-12-26').filter(x => /Ombrières/.test(x.t)).map(x => x.d).join();
+      g.pk = 1400; const r0 = R(g), e0 = Ed(g); g.pk = 4200; const r1 = R(g), e1 = Ed(g); const h = clone(g); h.pk = 12000; const r2 = R(h), e2 = Ed(h);
+      const n = normB({ nom: 'x', pk: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="pk"]');
+      const m = S.parc.find(x => x.type === 'Maison individuelle'), d0 = ui.dossier; ui.dossier = m.dossier; select(m.id, true); drawFiche(); const inpM = document.querySelector('#fleft [data-f="pk"]'); ui.dossier = d0; select(s.id, true); drawFiche();
+      return (!r0 && e0 === '' && r1 && /1er juillet 2028/.test(r1[1]) && /1er janvier 2030/.test(r1[1]) && /20\u00a0000/.test(r1[1]) && oblKind(r1[0]) === 0 && e1 === '2027-06-30,2028-07-01'
+        && r2 && /depuis le 1er juillet 2026/.test(r2[1]) && /40\u00a0000/.test(r2[1]) && e2 === '2028-01-01' && n.pk === null && !!inp && !inpM && BAT_COLS.some(c => c[0] === 'parking_ext_m2') && NUMK.includes('pk'))
+        || JSON.stringify([!!r0, e0, r1 && r1[1].slice(0, 200), e1, r2 && r2[1].slice(0, 200), e2, n.pk, !!inp, !!inpM]);
+    });
+    t('Bornes de recharge (CCH L. 113-13) : au-delà de 20 places d\'un bâtiment non résidentiel, 1 point puis 1 par tranche de 20 ; champ, normB et colonne Excel', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Bornes de recharge/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
+      g.npl = 20; const r0 = R(g); g.npl = 21; const r1 = R(g); g.npl = 95; const r2 = R(g); const l = clone(S.parc.find(x => x.type === 'Logement social')); l.npl = 80; const rl = R(l);
+      const n = normB({ nom: 'x', npl: '12.6' }), z = normB({ nom: 'x', npl: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="npl"]');
+      return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && /2024\/1275[^]*au moins 9 ici/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
+        && BAT_COLS.some(c => c[0] === 'places_parking' && c[1] === 'npl') && NUMK.includes('npl')) || JSON.stringify([!!r0, r1 && r1[1].slice(0, 160), r2 && r2[1].slice(0, 160), !!rl, n.npl, z.npl, !!inp]);
+    });
+    t('Export Excel du plan : onglets Obligations (une ligne par bâtiment, triées par moment) et Echeances (retards et DPE expirés en tête)', () => {
+      const B = clone(S.parc.slice(0, 4)); B[0].verif = { ext: '2024-01-10' }; B[0].type = 'Bureaux'; B[1].dpe = 'E'; B[1].dpeD = '2015-03-01';
+      const o = oblRows(B), n = B.reduce((a, b) => a + invSplit(investig(b, score(b)))[1].length, 0), k = o.map(r => OBL_K.indexOf(r.moment)), e = echRows(B, '2026-12-26');
+      const sorted = k.every((x, i) => !i || k[i - 1] <= x), d = e.map(r => r.date), late = e.filter(r => /en retard/.test(r.echeance)), dpe = e.find(r => r.echeance === 'DPE à refaire');
+      return (o.length === n && n > 0 && sorted && o.every(r => !/\u00a0/.test(r.detail)) && d.every((x, i) => !i || d[i - 1] <= x) && late.length >= 1 && late[0].date <= '2026-12-26' && dpe && dpe.date === '2022-12-31' && e.some(r => r.date > '2026-12-26'))
+        || JSON.stringify([o.length, n, sorted, late.length, dpe, d.slice(0, 5)]);
+    });
+    t('Réseau d\'eau intérieur : évaluation des risques avant le 1er janvier 2029 (arrêté du 30 décembre 2022) pour une école ou un gymnase, pas pour des bureaux ; suivi tous les 6 ans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Évaluation des risques du réseau d'eau/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const e = P('École'); e.annee = 1962; e.verif = {}; const r = R(e), E = b => echeances([b], '2026-12-26').filter(x => /réseau d'eau/.test(x.t)).map(x => x.d).join();
+      const ee = E(e), v = verifList(e).find(x => x.id === 'eau'), w = clone(e); w.verif = { eau: '2025-03-01' }; const ew = E(w), bu = P('Bureaux'), g = P('Gymnase'); g.occ = 30;
+      const rg = R(g);
+      return (r && /1er janvier 2029/.test(r[1]) && /R\. 1321-55-1/.test(r[1]) && /depuis 1995/.test(r[1]) && /5\u00a0µg\/L d'ici 2036/.test(r[1]) && oblKind(r[0]) === 1 && ee === '2029-01-01' && v && v.mo === 72 && ew === '2031-03-01' && !R(bu) && rg && /30 personnes/.test(rg[1]))
+        || JSON.stringify([r && r[1].slice(0, 120), ee, v, ew, !!R(bu), rg && rg[1].slice(-160)]);
+    });
+    t('Plomb des parties communes (CSP L. 1334-8) : CREP pour un immeuble d\'habitation collectif d\'avant 1949, pas pour une maison, une école ou un immeuble de 1950', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Constat de risque d'exposition au plomb/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const l = P('Logement social'); l.annee = 1930; const r = R(l), l2 = clone(l); l2.annee = 1950; const m = P('Maison individuelle'); m.annee = 1930; const e = P('École'); e.annee = 1930;
+      return (r && /12 août 2008/.test(r[1]) && /L\. 1334-8/.test(r[1]) && /pas de durée de validité/.test(r[1]) && oblKind(r[0]) === 1 && !R(l2) && !R(m) && !R(e)) || JSON.stringify([r && r[1].slice(0, 120), !!R(l2), !!R(m), !!R(e)]);
+    });
+    t('Obligation « fait ou sans objet » : case à cocher dans la fiche, compteur, Plan de travaux, Excel et normB', () => {
+      const b = S.parc.find(x => x.type === 'École'), d0 = ui.dossier; ui.dossier = b.dossier; select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
+      const reg = invSplit(investig(b, score(b)))[1], t0 = reg[0][0], box = [...document.querySelectorAll('#fbottom input[data-ok]')].find(x => x.dataset.ok === t0);
+      if (!box) { ui.dossier = d0; return 'pas de case'; }
+      box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); const v = b.oblOk && b.oblOk[t0], h = invHTML(b, score(b));
+      const row = oblRows([b]).find(r => r.obligation === t0), n = normB({ nom: 'x', oblOk: { a: '2026-01-02', b: 'hier', c: 3 } });
+      drawObl(); const tr = [...document.querySelectorAll('#obl tr')].find(r => r.textContent.includes(t0)), txt = tr ? tr.textContent : '';
+      const w = clone(S.parc.find(x => x.type === 'École')); w.verif = {}; const E = () => echeances([w], '2026-12-26').some(x => /réseau d'eau/.test(x.t)); const e1 = E(); w.oblOk = { "Évaluation des risques du réseau d'eau intérieur (légionelles, plomb)": '2026-12-01' }; const e2 = E();
+      if (!e1 || e2) return 'échéance eau non retirée : ' + [e1, e2];
+      delete b.oblOk[t0]; changed(); ui.dossier = d0;
+      return (v === today() && h.includes('fait ou sans objet, noté le ' + frDate(today())) && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet, noté le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
+        || JSON.stringify([v, h.includes('fait ou sans objet'), row && row.statut, n.oblOk, txt.slice(0, 160)]);
+    });
+    t('Décret tertiaire : attestation OPERAT, modulation avant le 30 septembre 2027 si l\'objectif 2030 n\'est pas atteint, sanctions', () => {
+      const b = clone(S.parc.find(x => x.type === 'Collège')), m = score(b).m, c = dtCalc(b, m), h = dtHTML(b, m), E = echeances([b], '2026-12-26').filter(x => /modulation/.test(x.t)).map(x => x.d).join();
+      const g = clone(b); g.conRef = m.con * 3; const cg = dtCalc(g, score(g).m), hg = dtHTML(g, score(g).m), Eg = echeances([g], '2026-12-26').some(x => /modulation/.test(x.t));
+      return (c && !c.obj[0].ok && /30 septembre 2027/.test(h) && /7\u00a0500\u00a0€/.test(h) && /1er juillet 2026/.test(h) && E === '2027-09-30' && cg.obj[0].ok && !/30 septembre 2027/.test(hg) && !Eg)
+        || JSON.stringify([c && c.obj[0], E, cg && cg.obj[0], Eg]);
+    });
+    t('Portes automatiques (arrêté du 21 décembre 1993) : champ des lieux de travail, vérification tous les 6 mois, texte, colonne Excel et normB', () => {
+      const P = k => clone(S.parc.find(x => x.type === k)), bu = P('Bureaux'), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Lieu de travail/.test(r[0]))[1];
+      bu.porte = ''; const t0 = R(bu), v0 = verifList(bu).some(v => v.id === 'porte'); bu.porte = 'oui'; const t1 = R(bu), v1 = verifList(bu).find(v => v.id === 'porte'); bu.porte = 'non'; const t2 = R(bu);
+      const l = P('Logement social'); l.porte = 'oui'; const vl = verifList(l).some(v => v.id === 'porte'), n = normB({ nom: 'x', porte: 'peut-être' });
+      const s = S.parc.find(x => x.type === 'Bureaux'), d0 = ui.dossier; ui.dossier = s.dossier; select(s.id, true); drawFiche(); const sel = document.querySelector('#fleft select[data-f="porte"]'); ui.dossier = d0;
+      return (/Équipements et données réglementaires/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
+        || JSON.stringify([t0.slice(-200), v0, !!v1, t2.slice(-200), vl, n.porte, !!sel]);
+    });
+    t('Date de vérification des textes réglementaires (REG_DATE) : au format ISO, pas dans le futur, affichée dans Méthode', () => {
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
+      return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
+    });
+    t('Méthode : recherche dans les textes pris en compte (sans accents, plusieurs mots, compteur annoncé, liste dépliée à la saisie)', () => {
+      const sv = ui.regq; ui.regq = ''; drawExplain(); const q = $('regq'), R = q && [...$('regtab').tBodies[0].rows];
+      if (!q) return 'pas de champ de recherche';
+      const go = v => { q.value = v; q.dispatchEvent(new Event('input')); return R.filter(r => !r.hidden).map(r => r.cells[0].textContent) };
+      $('regd').open = false; const a = go('debroussaillement'), op = $('regd').open, b = go('code forestier feux'), c = go('xyzw'), n = $('regn').textContent, d = go('');
+      const ok = op && a.length === 1 && /Feux de forêt/.test(a[0]) && b.length === 1 && c.length === 0 && /Aucun sujet/.test(n) && d.length === R.length && $('regn').textContent === R.length + ' sujets' && $('regn').getAttribute('role') === 'status';
+      ui.regq = sv; drawExplain();
+      return ok || JSON.stringify([a, b, c.length, n, d.length, R.length]);
+    });
+    t('Assurance dommages-ouvrage (code des assurances L. 242-1) : obligatoire pour un logement, dispense pour un maître d\'ouvrage public hors habitation', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Assurance dommages-ouvrage/.test(r[0])), has = b => S.config.travaux.some(t => ['t2', 't3', 't4', 't5', 't11'].includes(t.id) && trig(t, meas(b), b));
+      const h = S.parc.find(b => has(b) && ['soc', 'copro', 'part'].includes(ownOf(b.type))), p = S.parc.find(b => has(b) && ownOf(b.type) === 'pub'), n = S.parc.find(b => !has(b));
+      const rh = h && R(h), rp = p && R(p);
+      return (rh && /doit souscrire/.test(rh[1]) && /L\. 243-2/.test(rh[1]) && oblKind(rh[0]) === 0 && rp && /dispensé/.test(rp[1]) && !/doit souscrire/.test(rp[1]) && (!n || !R(n))) || JSON.stringify([!!h, !!rh, !!p, !!rp, n && !!R(n)]);
+    });
+    t('DPE réel au chauffage électrique : attestation gratuite de nouvelle étiquette (ADEME), pas pour un DPE estimé, au gaz ou d\'avant juillet 2021', () => {
+      const m0 = meas(S.parc[0]), b = S.parc[0];
+      const e = dpeAtt(b, { ...m0, dpe: 4, en: 'elec' }), p = dpeAtt(b, { ...m0, dpe: 4, en: 'pac' }), g = dpeAtt(b, { ...m0, dpe: 4, en: 'gaz' }), x = dpeAtt(b, { ...m0, dpe: null, en: 'elec' }), o = dpeAtt({ ...b, dpeD: '2020-05-01' }, { ...m0, dpe: 4, en: 'elec' });
+      return (/Observatoire DPE-Audit/.test(e) && /1,7/.test(e) && /1er janvier 2027/.test(e) && p && !g && !x && !o) || JSON.stringify([e, !!p, g, x, o]);
+    });
+    t('Bornes de recharge : norme EN ISO 15118-20 pour les points installés à partir du 1er janvier 2027', () => {
+      const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
+      return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
+    });
+    t('Désenfumage d\'un ERP : champ, vérification chaque année (DF 10), import Excel', () => {
+      const e = clone(S.parc.find(x => x.type === 'École')), bu = clone(S.parc.find(x => x.type === 'Bureaux'));
+      const v0 = verifList(e).some(v => v.id === 'dsf'); e.dsf = 'oui'; const v1 = verifList(e).find(v => v.id === 'dsf'); e.dsf = 'non'; const v2 = verifList(e).some(v => v.id === 'dsf');
+      bu.dsf = 'oui'; const vb = verifList(bu).some(v => v.id === 'dsf'), n = normB({ nom: 'x', dsf: 'bof' }), n2 = normB({ nom: 'y', dsf: 'oui' });
+      return (!v0 && v1 && v1.mo === 12 && /DF 10/.test(v1.ref) && !v2 && !vb && n.dsf === '' && n2.dsf === 'oui' && BAT_COLS.some(([h, k]) => h === 'desenfumage' && k === 'dsf') && vKey('Vérification du désenfumage') === 'dsf') || JSON.stringify([v0, v1, v2, vb, n.dsf, n2.dsf]);
+    });
+    t('Système de sécurité incendie d\'un ERP : champ, vérification tous les 3 ans en catégorie A ou B (MS 73), normalisation', () => {
+      const e = clone(S.parc.find(x => x.type === 'École')), bu = clone(S.parc.find(x => x.type === 'Bureaux'));
+      const v0 = verifList(e).some(v => v.id === 'ssi'); e.ssi = 'ab'; const v1 = verifList(e).find(v => v.id === 'ssi'); e.ssi = 'autre'; const v2 = verifList(e).some(v => v.id === 'ssi');
+      bu.ssi = 'ab'; const vb = verifList(bu).some(v => v.id === 'ssi'), n = normB({ nom: 'x', ssi: 'peut-être' }), n2 = normB({ nom: 'y', ssi: 'ab' });
+      return (!v0 && v1 && v1.mo === 36 && /MS 73/.test(v1.ref) && !v2 && !vb && n.ssi === '' && n2.ssi === 'ab' && BAT_COLS.some(([h, k]) => h === 'securite_incendie' && k === 'ssi') && vKey('Vérification du système de sécurité incendie (catégorie A ou B)') === 'ssi') || JSON.stringify([v0, v1, v2, vb, n.ssi, n2.ssi]);
+    });
+    t('Éclairage nocturne (arrêté du 27 décembre 2018) : obligation en continu pour un bâtiment non résidentiel, point de check-list du vol de nuit', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Éclairage nocturne/.test(r[0])), mr = S.parc.find(x => x.type === 'Mairie'), lg = S.parc.find(x => HAB_T.test(x.type || '')), r = mr && R(mr);
+      return (r && /27 décembre 2018/.test(r[1]) && /1\u00a0heure après/.test(r[1]) && oblKind(r[0]) === 1 && (!lg || !R(lg)) && MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'nuit')))) || JSON.stringify([!!r, lg && !!R(lg)]);
+    });
+    t('Vagues de chaleur (circulaire du 27 mai 2026) : investigation technique pour une école, pas pour une mairie', () => {
+      const R = b => investig(b, score(b)).find(r => /^Exposition à la chaleur/.test(r[0])), e = S.parc.find(x => x.type === 'École'), mr = S.parc.find(x => x.type === 'Mairie');
+      const r = e && R(e);
+      return (r && /27 mai 2026/.test(r[1]) && invSplit([r])[0].length === 1 && (!mr || !R(mr))) || JSON.stringify([!!r, mr && !!R(mr)]);
+    });
+    t('Débroussaillement obligatoire (code forestier L. 131-10) : seulement si Géorisques signale un risque de feux de forêt', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
+      const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
+      const y = R({ ...b0, site: site(true) }), n = R({ ...b0, site: site(false) }), z = R({ ...b0, site: null });
+      const h = S.parc.find(x => /logement/i.test(x.type || '')), V = p => (invSplit(investig({ ...h, site: site(p) }, score(h)))[1].find(r => /^Diagnostics à fournir/.test(r[0])) || [])[1] || '';
+      return (y && /L\. 131-10/.test(y[1]) && /50\u00a0m/.test(y[1]) && /à Montvallon/.test(y[1]) && oblKind(y[0]) === 1 && !n && !z && /attestation de débroussaillement/.test(V(true)) && !/débroussaillement/.test(V(false))) || JSON.stringify([!!y, !!n, !!z, V(true).slice(-200)]);
+    });
+    t('Frais de chauffage individualisés (CCH L. 174-2) : logement collectif hors électricité, pas maison ni bureaux', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Frais de chauffage individualisés/.test(r[0]));
+      const c = S.parc.find(b => /logement social/i.test(b.type || '') && b.en !== 'elec'), m = S.parc.find(b => /maison/i.test(b.type || '')), o = S.parc.find(b => /bureaux/i.test(b.type || ''));
+      const r = c && R(c), e = c && R({ ...c, en: 'elec' });
+      return (MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'repart'))) && r && /1er janvier 2027/.test(r[0]) && /R\. 174-1/.test(r[1]) && /1\u00a0500\u00a0€/.test(r[1]) && oblKind(r[0]) === 1 && !e && (!m || !R(m)) && (!o || !R(o))) || JSON.stringify([!!c, !!r, !!e, m && !!R(m), o && !!R(o)]);
+    });
+    t('DT-DICT (code de l\'environnement R. 554-21) : avec une reprise en sous-œuvre, un drainage ou une étude géotechnique préconisés, pas sans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration de projet de travaux/.test(r[0])), has = b => S.config.travaux.some(t => ['t2', 't6', 't12'].includes(t.id) && trig(t, meas(b), b));
+      const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
+      return (r && /R\. 554-21/.test(r[1]) && /DICT/.test(r[1]) && /R\. 554-27/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o)]);
+    });
+    t('Déclaration préalable (code de l\'urbanisme R. 421-17) : avec une isolation par l\'extérieur préconisée, pas sans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration préalable/.test(r[0])), has = b => S.config.travaux.some(t => ['t4', 't11'].includes(t.id) && trig(t, meas(b), b));
+      const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
+      return (r && /R\. 421-17/.test(r[1]) && /Bâtiments de France/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o)]);
+    });
+    t('Coordination SPS (code du travail L. 4532-2) : à partir de deux lots de travaux, pas avec un seul ; texte propre à la maison', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Coordination sécurité/.test(r[0])), n = b => S.config.travaux.filter(t => !['t9', 't12'].includes(t.id) && trig(t, meas(b), b)).length;
+      const w = S.parc.find(b => n(b) >= 2 && !/maison/i.test(b.type)), o = S.parc.find(b => n(b) < 2), h = S.parc.find(b => n(b) >= 2 && /maison/i.test(b.type));
+      const r = w && R(w);
+      return (r && /L\. 4532-2/.test(r[1]) && /DIUO/.test(r[1]) && /L\. 4531-2/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o)) && (!h || /L\. 4532-7/.test(R(h)[1]))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o), !!h]);
+    });
+    t('Espèces protégées (L. 411-1) : obligation avant travaux de façade ou de toiture, absente sans ces travaux ; case de la check-list du vol', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Espèces protégées/.test(r[0]));
+      const ids = ['t2', 't3', 't4', 't5', 't11'], w = S.parc.find(b => S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b))), wo = S.parc.find(b => !S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b)));
+      const r = w && R(w);
+      return (r && /L\. 411-1/.test(r[1]) && /29 octobre 2009/.test(r[1]) && oblKind(r[0]) === 0 && (!wo || !R(wo)) && MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'nids')))) || JSON.stringify([!!w, !!r, !!wo, wo && !!R(wo)]);
+    });
+    t('Chauffage au-dessus de 19 °C (code de l\'énergie R. 241-26) : rappel et économie estimée ; rien sous 19,5 °C ni pour une crèche', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Température de chauffage/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
+      return (r && /R\. 241-26/.test(r[1]) && /R\. 241-30/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && /chauffant à 19|chauffés? au-dessus de 19/.test(document.body.textContent)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
+    });
+    t('Obligations faites ou sans objet en bas de leur section : tableau du dossier (partout) et fiche du bâtiment', () => {
+      const B = inDos(), L = oblParc(B).filter(x => oblKind(x[0]) === 1), [t, bs] = L[0], sv = bs.map(b => clone(b.oblOk || {}));
+      bs.forEach(b => { b.oblOk = Object.assign({}, b.oblOk, { [t]: '2026-12-26' }); }); drawObl();
+      const tb = [...document.querySelectorAll('#obl table')].find(x => [...x.querySelectorAll('td.th1 b')].some(e => e.textContent === t)), rows = tb ? [...tb.querySelectorAll('tbody tr')] : [];
+      const last = rows.length ? rows[rows.length - 1].querySelector('td.th1 b').textContent : '';
+      bs.forEach((b, i) => { b.oblOk = sv[i]; }); drawObl();
+      const b0 = bs[0], sv0 = clone(b0.oblOk || {}); b0.oblOk = { [t]: '2026-12-26' }; const box = document.createElement('div'); box.innerHTML = invHTML(b0, score(b0));
+      const grp = [...box.querySelectorAll('ul.tlist')].find(u => [...u.querySelectorAll('summary b')].some(e => e.textContent === t)), its = grp ? [...grp.querySelectorAll('summary b')].map(e => e.textContent) : []; b0.oblOk = sv0;
+      return (L.length > 1 && last === t && /Fait ou sans objet partout/.test(rows[rows.length - 1].textContent) && its.length > 1 && its[its.length - 1] === t) || JSON.stringify([L.length, t, last, its]);
+    });
+    t('Projet de loi logement (nouvelle lecture du 16/12/2026) : dérogations de 3 ans (bailleur) et 5 ans (copropriété) dans Méthode et le rapport', () => {
+      const src = [...document.scripts].map(x => x.textContent).join(' '), n = (src.match(/au plus tard le 1er janvier 2033\), 5 ans si c'est la copropriété \(1er janvier 2035\)/g) || []).length;
+      return (n === 2 && !/3 ans pour une maison/.test(src)) || String(n);
+    });
+    t('Diagnostic structurel (CCH L. 126-6-1) : immeuble collectif de plus de 15 ans, pas une maison, un bâtiment public ni un immeuble récent', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Diagnostic structurel/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const l = P('Logement social'), r = R(l), n = clone(l); n.annee = new Date().getFullYear() - 5;
+      return (r && /L\. 126-6-1/.test(r[1]) && /2025-814/.test(r[1]) && oblKind(r[0]) === 1 && !R(n) && !R(P('Maison individuelle')) && !R(P('Mairie'))) || JSON.stringify([!!r, !!R(n), r && oblKind(r[0])]);
+    });
+    t('Infiltrations : bois à inspecter, déclaration de la mérule et des termites en mairie (CCH L. 126-4, L. 126-5)', () => {
+      const b = S.parc.find(x => score(x).m.inf > 0), r = b && investig(b, score(b)).find(x => /^Mesures d'humidité/.test(x[0]));
+      return (r && /mérule/.test(r[1]) && /L\. 126-5/.test(r[1])) || JSON.stringify([!!b, r && r[1].slice(0, 80)]);
+    });
+    t('Paratonnerre ancien : conseil hors obligations, champ proposé avant 1987, check-list du vol, normalisation', () => {
+      const b = clone(S.parc.find(x => num(x.annee) < 1987)), R = x => invSplit(investig(x, score(x)));
+      b.parat = 'ancien'; const [inv, reg] = R(b), it = inv.find(r => /^Paratonnerre ancien/.test(r[0]));
+      const b2 = clone(b); b2.parat = 'recent'; const none = !R(b2)[0].some(r => /^Paratonnerre/.test(r[0]));
+      const n = clone(b); n.parat = 'peut-être'; normB(n);
+      const ok = it && /11 octobre 1983/.test(it[1]) && /Andra/.test(it[1]) && !reg.some(r => /Paratonnerre/.test(r[0])) && none && n.parat === '' && MOP.some(m => m[3].some(g => g[1].some(([k]) => k === 'parat'))) && BAT_COLS.some(([h, k]) => h === 'paratonnerre' && k === 'parat');
+      return ok || JSON.stringify([!!it, none, n.parat]);
+    });
+    t('Aire de jeux (décret n° 96-1136) : crèche et école concernées, pas le collège ni le gymnase', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Aire de jeux/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const c = R(P('Crèche')), e = R(P('École'));
+      return (c && e && /96-1136/.test(c[1]) && oblKind(c[0]) === 1 && !R(P('Collège')) && !R(P('Gymnase'))) || JSON.stringify([!!c, !!e, c && oblKind(c[0])]);
+    });
+    t('Piscine (CSP L. 1332-1) : obligation pour un type « Piscine municipale » ou « Centre aquatique », pas pour un gymnase', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Piscine/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
+      const p = clone(g); p.type = 'Piscine municipale'; const c = clone(g); c.type = 'Centre aquatique'; const r = R(p);
+      return (r && /L\. 1332-1/.test(r[1]) && /19 décembre 2025/.test(r[1]) && /1er janvier 2027/.test(r[1]) && oblKind(r[0]) === 1 && R(c) && !R(g)) || JSON.stringify([!!r, !!R(c), !!R(g)]);
+    });
+    t('Équipements sportifs (code du sport R. 322-19 à R. 322-26) : obligation pour un gymnase, pas pour une école ni des bureaux', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Équipements sportifs/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const g = R(P('Gymnase'));
+      return (g && /R\. 322-19/.test(g[1]) && /NF S52-409/.test(g[1]) && oblKind(g[0]) === 1 && !R(P('École')) && !R(P('Bureaux'))) || JSON.stringify([g && g[1].slice(0, 100)]);
+    });
+    t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
+      const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
+      const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
+      const tot = ppiItems([c]).reduce((a, x) => a + x.c, 0);
+      return (r && /14-2-1/.test(r[1]) && /5\u00a0% du budget prévisionnel/.test(r[1]) && (tot > 0 ? r[1].includes(eurR(tot * 0.025)) : true) && oblKind(r[0]) === 1 && !ry && !R(l)) || JSON.stringify([r && r[1], !!ry, !!R(l)]);
+    });
+    t('Ravalement ou réfection de toiture : isolation obligatoire (L. 173-1), dispense de façade après 2001, pas pour un gymnase ni sans travaux de façade ou de toiture', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ravalement/.test(r[0])), P = k => S.parc.find(x => x.type === k);
+      const e = clone(P('École')), r = R(e), n = clone(e); n.annee = 2005; const rn = R(n), g = clone(e); g.type = 'Gymnase'; const ok = clone(P('Médiathèque'));
+      const pa = clone(e); pa.adresse = '12 rue de Rivoli, 75004 Paris'; const rp = R(pa);
+      if (!/à vérifier en mairie/.test(r[1]) || !/L\. 126-1 à L\. 126-6/.test(r[1]) || !/la commune fait partie de celles/.test(rp[1])) return JSON.stringify([r[1].slice(-300), rp[1].slice(-300)]);
+      return (r && /L\. 173-1/.test(r[1]) && /R\. 173-4 à R\. 173-7/.test(r[1]) && /10\u00a0ans/.test(r[1]) && oblKind(r[0]) === 0 && !/après 2001/.test(r[1]) && rn && /construit après 2001/.test(rn[1]) && !R(g) && !R(ok)) || JSON.stringify([r && r[1], rn && rn[1], !!R(g), !!R(ok)]);
+    });
+    t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
+      const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
+      const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
+      IMP = { types: [], upd: [], add: [], des: {}, his: [], fai: [], ver: [[b.id, 'ext', '2026-09-12'], [b.id, 'exo', '2026-11-30']] }; applyImport();
+      const got = JSON.stringify([b.verif.ext, b.verif.exo]); b.verif = old;
+      return (k1 === 'chau' && k2 === 'ext' && k3 === 'ext' && k4 === null && VER_H.join() === 'ref_batiment,verification,derniere_visite' && got === '["2026-09-12","2026-11-30"]') || JSON.stringify([k1, k2, k3, k4, got]);
+    });
+    t('Validité du DPE : 10 ans, DPE de 2013-2017 jusqu\'au 31/12/2022, de 2018 au 30/06/2021 jusqu\'au 31/12/2024 ; échéance, DPE à refaire, saisie de la date', () => {
+      const b0 = clone(S.parc.find(x => x.type === 'Mairie')), V = (d, e = 'C') => { const c = clone(b0); c.dpe = e; c.dpeD = d; return dpeVal(c, '2026-12-26') };
+      const a = V('2016-06-01'), c = V('2020-01-15'), d = V('2021-07-01'), e = V('2023-04-02'), z = V('2023-04-02', ''), q = V('');
+      const f = clone(b0); f.dpe = 'D'; f.dpeD = '2023-04-02'; const E = echeances([f], '2026-12-26').find(x => x.t === 'Fin de validité du DPE'), inv = investig(f, score(f)).find(r => /^Affichage du DPE/.test(r[0]));
+      const n = normB({ nom: 'x', type: 'Mairie', dpe: 'C', dpeD: '02/04/2023' }), n2 = normB({ nom: 'x', type: 'Mairie', dpe: 'C', dpeD: '2023-04-02' });
+      const b = S.parc.find(x => x.type === 'Mairie'), old = [b.dpe, b.dpeD]; b.dpe = 'D'; b.dpeD = ''; select(b.id, true); drawFiche();
+      const inp = document.querySelector('input[data-f="dpeD"]'); let ok1 = null, ok2 = null;
+      if (inp) { inp.value = '2022-05-04'; inp.dispatchEvent(new Event('change', { bubbles: true })); ok1 = b.dpeD; inp.value = '2099-01-01'; inp.dispatchEvent(new Event('change', { bubbles: true })); ok2 = b.dpeD }
+      b.dpe = old[0]; b.dpeD = old[1];
+      return (a.fin === '2022-12-31' && a.exp && c.fin === '2024-12-31' && c.exp && d.fin === '2031-07-01' && !d.exp && e.fin === '2033-04-02' && z === null && q === null
+        && E && E.d === '2033-04-02' && /affichage à l'accueil/.test(E.txt) && inv && /valable jusqu'au 02\/04\/2033/.test(inv[1])
+        && n.dpeD === '' && n2.dpeD === '2023-04-02' && BAT_COLS.some(c => c[0] === 'date_dpe' && c[1] === 'dpeD') && ok1 === '2022-05-04' && ok2 === '2022-05-04')
+        || JSON.stringify([a, c, d, e, z, q, E, inv && inv[1].slice(-200), n.dpeD, n2.dpeD, ok1, ok2, !!inp]);
+    });
+    t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Chaudière au fioul/.test(r[0]));
+      const m = S.parc.find(x => x.en === 'fioul'), g = clone(m); g.en = 'gaz'; const p = clone(m); p.en = 'gpl'; const c = clone(m); c.en = 'charbon';
+      const a = R(m), d = R(c);
+      return (a && /2022-8/.test(a[1]) && /300\u00a0gCO₂e/.test(a[1]) && /entretenue et réparée/.test(a[1]) && d && /au charbon :/.test(d[1]) && !R(g) && !R(p) && oblKind(a[0]) === 0) || JSON.stringify([a, d && d[1], !!R(g), !!R(p)]);
+    });
+    t('Plan pluriannuel : notes selon les propriétaires du dossier (collectivité, bailleur social ; copropriété seulement s\'il y en a une)', () => {
+      drawPPI(); const h = $('ppi') ? $('ppi').innerHTML : '';
+      const B = inDos(), c = B.find(x => x.type === 'Résidence Les Peupliers' || x.nom === 'Résidence Les Peupliers'), keep = c && c.type;
+      let h2 = ''; if (c) { c.type = 'Copropriété'; drawPPI(); h2 = $('ppi').innerHTML; c.type = keep; drawPPI(); }
+      return (!$('ppi') || (/Collectivité : ce plan prépare/.test(h) && /Bailleur social : ce plan/.test(h) && !/PPPT/.test(h) && (!c || /PPPT/.test(h2)))) || JSON.stringify([/Collectivité/.test(h), /Bailleur/.test(h), /PPPT/.test(h), /PPPT/.test(h2)]);
+    });
+    t('Affichage du DPE : ERP public de plus de 250 m² (classe saisie ou diagnostic à faire) ; rien sous 250 m², pour des bureaux ni un logement', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /Affichage du DPE/.test(r[0]));
+      const m = clone(S.parc.find(x => x.type === 'Mairie')); m.surf = 1200; m.dpe = 'D'; const n = clone(m); n.dpe = ''; const p = clone(m); p.surf = 200;
+      const o = clone(S.parc.find(x => x.type === 'Bureaux')); o.surf = 2000; const l = S.parc.find(x => x.type === 'Logement social');
+      const a = R(m), c = R(n);
+      return (a && /L\. 126-30/.test(a[1]) && /Classe D saisie/.test(a[1]) && c && /faire réaliser le diagnostic/.test(c[1]) && !R(p) && !R(o) && !R(l) && oblKind(a[0]) === 1) || JSON.stringify([a && a[1], c && c[1], !!R(p), !!R(o)]);
+    });
+    t('Échéances réglementaires du dossier : dates à venir triées (OPERAT, décence, BACS 2030, objectif tertiaire), déjà en vigueur, agenda .ics', () => {
+      const B = inDos(), G = echGroups(B), d = G.map(g => g.d), sorted = d.every((x, i) => !i || d[i - 1] <= x);
+      const ti = B.find(x => x.nom === 'Groupe scolaire des Tilleuls'), bacs30 = G.find(g => /décret BACS/.test(g.t)), opr = G.find(g => /OPERAT/.test(g.t));
+      const past = echeances(B, '2031-01-01').every(x => x.d > '2031-01-01');
+      drawEch(); const h = $('ech') ? $('ech').innerHTML : '';
+      const ics = icsCal('Test', G.map(g => ({ uid: 'u-' + g.d, d: g.d, sum: g.t, desc: 'x' })));
+      return (G.length >= 3 && sorted && d.every(x => x > today()) && bacs30 && bacs30.d === '2030-01-01' && bacs30.L.some(x => x.b === ti) && opr && /-09-30$/.test(opr.d) && past
+        && (!$('ech') || (/Échéances réglementaires du dossier/.test(h) && /Déjà en vigueur/.test(h) && /echics/.test(h))) && (ics.match(/BEGIN:VEVENT/g) || []).length === G.length && /DTSTART;VALUE=DATE:20300101/.test(ics))
+        || JSON.stringify([G.map(g => [g.d, g.t, g.L.length]), sorted, past]);
+    });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
-        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h);
+        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && DOCCAT.some(c => /dommages-ouvrage/.test(c)) && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
-    t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, la plus fréquente en tête', () => {
+    t('Obligations du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, obligation dépliée et mise en évidence', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = [ui.sel, ui.tab, ui.page]; drawObl(); const tr = document.querySelector('#obl tr[data-t]'), bt = tr && tr.querySelector('[data-obl]');
+      if (!bt) return 'aucun bâtiment cité';
+      bt.click(); const d = [...document.querySelectorAll('#tp-trav details.inv')].find(x => x.querySelector('summary b').textContent === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.obl && ui.tab === 'trav' && d && d.open && d.classList.contains('hl') && document.activeElement === d.querySelector('summary');
+      ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
+      return ok || JSON.stringify([ui.sel, bt.dataset.obl, ui.tab, !!d, d && d.open]);
+    });
+    t('Échéances du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, échéance mise en évidence', () => {
+      if (!$('ech') || inDos().length < 2) return true;
+      const sv = [ui.sel, ui.tab, ui.page]; drawEch(); const tr = document.querySelector('#ech tr[data-t]'), bt = tr && tr.querySelector('[data-ech]');
+      if (!bt) return 'aucune échéance';
+      bt.click(); const li = [...document.querySelectorAll('#tp-trav li[data-et]')].find(x => x.dataset.et === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.ech && ui.tab === 'trav' && li && li.classList.contains('hl') && document.activeElement === li;
+      ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
+      return ok || JSON.stringify([ui.sel, bt.dataset.ech, ui.tab, !!li]);
+    });
+    t('Obligations du dossier : « Marquer fait ou sans objet » pour tous les bâtiments, en deux temps (confirmation)', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = inDos().map(b => [b, JSON.stringify(b.oblOk || {})]); drawObl();
+      const bt = document.querySelector('#obl [data-okall]'); if (!bt) return 'pas de bouton';
+      const t = bt.closest('tr').dataset.t, n = +bt.dataset.okall, has = b => invSplit(investig(b, score(b)))[1].some(r => r[0] === t);
+      bt.click(); const c1 = /Confirmer pour \d+ bâtiments/.test(bt.textContent) && inDos().filter(b => oblOkOf(b)[t]).length === inDos().filter(b => has(b)).length - n;
+      bt.click(); const c2 = inDos().filter(has).every(b => oblOkOf(b)[t] === today());
+      sv.forEach(([b, j]) => b.oblOk = JSON.parse(j)); drawObl();
+      return (c1 && c2) || JSON.stringify([t, n, c1, c2]);
+    });
+    t('Obligations du dossier : rubriques repliables (fermées sur téléphone, ouvertes sur ordinateur), état gardé au redessin', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = ui.oblSec; drawObl(); const D = () => [...document.querySelectorAll('#obl details.oblsec')], d0 = D(), big = matchMedia('(min-width:901px)').matches;
+      const init = d0.length > 0 && d0.every(d => d.open === big && d.querySelector('summary h3'));
+      d0[0].open = !d0[0].open; d0[0].dispatchEvent(new Event('toggle')); drawObl(); const kept = D()[0].open === !big && D().slice(1).every(d => d.open === big);
+      ui.oblSec = sv; drawObl();
+      return (init && kept) || JSON.stringify([d0.length, big, init, kept]);
+    });
+    t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, classées par moment (travaux, en continu, vente) puis la plus fréquente en tête', () => {
       const B = inDos(), L = oblParc(B);
       if (B.length < 2) return 'dossier de démonstration trop petit';
       const tot = B.reduce((a, b) => a + invSplit(investig(b, score(b)))[1].length, 0), n = L.reduce((a, x) => a + x[1].length, 0);
       drawObl(); const h = $('obl') ? $('obl').innerHTML : '';
-      return (L.length > 0 && n === tot && L.every((x, i) => i === 0 || L[i - 1][1].length >= x[1].length) && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h))) || JSON.stringify(L.map(x => [x[0], x[1].length]));
+      const ord = L.every((x, i) => i === 0 || oblKind(L[i - 1][0]) < oblKind(x[0]) || (oblKind(L[i - 1][0]) === oblKind(x[0]) && L[i - 1][1].length >= x[1].length));
+      const k = [oblKind("Repérage de l'amiante avant travaux (norme NF X 46-020)"), oblKind('Dossier technique amiante (DTA) à tenir à jour'), oblKind('État des risques à remettre en cas de vente ou de location'), oblKind('Audit énergétique en cas de vente'), oblKind('Registre public d\'accessibilité')].join();
+      return (L.length > 0 && n === tot && ord && k === '0,1,2,2,1' && (!$('obl') || /Obligations réglementaires du dossier/.test(h) && /data-obl=/.test(h) && /<h3[^>]*>Avant ou pendant les travaux \(\d+\)<\/h3>/.test(h) && /<h3[^>]*>En continu/.test(h) && (h.match(/<table/g) || []).length === new Set(L.map(x => oblKind(x[0]))).size)) || JSON.stringify([k, L.map(x => [oblKind(x[0]), x[0], x[1].length])]);
     });
     t('Maison classée E, F ou G : audit énergétique obligatoire en cas de vente ; D annoncé pour 2034 ; rien en C', () => {
       const b0 = S.parc.find(x => x.type === 'Maison individuelle'); if (!b0) return 'pas de maison dans la démonstration';
@@ -612,6 +1069,42 @@ const { chromium, open } = require('./lib');
       const ga = (a.config || a.C || {}).prix, gb = (b.config || b.C || {}).prix;
       return (defaultConfig().prix.gaz === .177 && ga && ga.gaz === .177 && gb && gb.gaz === .15) || JSON.stringify([ga, gb]);
     });
+    t('Financements : propriétaire probable selon le type de bâtiment', () => {
+      const r = ['École', 'Mairie', 'EHPAD', 'Logement social', 'Maison individuelle', 'Bureaux', 'Copropriété', 'Résidence en copropriété'].map(ownOf).join();
+      return r === 'pub,pub,pub,soc,part,ent,copro,copro' || r;
+    });
+    t('Financements : Coup de pouce chauffage collectif et tertiaire pour un chauffage au gaz ou au fioul remplacé, pas pour une maison ni une pompe à chaleur', () => {
+      const C = (b, sel) => finList(b, score(b).m, sel ? simulate(b, sel) : null).find(x => /Coup de pouce/.test(x[0]));
+      const e = clone(S.parc.find(x => x.type === 'École' && x.en === 'gaz')), p = clone(e); p.en = 'pac'; const mi = clone(S.parc.find(x => x.type === 'Maison individuelle')); mi.en = 'fioul';
+      const a = C(e, ['t8']), c = C(p, ['t8']), d = C(mi, ['t8']);
+      return (a && /×|multipliées par 3 à 5/.test(a[1]) && /31 décembre 2027/.test(a[1]) && /condition remplie/.test(a[1]) && !c && !d) || JSON.stringify([a, c, d]);
+    });
+    t('Copropriété : traitée comme du logement ; MaPrimeRénov\' Copropriété (gain de 35 %) au lieu des aides individuelles', () => {
+      const b = clone(S.parc.find(x => x.type === 'Logement social' && num(x.con) > 300)); b.type = 'Copropriété'; const s = score(b), m2 = simulate(b, ['t11']), L = finList(b, s.m, m2), n = L.map(x => x[0]);
+      const mp = L.find(x => /MaPrimeRénov' Copropriété/.test(x[0]));
+      return (dpeCat(b.type) === 'hab' && !dtSoumis(b) && mp && /35\u00a0%/.test(mp[1]) && /condition remplie/.test(mp[1]) && /taux de 45/.test(mp[1]) && /sortie de passoire/.test(mp[1])
+        && !n.some(x => /rénovation d'ampleur|Fonds chaleur|Éco-prêt logement social/.test(x)) && n.some(x => /CEE/.test(x))) || JSON.stringify(L.map(x => [x[0], x[1].slice(-140)]));
+    });
+    t('Financements : pistes et conditions vérifiées sur les travaux simulés, sans montant d\'aide inventé', () => {
+      const e = S.parc.find(x => x.type === 'École'), mi = S.parc.find(x => x.type === 'Maison individuelle'), so = S.parc.find(x => x.type === 'Logement social');
+      if (!e || !mi || !so) return 'bâtiments de démonstration manquants';
+      const sim = ['t4', 't8', 't11'], fe = finList(e, score(e).m, simulate(e, sim)), fm = finList(mi, score(mi).m, simulate(mi, sim)), f0 = finList(mi, score(mi).m, null), fs = finList(so, score(so).m, simulate(so, sim));
+      const T = [...fe, ...fm, ...fs].flat().join(' ');
+      const ok = /Fonds vert/.test(fe[0][0]) && /Travaux simulés : \d+\s% d'économies d'énergie, condition (non )?remplie/.test(fe[0][1]) && fe.some(x => /Fonds chaleur/.test(x[0]))
+        && /MaPrimeRénov'/.test(fm[0][0]) && /classe [A-G] → [A-G], condition (non )?remplie/.test(fm[0][1]) && !fm.some(x => /Fonds chaleur|Fonds vert/.test(x[0])) && !/Travaux simulés/.test(f0.flat().join(' '))
+        && /Éco-prêt logement social/.test(fs[0][0]) && fs.some(x => /CEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test(T);
+      return ok || JSON.stringify([fe, fm, fs]);
+    });
+    t('Financements publics : Édurénov pour une école (condition vérifiée), pas pour une mairie ; ACTEE+ jusqu\'au 31 décembre 2027', () => {
+      const e = S.parc.find(x => x.type === 'École'), mr = S.parc.find(x => x.type === 'Mairie'), mi = S.parc.find(x => x.type === 'Maison individuelle');
+      if (!e || !mr || !mi) return 'bâtiments de démonstration manquants';
+      const fe = finList(e, score(e).m, simulate(e, ['t11'])), fr = finList(mr, score(mr).m, null), fm = finList(mi, score(mi).m, null), ed = fe.find(x => /^Édurénov/.test(x[0])), ac = fr.find(x => /^Programme ACTEE/.test(x[0]));
+      return (ed && /condition (non )?remplie/.test(ed[1]) && !fr.some(x => /^Édurénov/.test(x[0])) && ac && /31 décembre 2027/.test(ac[1]) && !fm.some(x => /Édurénov|ACTEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test([...fe, ...fr].flat().join(' '))) || JSON.stringify([fe.map(x => x[0]), fr.map(x => x[0])]);
+    });
+    t('Financements : carte affichée dans l\'onglet Travaux quand des travaux sont préconisés ou simulés', () => {
+      const e = S.parc.find(x => x.type === 'École'); const h = finHTML(e, score(e), []), h2 = finHTML(e, score(e), ['t8']);
+      return (/Financements à étudier/.test(h) && /Travaux simulés/.test(h2) && !/Travaux simulés/.test(h)) || 'carte absente ou simulation non prise en compte';
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
@@ -621,6 +1114,24 @@ const { chromium, open } = require('./lib');
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
+  // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
+  {
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); await new Promise(r => setTimeout(r, 150));
+      const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fleft').innerHTML;
+      const ok = S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
+      const res = ok || JSON.stringify([S.parc.length - n0, b.nom, a && (a.dataset.f || a.id || a.tagName), f && f.className, ui.tab]);
+      S.parc = S.parc.filter(x => x.id !== b.id); ui.sel = S.parc[0].id; changed(); await new Promise(r => setTimeout(r, 60));
+      return res === true && !ui.newB && !document.querySelector('.fsyn').classList.contains('fnew') ? true : res; })()`);
+    results.push(['Bâtiment ajouté depuis le classement du parc : champ « Nom » sélectionné et fiche d\'identité en tête sur téléphone, jusqu\'au changement de bâtiment', r]);
+  }
+  // Clavier : saisie d'un champ puis Tab, le re-rendu garde le focus sur le champ suivant (identifiants chpN instables ignorés)
+  {
+    await page.evaluate(() => window.__G(`ui.tab = 'syn'; select(S.parc[0].id, true);`));
+    await page.waitForTimeout(250);
+    await page.focus('#fleft [data-f="nom"]'); await page.keyboard.press('End'); await page.keyboard.type(' x'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => window.__G(`(() => { const a = document.activeElement, ok = !!a && a.dataset.f === 'adresse' && / x$/.test(cur().nom); cur().nom = cur().nom.replace(/ x$/, ''); changed(); return ok || String(a && (a.dataset.f || a.id || a.tagName)); })()`));
+    results.push(['Clavier : après la saisie d\'un champ de la fiche puis Tab, le focus reste sur le champ suivant', r]);
+  }
   // Consultation des bases publiques avec des réponses simulées (le réseau est coupé pendant les tests)
   {
     const urls = [], J = o => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
@@ -634,6 +1145,15 @@ const { chromium, open } = require('./lib');
       const x = b.site && b.site.dpe && b.site.dpe[0]; drawSite(b); const h = $('fsite') ? $('fsite').innerHTML : '';
       return (x && x.ep && x.e === 'D' && x.c === 260 && x.type === 'Administrations, banques, bureaux' && x.en === 'gaz' && b.site.dpe.length === 1 && b.dpe === 'D' && /ADEME/.test(b.dpeSrc) && (!$('fsite') || /kWhEP/.test(h))) || JSON.stringify({ s: b.site && b.site.dpe, dpe: b.dpe, err: b.site && b.site.err, e: ui.siteErr[b.id] }) })()`);
     results.push(['Contexte du site : DPE d\'une mairie lus dans la base tertiaire de l\'ADEME (réponses simulées)', r === true && urls.some(u => /dpe01tertiaire/.test(u)) && !urls.some(u => /dpe03existant/.test(u)) ? true : JSON.stringify([r, urls])]);
+  }
+  // Géorisques fermé (page de maintenance du BRGM servie à la place du JSON) : message clair, fermetures des fêtes connues
+  {
+    await page.unroute(/georisques\.gouv\.fr|data\.ademe\.fr|france-chaleur-urbaine/);
+    await page.route(/georisques\.gouv\.fr/, r => r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html><h1>Géorisques fait une pause pendant les fêtes de fin d’année</h1><p>Service temporairement indisponible</p></html>' }));
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const b = S.parc.find(x => x.type === 'Crèche'); const avant = b.site; await fetchSite(b); const e = ui.siteErr[b.id] || '', c = geoClos();
+      const ok = c ? e.includes('Géorisques est fermé du ' + frDate(c[0])) && e.includes('inclus') : e.includes('fermé temporairement');
+      return (ok && b.site === avant && !geoClos('2026-12-30') && geoClos('2027-01-02')[1] === '2027-01-04' && !!geoClos('2026-12-24') && !geoClos('2027-01-05')) || JSON.stringify([e, c]); })()`);
+    results.push(['Contexte du site : Géorisques fermé (page de maintenance) → message clair avec les dates de fermeture des fêtes, contexte conservé', r]);
   }
   await browser.close();
   let ko = 0;
