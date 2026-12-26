@@ -805,6 +805,12 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Débroussaillement obligatoire (code forestier L. 131-10) : seulement si Géorisques signale un risque de feux de forêt', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
+      const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
+      const y = R({ ...b0, site: site(true) }), n = R({ ...b0, site: site(false) }), z = R({ ...b0, site: null });
+      return (y && /L\. 131-10/.test(y[1]) && /50\u00a0m/.test(y[1]) && /à Montvallon/.test(y[1]) && oblKind(y[0]) === 1 && !n && !z) || JSON.stringify([!!y, !!n, !!z]);
+    });
     t('Frais de chauffage individualisés (CCH L. 174-2) : logement collectif hors électricité, pas maison ni bureaux', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Frais de chauffage individualisés/.test(r[0]));
       const c = S.parc.find(b => /logement social/i.test(b.type || '') && b.en !== 'elec'), m = S.parc.find(b => /maison/i.test(b.type || '')), o = S.parc.find(b => /bureaux/i.test(b.type || ''));
