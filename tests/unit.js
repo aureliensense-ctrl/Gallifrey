@@ -736,6 +736,15 @@ const { chromium, open } = require('./lib');
       if (/en retard|DPE à refaire/.test(k0) || !/1vérification en retard/.test(k1) || !/1DPE à refaire/.test(k1)) return JSON.stringify([k0, k1]);
       return (X.vr.length === 1 && /^vérification des installations électriques \(.+, prévue le 10\/01\/2026\)$/.test(X.vr[0]) && X.dx.length === 1 && /expiré depuis le 31\/12\/2022/.test(X.dx[0])) || JSON.stringify(X);
     });
+    t('Parking extérieur (loi APER) : ombrières au-delà de 1 500 m², échéances 2027-2028 ou report 2028 pour 10 000 m², champ et colonne Excel', () => {
+      const g = clone(S.parc.find(x => x.type === 'Gymnase')), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ombrières/.test(r[0])), Ed = b => echeances([b], '2026-12-26').filter(x => /Ombrières/.test(x.t)).map(x => x.d).join();
+      g.pk = 1400; const r0 = R(g), e0 = Ed(g); g.pk = 4200; const r1 = R(g), e1 = Ed(g); const h = clone(g); h.pk = 12000; const r2 = R(h), e2 = Ed(h);
+      const n = normB({ nom: 'x', pk: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="pk"]');
+      const m = S.parc.find(x => x.type === 'Maison individuelle'), d0 = ui.dossier; ui.dossier = m.dossier; select(m.id, true); drawFiche(); const inpM = document.querySelector('#fleft [data-f="pk"]'); ui.dossier = d0; select(s.id, true); drawFiche();
+      return (!r0 && e0 === '' && r1 && /1er juillet 2028/.test(r1[1]) && /1er janvier 2030/.test(r1[1]) && /20\u00a0000/.test(r1[1]) && oblKind(r1[0]) === 0 && e1 === '2027-06-30,2028-07-01'
+        && r2 && /depuis le 1er juillet 2026/.test(r2[1]) && /40\u00a0000/.test(r2[1]) && e2 === '2028-01-01' && n.pk === null && !!inp && !inpM && BAT_COLS.some(c => c[0] === 'parking_ext_m2') && NUMK.includes('pk'))
+        || JSON.stringify([!!r0, e0, r1 && r1[1].slice(0, 200), e1, r2 && r2[1].slice(0, 200), e2, n.pk, !!inp, !!inpM]);
+    });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
       const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
       const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
