@@ -712,6 +712,15 @@ const { chromium, open } = require('./lib');
         && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec)
         || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
     });
+    t('Ascenseur : champ de la fiche, obligation d\'entretien et contrôle technique tous les 5 ans, suivi et colonne Excel', () => {
+      const b = clone(S.parc.find(x => x.type === 'Logement social')), R = x => invSplit(investig(x, score(x)))[1].find(r => /^Ascenseur/.test(r[0]));
+      const r0 = R(b); b.asc = 'oui'; const r1 = R(b), v = verifList(b).find(x => x.id === 'asc'); const c = clone(b); c.asc = 'non';
+      const n = normB({ nom: 'x', asc: 'peut-être' }), n2 = normB({ nom: 'x', asc: 'oui' });
+      const s = S.parc.find(x => num(x.niv) >= 2); select(s.id, true); drawFiche(); const sel = document.querySelector('select[data-f="asc"]');
+      return (!r0 && r1 && /6\u00a0semaines/.test(r1[1]) && /R\. 134-6 à R\. 134-13/.test(r1[1]) && oblKind(r1[0]) === 1 && v && v.mo === 60 && !R(c) && !verifList(c).some(x => x.id === 'asc')
+        && n.asc === '' && n2.asc === 'oui' && !!sel && BAT_COLS.some(x => x[0] === 'ascenseur') && vKey('Contrôle technique de l\'ascenseur') === 'asc')
+        || JSON.stringify([!!r0, r1 && r1[1], v, n.asc, n2.asc, !!sel]);
+    });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
       const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
       const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
