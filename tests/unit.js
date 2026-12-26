@@ -711,7 +711,7 @@ const { chromium, open } = require('./lib');
       const cl = clone(P('École')); cl.verif = {}; ui.admin = false; const hc = verifHTML(cl); cl.verif = { ext: rec }; const hc2 = verifHTML(cl); ui.admin = true;
       const bu = clone(P('Bureaux')); bu.en = 'elec'; const r6 = ids(bu);
       return (r1 === 'elec:12,vent:12,ext:12,exo:6,chau:12,ramo:12,aer:12,qai:48' && r2 === 'elec:12,vent:12,ext:12,exo:6,chau:36,ramo:6,aer:12,qai:48' && r3 === 'chau:12,ramo:12' && r4 === 'elec:12,vent:12,ext:12,exo:6,pac:60,aer:12,qai:48' && r5 === '' && r6 === 'elec:12,vent:12,ext:12,exo:6'
-        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
+        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /<details id="verifd" open>/.test(h) && /8 contrôles à suivre · 2 dates saisies/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
         && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec && hc === '' && /non renseignée/.test(hc2) && !/<input/.test(hc2))
         || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
     });
