@@ -140,7 +140,8 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Validité du DPE (date saisie ou reprise de l'ADEME, décret n° 2020-1610), colonne date_dpe ; ascenseurs (champ, entretien, contrôle technique quinquennal) ; ombrières des parkings extérieurs (loi APER, échéances et reports).
 - [x] Aides 2027 : loi de finances adoptée le 18/12/2026, guichet MaPrimeRénov' par geste fermé le 9/12/2026, rénovation d'ampleur réservée aux logements E, F ou G. Signe moins des PDF corrigé.
 - [ ] Loi de finances 2027 : à la décision du Conseil constitutionnel (saisi le 21/12/2026) et à la promulgation, retirer « en attente de la décision du Conseil constitutionnel » des financements (FIN_INTRO, Fonds vert, MaPrimeRénov' Copropriété).
-- [ ] Bornes de recharge des parkings non résidentiels existants (plus de 20 places, depuis le 1er janvier 2025) : la fiche justice.fr limite l'obligation aux bâtiments d'entreprises de plus de 250 salariés ; à vérifier sur Légifrance (CCH L. 113-12) avant de l'afficher.
+- [x] Bornes de recharge des parkings non résidentiels existants : texte vérifié sur Légifrance (CCH L. 113-13 et L. 113-14, 26/12/2026) ; l'exclusion vise les bâtiments possédés et occupés par une PME, les bâtiments publics restent concernés. Champ « Places de stationnement » ajouté.
+- [ ] Directive européenne 2024/1275 (article 14) : un point pour 10 places au 1er janvier 2027 dans les bâtiments non résidentiels de plus de 20 places ; transposition prévue par le projet de loi DDADUE, non promulguée au 26/12/2026. À reprendre à la publication de la loi.
 
 ## Questions pour l'utilisateur
 

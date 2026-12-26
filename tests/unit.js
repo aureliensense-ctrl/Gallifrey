@@ -747,6 +747,13 @@ const { chromium, open } = require('./lib');
         && r2 && /depuis le 1er juillet 2026/.test(r2[1]) && /40\u00a0000/.test(r2[1]) && e2 === '2028-01-01' && n.pk === null && !!inp && !inpM && BAT_COLS.some(c => c[0] === 'parking_ext_m2') && NUMK.includes('pk'))
         || JSON.stringify([!!r0, e0, r1 && r1[1].slice(0, 200), e1, r2 && r2[1].slice(0, 200), e2, n.pk, !!inp, !!inpM]);
     });
+    t('Bornes de recharge (CCH L. 113-13) : au-delà de 20 places d\'un bâtiment non résidentiel, 1 point puis 1 par tranche de 20 ; champ, normB et colonne Excel', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Bornes de recharge/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
+      g.npl = 20; const r0 = R(g); g.npl = 21; const r1 = R(g); g.npl = 95; const r2 = R(g); const l = clone(S.parc.find(x => x.type === 'Logement social')); l.npl = 80; const rl = R(l);
+      const n = normB({ nom: 'x', npl: '12.6' }), z = normB({ nom: 'x', npl: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="npl"]');
+      return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
+        && BAT_COLS.some(c => c[0] === 'places_parking' && c[1] === 'npl') && NUMK.includes('npl')) || JSON.stringify([!!r0, r1 && r1[1].slice(0, 160), r2 && r2[1].slice(0, 160), !!rl, n.npl, z.npl, !!inp]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
