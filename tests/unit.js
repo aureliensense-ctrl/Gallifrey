@@ -721,6 +721,12 @@ const { chromium, open } = require('./lib');
         && n.asc === '' && n2.asc === 'oui' && !!sel && BAT_COLS.some(x => x[0] === 'ascenseur') && vKey('Contrôle technique de l\'ascenseur') === 'asc')
         || JSON.stringify([!!r0, r1 && r1[1], v, n.asc, n2.asc, !!sel]);
     });
+    t('MaPrimeRénov\' rénovation d\'ampleur : logement E, F ou G exigé, guichet par geste fermé ; budget 2027 adopté', () => {
+      const m0 = clone(S.parc.find(x => x.type === 'Maison individuelle')), F = (b, sl) => { const s = score(b); return finList(b, s.m, sl ? simulate(b, sl) : null).find(x => /rénovation d'ampleur/.test(x[0])) };
+      const T = S.config.travaux.filter(t => trig(t, score(m0).m, m0)).map(t => t.id), r = F(m0, T), c1 = dpeIdxOf(score(m0).m), c2 = dpeIdxOf(simulate(m0, T));
+      const ok = c1 >= 4 && c1 - c2 >= 2;
+      return (r && /Logement classé E, F ou G/.test(r[1]) && /9 décembre 2026/.test(r[1]) && new RegExp('condition ' + (ok ? 'remplie' : 'non remplie')).test(r[1]) && /18 décembre 2026/.test(FIN_INTRO)) || JSON.stringify([r && r[1], c1, c2, T]);
+    });
     t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
       const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
       const c = clone(b); c.verif = {}; c.dpeD = '2024-02-01'; const X = retards([b, c], '2026-12-26');
