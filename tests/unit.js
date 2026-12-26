@@ -805,6 +805,11 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Déclaration préalable (code de l\'urbanisme R. 421-17) : avec une isolation par l\'extérieur préconisée, pas sans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration préalable/.test(r[0])), has = b => S.config.travaux.some(t => ['t4', 't11'].includes(t.id) && trig(t, meas(b), b));
+      const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
+      return (r && /R\. 421-17/.test(r[1]) && /Bâtiments de France/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o)]);
+    });
     t('Coordination SPS (code du travail L. 4532-2) : à partir de deux lots de travaux, pas avec un seul ; texte propre à la maison', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Coordination sécurité/.test(r[0])), n = b => S.config.travaux.filter(t => !['t9', 't12'].includes(t.id) && trig(t, meas(b), b)).length;
       const w = S.parc.find(b => n(b) >= 2 && !/maison/i.test(b.type)), o = S.parc.find(b => n(b) < 2), h = S.parc.find(b => n(b) >= 2 && /maison/i.test(b.type));
