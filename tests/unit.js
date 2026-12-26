@@ -787,6 +787,12 @@ const { chromium, open } = require('./lib');
       return (v === today() && h.includes('fait ou sans objet (' + frDate(today()) + ')') && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
         || JSON.stringify([v, h.includes('fait ou sans objet'), row && row.statut, n.oblOk, txt.slice(0, 160)]);
     });
+    t('Décret tertiaire : attestation OPERAT, modulation avant le 30 septembre 2027 si l\'objectif 2030 n\'est pas atteint, sanctions', () => {
+      const b = clone(S.parc.find(x => x.type === 'Collège')), m = score(b).m, c = dtCalc(b, m), h = dtHTML(b, m), E = echeances([b], '2026-12-26').filter(x => /modulation/.test(x.t)).map(x => x.d).join();
+      const g = clone(b); g.conRef = m.con * 3; const cg = dtCalc(g, score(g).m), hg = dtHTML(g, score(g).m), Eg = echeances([g], '2026-12-26').some(x => /modulation/.test(x.t));
+      return (c && !c.obj[0].ok && /30 septembre 2027/.test(h) && /7\u00a0500\u00a0€/.test(h) && /1er juillet 2026/.test(h) && E === '2027-09-30' && cg.obj[0].ok && !/30 septembre 2027/.test(hg) && !Eg)
+        || JSON.stringify([c && c.obj[0], E, cg && cg.obj[0], Eg]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
