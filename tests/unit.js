@@ -294,7 +294,7 @@ const { chromium, open } = require('./lib');
     t('investigations : amiante avant 1997 et plomb avant 1949, seulement si des travaux sont préconisés', () => {
       const b = all.find(x => S.config.travaux.some(t => trig(t, score(x).m, x)));
       const c = JSON.parse(JSON.stringify(b)); const lab = an => { c.annee = an; return investig(c, score(c)).map(x => x[0]).join(' | '); };
-      return (/amiante/.test(lab(1970)) && /plomb/i.test(lab(1930)) && !/amiante/.test(lab(2005)) && !/plomb/i.test(lab(1970))) || lab(1970);
+      return (/amiante/.test(lab(1970)) && /Diagnostic plomb/i.test(lab(1930)) && !/amiante/.test(lab(2005)) && !/Diagnostic plomb/i.test(lab(1970))) || lab(1970);
     });
     t('investigations : surveillance de l\'air intérieur pour les écoles et crèches uniquement', () => {
       const b = JSON.parse(JSON.stringify(all[0]));
@@ -710,8 +710,8 @@ const { chromium, open } = require('./lib');
       const saved = b.verif && b.verif.vent; if (b.verif) delete b.verif.vent;
       const cl = clone(P('École')); cl.verif = {}; ui.admin = false; const hc = verifHTML(cl); cl.verif = { ext: rec }; const hc2 = verifHTML(cl); ui.admin = true;
       const bu = clone(P('Bureaux')); bu.en = 'elec'; const r6 = ids(bu);
-      return (r1 === 'elec:12,vent:12,ext:12,exo:6,chau:12,ramo:12,aer:12,qai:48' && r2 === 'elec:12,vent:12,ext:12,exo:6,chau:36,ramo:6,aer:12,qai:48' && r3 === 'chau:12,ramo:12' && r4 === 'elec:12,vent:12,ext:12,exo:6,pac:60,aer:12,qai:48' && r5 === '' && r6 === 'elec:12,vent:12,ext:12,exo:6'
-        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /<details id="verifd" open>/.test(h) && /8 contrôles à suivre · 2 dates saisies/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
+      return (r1 === 'elec:12,vent:12,ext:12,exo:6,chau:12,ramo:12,aer:12,qai:48,eau:72' && r2 === 'elec:12,vent:12,ext:12,exo:6,chau:36,ramo:6,aer:12,qai:48,eau:72' && r3 === 'chau:12,ramo:12' && r4 === 'elec:12,vent:12,ext:12,exo:6,pac:60,aer:12,qai:48,eau:72' && r5 === '' && r6 === 'elec:12,vent:12,ext:12,exo:6'
+        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /<details id="verifd" open>/.test(h) && /9 contrôles à suivre · 2 dates saisies/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
         && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec && hc === '' && /non renseignée/.test(hc2) && !/<input/.test(hc2))
         || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
     });
@@ -760,6 +760,14 @@ const { chromium, open } = require('./lib');
       const sorted = k.every((x, i) => !i || k[i - 1] <= x), d = e.map(r => r.date), late = e.filter(r => /en retard/.test(r.echeance)), dpe = e.find(r => r.echeance === 'DPE à refaire');
       return (o.length === n && n > 0 && sorted && o.every(r => !/\u00a0/.test(r.detail)) && d.every((x, i) => !i || d[i - 1] <= x) && late.length >= 1 && late[0].date <= '2026-12-26' && dpe && dpe.date === '2022-12-31' && e.some(r => r.date > '2026-12-26'))
         || JSON.stringify([o.length, n, sorted, late.length, dpe, d.slice(0, 5)]);
+    });
+    t('Réseau d\'eau intérieur : évaluation des risques avant le 1er janvier 2029 (arrêté du 30 décembre 2022) pour une école ou un gymnase, pas pour des bureaux ; suivi tous les 6 ans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Évaluation des risques du réseau d'eau/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const e = P('École'); e.annee = 1962; e.verif = {}; const r = R(e), E = b => echeances([b], '2026-12-26').filter(x => /réseau d'eau/.test(x.t)).map(x => x.d).join();
+      const ee = E(e), v = verifList(e).find(x => x.id === 'eau'), w = clone(e); w.verif = { eau: '2025-03-01' }; const ew = E(w), bu = P('Bureaux'), g = P('Gymnase'); g.occ = 30;
+      const rg = R(g);
+      return (r && /1er janvier 2029/.test(r[1]) && /R\. 1321-55-1/.test(r[1]) && /depuis 1995/.test(r[1]) && oblKind(r[0]) === 1 && ee === '2029-01-01' && v && v.mo === 72 && ew === '2031-03-01' && !R(bu) && rg && /30 personnes/.test(rg[1]))
+        || JSON.stringify([r && r[1].slice(0, 120), ee, v, ew, !!R(bu), rg && rg[1].slice(-160)]);
     });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
