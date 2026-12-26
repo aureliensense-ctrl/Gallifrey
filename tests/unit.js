@@ -948,6 +948,15 @@ const { chromium, open } = require('./lib');
         && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
+    t('Obligations du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, obligation dépliée et mise en évidence', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = [ui.sel, ui.tab, ui.page]; drawObl(); const tr = document.querySelector('#obl tr[data-t]'), bt = tr && tr.querySelector('[data-obl]');
+      if (!bt) return 'aucun bâtiment cité';
+      bt.click(); const d = [...document.querySelectorAll('#tp-trav details.inv')].find(x => x.querySelector('summary b').textContent === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.obl && ui.tab === 'trav' && d && d.open && d.classList.contains('hl') && document.activeElement === d.querySelector('summary');
+      ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
+      return ok || JSON.stringify([ui.sel, bt.dataset.obl, ui.tab, !!d, d && d.open]);
+    });
     t('Obligations du dossier : rubriques repliables (fermées sur téléphone, ouvertes sur ordinateur), état gardé au redessin', () => {
       if (!$('obl') || inDos().length < 2) return true;
       const sv = ui.oblSec; drawObl(); const D = () => [...document.querySelectorAll('#obl details.oblsec')], d0 = D(), big = matchMedia('(min-width:901px)').matches;
