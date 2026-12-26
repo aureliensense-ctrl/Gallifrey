@@ -712,6 +712,13 @@ const { chromium, open } = require('./lib');
         && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec)
         || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
     });
+    t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
+      const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
+      const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
+      IMP = { types: [], upd: [], add: [], des: {}, his: [], fai: [], ver: [[b.id, 'ext', '2026-09-12'], [b.id, 'exo', '2026-11-30']] }; applyImport();
+      const got = JSON.stringify([b.verif.ext, b.verif.exo]); b.verif = old;
+      return (k1 === 'chau' && k2 === 'ext' && k3 === 'ext' && k4 === null && VER_H.join() === 'ref_batiment,verification,derniere_visite' && got === '["2026-09-12","2026-11-30"]') || JSON.stringify([k1, k2, k3, k4, got]);
+    });
     t('Validité du DPE : 10 ans, DPE de 2013-2017 jusqu\'au 31/12/2022, de 2018 au 30/06/2021 jusqu\'au 31/12/2024 ; échéance, DPE à refaire, saisie de la date', () => {
       const b0 = clone(S.parc.find(x => x.type === 'Mairie')), V = (d, e = 'C') => { const c = clone(b0); c.dpe = e; c.dpeD = d; return dpeVal(c, '2026-12-26') };
       const a = V('2016-06-01'), c = V('2020-01-15'), d = V('2021-07-01'), e = V('2023-04-02'), z = V('2023-04-02', ''), q = V('');
