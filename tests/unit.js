@@ -838,7 +838,8 @@ const { chromium, open } = require('./lib');
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
       const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
       const y = R({ ...b0, site: site(true) }), n = R({ ...b0, site: site(false) }), z = R({ ...b0, site: null });
-      return (y && /L\. 131-10/.test(y[1]) && /50\u00a0m/.test(y[1]) && /à Montvallon/.test(y[1]) && oblKind(y[0]) === 1 && !n && !z) || JSON.stringify([!!y, !!n, !!z]);
+      const h = S.parc.find(x => /logement/i.test(x.type || '')), V = p => (invSplit(investig({ ...h, site: site(p) }, score(h)))[1].find(r => /^Diagnostics à fournir/.test(r[0])) || [])[1] || '';
+      return (y && /L\. 131-10/.test(y[1]) && /50\u00a0m/.test(y[1]) && /à Montvallon/.test(y[1]) && oblKind(y[0]) === 1 && !n && !z && /attestation de débroussaillement/.test(V(true)) && !/débroussaillement/.test(V(false))) || JSON.stringify([!!y, !!n, !!z, V(true).slice(-200)]);
     });
     t('Frais de chauffage individualisés (CCH L. 174-2) : logement collectif hors électricité, pas maison ni bureaux', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Frais de chauffage individualisés/.test(r[0]));
