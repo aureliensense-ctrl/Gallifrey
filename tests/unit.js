@@ -987,6 +987,15 @@ const { chromium, open } = require('./lib');
       return (x && x.ep && x.e === 'D' && x.c === 260 && x.type === 'Administrations, banques, bureaux' && x.en === 'gaz' && b.site.dpe.length === 1 && b.dpe === 'D' && /ADEME/.test(b.dpeSrc) && (!$('fsite') || /kWhEP/.test(h))) || JSON.stringify({ s: b.site && b.site.dpe, dpe: b.dpe, err: b.site && b.site.err, e: ui.siteErr[b.id] }) })()`);
     results.push(['Contexte du site : DPE d\'une mairie lus dans la base tertiaire de l\'ADEME (réponses simulées)', r === true && urls.some(u => /dpe01tertiaire/.test(u)) && !urls.some(u => /dpe03existant/.test(u)) ? true : JSON.stringify([r, urls])]);
   }
+  // Géorisques fermé (page de maintenance du BRGM servie à la place du JSON) : message clair, fermetures des fêtes connues
+  {
+    await page.unroute(/georisques\.gouv\.fr|data\.ademe\.fr|france-chaleur-urbaine/);
+    await page.route(/georisques\.gouv\.fr/, r => r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html><h1>Géorisques fait une pause pendant les fêtes de fin d’année</h1><p>Service temporairement indisponible</p></html>' }));
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const b = S.parc.find(x => x.type === 'Crèche'); const avant = b.site; await fetchSite(b); const e = ui.siteErr[b.id] || '', c = geoClos();
+      const ok = c ? e.includes('Géorisques est fermé du ' + frDate(c[0])) && e.includes('inclus') : e.includes('fermé temporairement');
+      return (ok && b.site === avant && !geoClos('2026-12-30') && geoClos('2027-01-02')[1] === '2027-01-04' && !!geoClos('2026-12-24') && !geoClos('2027-01-05')) || JSON.stringify([e, c]); })()`);
+    results.push(['Contexte du site : Géorisques fermé (page de maintenance) → message clair avec les dates de fermeture des fêtes, contexte conservé', r]);
+  }
   await browser.close();
   let ko = 0;
   errors.forEach(e => { ko++; console.log('  ÉCHEC erreur JS → ' + e); });

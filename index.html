@@ -1720,17 +1720,20 @@ const dms=x=>{const s=num(x)<0?-1:1,a=Math.abs(num(x)),d=Math.floor(a),mf=(a-d)*
 /* Lecture d'une API publique en JSON. Hors claude.ai (fichier, hébergement), le navigateur appelle l'API directement.
    Sur claude.ai, la page n'a pas d'accès direct à Internet : elle passe par le connecteur Firecrawl de la personne qui consulte. */
 const GEO="https://www.georisques.gouv.fr/api/v1/",ORTHO_R=150;
+/* fermetures préventives de Géorisques annoncées pour les fêtes (page de maintenance du BRGM) : message clair au lieu d'une erreur de réseau */
+const GEO_CLOS=[["2026-12-24","2026-12-28"],["2026-12-31","2027-01-04"]],geoClos=(t=today())=>GEO_CLOS.find(([a,z])=>t>=a&&t<=z),MAINT=/temporairement indisponible|fait une pause|en maintenance|maintenance en cours/i;
 let MCP=undefined;
 async function webJSON(url,age=86400000){
- try{const r=await fetch(url,{headers:{accept:"application/json"}});if(r.ok)return await r.json()}catch(_){}
+ const clos=()=>url.startsWith(GEO)&&geoClos()?{code:"geoclos"}:null;
+ try{const r=await fetch(url,{headers:{accept:"application/json"}});if(r.ok){const t=await r.text();try{return JSON.parse(t)}catch(_){if(MAINT.test(t))throw{code:"maintenance"}}}}catch(e){if(e&&e.code)throw clos()||e}
  if(MCP===undefined)MCP=window.claude&&claude.use?await claude.use("mcp"):null;
- if(!MCP)throw{code:"offline"};
+ if(!MCP)throw clos()||{code:"offline"};
  const res=await MCP.callTool("Firecrawl","firecrawl_scrape",{url,formats:["rawHtml"],maxAge:age,objective:"Lire des données publiques (risques naturels, adresse, météo) pour le diagnostic d'un bâtiment."},{cache:{staleTime:age,gcTime:age}});
  let p=res.payload;if(typeof p==="string")try{p=JSON.parse(p)}catch(_){}
  let raw=p&&(p.rawHtml??p.data?.rawHtml??p.markdown??p.data?.markdown);
- if(typeof raw==="string"){raw=raw.replace(/<[^>]+>/g,'').trim().replace(/^```(json)?|```$/g,'');try{return JSON.parse(raw)}catch(_){}}
- throw{code:"illisible"}}
-const webErr=e=>({offline:"Pas d'accès à Internet depuis cet affichage. Sur claude.ai, il faut le connecteur Firecrawl ; ouvert hors claude.ai, le navigateur doit pouvoir joindre georisques.gouv.fr.",
+ if(typeof raw==="string"){const t=raw.replace(/<[^>]+>/g,'').trim().replace(/^```(json)?|```$/g,'');try{return JSON.parse(t)}catch(_){}if(MAINT.test(raw))throw clos()||{code:"maintenance"}}
+ throw clos()||{code:"illisible"}}
+const webErr=e=>e&&e.code==="geoclos"?(c=>`Géorisques est fermé du ${frDate(c[0])} au ${frDate(c[1])} inclus (fermeture préventive des fêtes de fin d'année, sans incident). Relancez la consultation à sa réouverture : les informations déjà enregistrées pour ce bâtiment sont conservées.`)(geoClos()||GEO_CLOS[0]):({maintenance:"Le site public est fermé temporairement (maintenance). Relancez la consultation plus tard.",offline:"Pas d'accès à Internet depuis cet affichage. Sur claude.ai, il faut le connecteur Firecrawl ; ouvert hors claude.ai, le navigateur doit pouvoir joindre georisques.gouv.fr.",
  server_not_connected:"Ajoutez le connecteur Firecrawl dans claude.ai (Paramètres, Connecteurs) pour interroger les bases publiques.",
  needs_reauth:"Reconnectez le connecteur Firecrawl dans claude.ai (Paramètres, Connecteurs).",
  not_in_manifest:"L'accès à Internet a été refusé pour cette page. Vous pouvez l'autoriser dans le menu Autorisations de l'artefact.",
@@ -1809,7 +1812,7 @@ function drawSite(b){const el=$('fsite');if(!el||!b)return;const s=b.site,A=ui.a
   ${s.err.length?`<p class="small" style="color:var(--p-tx);margin:8px 0 0">Non disponible lors de la consultation : ${esc(s.err.join(', '))}.</p>`:''}
   ${/^https:\/\//.test(s.url||"")?`<p class="small" style="margin:8px 0 0"><a href="${esc(s.url)}" target="_blank" rel="noopener">Ouvrir le rapport complet sur Géorisques</a></p>`:''}`
  :`<p class="mute" style="margin:0">${A?"Pas encore consulté pour ce bâtiment.":"Pas encore consulté. Le diagnostiqueur peut interroger les bases publiques en mode admin."}</p>`}
- ${A?`<div class="bar"><button class="sm ${s&&!s.demo?'':'main'}" id="sitego" ${busy?'disabled':''}>${busy?'Consultation en cours…':s&&!s.demo?'Mettre à jour depuis les bases publiques':'Interroger les bases publiques (Géorisques, ADEME, réseaux de chaleur)'}</button><button class="sm" id="geoc">Localiser depuis l'adresse</button><span class="small mute">${fmt(b.lat,5)}, ${fmt(b.lon,5)}</span></div>`:''}</div>`;
+ ${A?`<div class="bar"><button class="sm ${s&&!s.demo?'':'main'}" id="sitego" ${busy?'disabled':''}>${busy?'Consultation en cours…':s&&!s.demo?'Mettre à jour depuis les bases publiques':'Interroger les bases publiques (Géorisques, ADEME, réseaux de chaleur)'}</button><button class="sm" id="geoc">Localiser depuis l'adresse</button><span class="small mute">${fmt(b.lat,5)}, ${fmt(b.lon,5)}</span></div>${(c=>c&&!err?`<p class="small mute" style="margin:6px 0 0">Géorisques est fermé jusqu'au ${frDate(c[1])} inclus (fermeture préventive des fêtes) : la consultation échouera d'ici là.</p>`:'')(geoClos())}`:''}</div>`;
  if($('sitego'))$('sitego').onclick=()=>fetchSite(b);if($('geoc'))$('geoc').onclick=()=>geocode(b)}
 
 /* ================= plans de relevé à jour (façades, toiture, plan d'origine annoté) ================= */
