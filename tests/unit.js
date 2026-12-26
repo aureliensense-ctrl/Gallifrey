@@ -987,6 +987,16 @@ const { chromium, open } = require('./lib');
       ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
       return ok || JSON.stringify([ui.sel, bt.dataset.ech, ui.tab, !!li]);
     });
+    t('Obligations du dossier : « Marquer fait ou sans objet » pour tous les bâtiments, en deux temps (confirmation)', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = inDos().map(b => [b, JSON.stringify(b.oblOk || {})]); drawObl();
+      const bt = document.querySelector('#obl [data-okall]'); if (!bt) return 'pas de bouton';
+      const t = bt.closest('tr').dataset.t, n = +bt.dataset.okall, has = b => invSplit(investig(b, score(b)))[1].some(r => r[0] === t);
+      bt.click(); const c1 = /Confirmer pour \d+ bâtiments/.test(bt.textContent) && inDos().filter(b => oblOkOf(b)[t]).length === inDos().filter(b => has(b)).length - n;
+      bt.click(); const c2 = inDos().filter(has).every(b => oblOkOf(b)[t] === today());
+      sv.forEach(([b, j]) => b.oblOk = JSON.parse(j)); drawObl();
+      return (c1 && c2) || JSON.stringify([t, n, c1, c2]);
+    });
     t('Obligations du dossier : rubriques repliables (fermées sur téléphone, ouvertes sur ordinateur), état gardé au redessin', () => {
       if (!$('obl') || inDos().length < 2) return true;
       const sv = ui.oblSec; drawObl(); const D = () => [...document.querySelectorAll('#obl details.oblsec')], d0 = D(), big = matchMedia('(min-width:901px)').matches;
