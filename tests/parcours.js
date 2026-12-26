@@ -95,7 +95,7 @@ async function journey(browser, vp, tag) {
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
   await step('ajouter les inspections à son agenda (.ics)', () => download('#icsbtn'));
   await step('depuis le calendrier des inspections, ouvrir la fiche d’un bâtiment', async () => {
-    const nom = await text('#insp [data-insp]'); await page.click('#insp [data-insp]'); await page.waitForTimeout(700);
+    const nom = await text('#insp [data-insp]:visible'); await page.click('#insp [data-insp]:visible'); await page.waitForTimeout(700);
     const h = await text('#fhead'); return (await page.isVisible('#fiche-band') && h.includes(nom.trim())) || `fiche : ${h.slice(0, 60)}`;
   });
   await step('bâtiment en alerte : télécharger l’avis d’alerte sécurité', async () => {
