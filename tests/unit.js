@@ -657,6 +657,14 @@ const { chromium, open } = require('./lib');
       const a = R(e), c = R(l);
       return (a && /R\. 1334-29-5/.test(a[1]) && !/parties privatives/.test(a[1]) && c && /parties privatives/.test(c[1]) && !R(r) && !R(m)) || JSON.stringify([a && a[1], c && c[0], R(r), R(m)]);
     });
+    t('État des risques : zone exposée au recul du trait de côte (clé reculTraitCote de Géorisques)', () => {
+      const p = clone(S.parc.find(x => x.type === 'Logement social' && x.site));
+      const z0 = ersZones(p).some(z => /trait de côte/.test(z));
+      p.site.nat = [...p.site.nat.filter(n => n.k !== 'reculTraitCote'), { k: 'reculTraitCote', lab: 'Recul du trait de côte', pres: true, adr: 'Risque Existant', com: 'Risque Existant' }];
+      const z1 = ersZones(p).some(z => /trait de côte/.test(z));
+      p.site.nat = p.site.nat.map(n => n.k === 'reculTraitCote' ? { ...n, adr: 'Risque Inexistant' } : n); const z2 = ersZones(p).some(z => /trait de côte/.test(z));
+      return (!z0 && z1 && !z2) || JSON.stringify([z0, z1, z2]);
+    });
     t('État des risques : logement ou bureaux en zone sismique, radon 3 ou argiles moyennes à fortes (obligation) ; rien sans consultation Géorisques ni pour une école', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /État des risques/.test(r[0]));
       const p = S.parc.find(x => x.type === 'Logement social' && x.site), e = S.parc.find(x => x.type === 'École' && x.site), o = S.parc.find(x => x.type === 'Bureaux' && x.site);
