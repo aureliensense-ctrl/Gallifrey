@@ -766,7 +766,7 @@ const { chromium, open } = require('./lib');
       const e = P('École'); e.annee = 1962; e.verif = {}; const r = R(e), E = b => echeances([b], '2026-12-26').filter(x => /réseau d'eau/.test(x.t)).map(x => x.d).join();
       const ee = E(e), v = verifList(e).find(x => x.id === 'eau'), w = clone(e); w.verif = { eau: '2025-03-01' }; const ew = E(w), bu = P('Bureaux'), g = P('Gymnase'); g.occ = 30;
       const rg = R(g);
-      return (r && /1er janvier 2029/.test(r[1]) && /R\. 1321-55-1/.test(r[1]) && /depuis 1995/.test(r[1]) && oblKind(r[0]) === 1 && ee === '2029-01-01' && v && v.mo === 72 && ew === '2031-03-01' && !R(bu) && rg && /30 personnes/.test(rg[1]))
+      return (r && /1er janvier 2029/.test(r[1]) && /R\. 1321-55-1/.test(r[1]) && /depuis 1995/.test(r[1]) && /5\u00a0µg\/L d'ici 2036/.test(r[1]) && oblKind(r[0]) === 1 && ee === '2029-01-01' && v && v.mo === 72 && ew === '2031-03-01' && !R(bu) && rg && /30 personnes/.test(rg[1]))
         || JSON.stringify([r && r[1].slice(0, 120), ee, v, ew, !!R(bu), rg && rg[1].slice(-160)]);
     });
     t('Plomb des parties communes (CSP L. 1334-8) : CREP pour un immeuble d\'habitation collectif d\'avant 1949, pas pour une maison, une école ou un immeuble de 1950', () => {
