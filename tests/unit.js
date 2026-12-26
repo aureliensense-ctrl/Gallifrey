@@ -978,6 +978,15 @@ const { chromium, open } = require('./lib');
       ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
       return ok || JSON.stringify([ui.sel, bt.dataset.obl, ui.tab, !!d, d && d.open]);
     });
+    t('Échéances du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, échéance mise en évidence', () => {
+      if (!$('ech') || inDos().length < 2) return true;
+      const sv = [ui.sel, ui.tab, ui.page]; drawEch(); const tr = document.querySelector('#ech tr[data-t]'), bt = tr && tr.querySelector('[data-ech]');
+      if (!bt) return 'aucune échéance';
+      bt.click(); const li = [...document.querySelectorAll('#tp-trav li[data-et]')].find(x => x.dataset.et === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.ech && ui.tab === 'trav' && li && li.classList.contains('hl') && document.activeElement === li;
+      ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
+      return ok || JSON.stringify([ui.sel, bt.dataset.ech, ui.tab, !!li]);
+    });
     t('Obligations du dossier : rubriques repliables (fermées sur téléphone, ouvertes sur ordinateur), état gardé au redessin', () => {
       if (!$('obl') || inDos().length < 2) return true;
       const sv = ui.oblSec; drawObl(); const D = () => [...document.querySelectorAll('#obl details.oblsec')], d0 = D(), big = matchMedia('(min-width:901px)').matches;
