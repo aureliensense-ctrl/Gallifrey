@@ -1277,7 +1277,7 @@ const COSTDEF={t10:{base:"surf",unite:"m²",pu:12},t11:{base:"surf",unite:"m²",
 const BASES={forfait:["Forfait",b=>1],surf:["Surface de plancher",b=>num(b.surf)],fac_m2:["Surface des façades",b=>facArea(b)],mur_m2:["Surface des murs (façades hors baies, 80 %)",b=>facArea(b)*0.8],toit_m2:["Surface de toiture",b=>num(b.L)*num(b.P)],per_ml:["Périmètre (pied de mur)",b=>2*(num(b.L)+num(b.P))],
  dep_m2:["Surface en déperdition",b=>b.des.filter(d=>d.t==="deperdition").reduce((a,d)=>a+num(d.w)*num(d.h),0)],fis_ml:["Longueur de fissures",b=>b.des.filter(d=>d.t==="fissure").reduce((a,d)=>a+num(d.l),0)],
  inf_u:["Nombre d'infiltrations",b=>b.des.filter(d=>d.t==="infiltration").length],def_m2:["Surface déformée",b=>b.des.filter(d=>d.t==="deformation").reduce((a,d)=>a+Math.PI*(num(d.l)/2)**2,0)],gc_ml:["Longueur de garde-corps à reprendre",b=>b.des.filter(d=>d.t==="gardecorps"&&num(d.h)<GCH).reduce((a,d)=>a+num(d.w),0)]};
-const DOCCAT=["Plan","Inspection","Travaux","Analyse de sol","Diagnostic amiante / plomb","Diagnostic réglementaire (DPE, état des risques…)","Vérification ou attestation d'entretien","Photo","Rapport","Autre"];
+const DOCCAT=["Plan","Inspection","Travaux","Analyse de sol","Diagnostic amiante / plomb","Diagnostic réglementaire (DPE, état des risques…)","Vérification ou attestation d'entretien","Autorisation ou assurance de travaux (déclaration préalable, dommages-ouvrage…)","Photo","Rapport","Autre"];
 const fsize=n=>n>1048576?fmt(n/1048576,1)+" Mo":fmt(Math.max(1,n/1024))+" ko";
 const azLabel=a=>{const x=((num(a)%360)+360)%360;return ["Nord","Nord-est","Est","Sud-est","Sud","Sud-ouest","Ouest","Nord-ouest"][Math.round(x/45)%8]+` (${fmt(x)}°)`};
 const eur=n=>fmt(Math.round(n))+" €";

@@ -980,7 +980,7 @@ const { chromium, open } = require('./lib');
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
       const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
-        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
+        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && DOCCAT.some(c => /dommages-ouvrage/.test(c)) && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
     t('Obligations du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, obligation dépliée et mise en évidence', () => {
