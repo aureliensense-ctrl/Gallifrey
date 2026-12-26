@@ -769,6 +769,11 @@ const { chromium, open } = require('./lib');
       return (r && /1er janvier 2029/.test(r[1]) && /R\. 1321-55-1/.test(r[1]) && /depuis 1995/.test(r[1]) && oblKind(r[0]) === 1 && ee === '2029-01-01' && v && v.mo === 72 && ew === '2031-03-01' && !R(bu) && rg && /30 personnes/.test(rg[1]))
         || JSON.stringify([r && r[1].slice(0, 120), ee, v, ew, !!R(bu), rg && rg[1].slice(-160)]);
     });
+    t('Plomb des parties communes (CSP L. 1334-8) : CREP pour un immeuble d\'habitation collectif d\'avant 1949, pas pour une maison, une école ou un immeuble de 1950', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Constat de risque d'exposition au plomb/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const l = P('Logement social'); l.annee = 1930; const r = R(l), l2 = clone(l); l2.annee = 1950; const m = P('Maison individuelle'); m.annee = 1930; const e = P('École'); e.annee = 1930;
+      return (r && /12 août 2008/.test(r[1]) && /L\. 1334-8/.test(r[1]) && /pas de durée de validité/.test(r[1]) && oblKind(r[0]) === 1 && !R(l2) && !R(m) && !R(e)) || JSON.stringify([r && r[1].slice(0, 120), !!R(l2), !!R(m), !!R(e)]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
