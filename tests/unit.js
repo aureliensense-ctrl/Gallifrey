@@ -805,6 +805,11 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Diagnostic structurel (CCH L. 126-6-1) : immeuble collectif de plus de 15 ans, pas une maison, un bâtiment public ni un immeuble récent', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Diagnostic structurel/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const l = P('Logement social'), r = R(l), n = clone(l); n.annee = new Date().getFullYear() - 5;
+      return (r && /L\. 126-6-1/.test(r[1]) && /2025-814/.test(r[1]) && oblKind(r[0]) === 1 && !R(n) && !R(P('Maison individuelle')) && !R(P('Mairie'))) || JSON.stringify([!!r, !!R(n), r && oblKind(r[0])]);
+    });
     t('Infiltrations : bois à inspecter, déclaration de la mérule et des termites en mairie (CCH L. 126-4, L. 126-5)', () => {
       const b = S.parc.find(x => score(x).m.inf > 0), r = b && investig(b, score(b)).find(x => /^Mesures d'humidité/.test(x[0]));
       return (r && /mérule/.test(r[1]) && /L\. 126-5/.test(r[1])) || JSON.stringify([!!b, r && r[1].slice(0, 80)]);
