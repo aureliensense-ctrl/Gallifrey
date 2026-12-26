@@ -798,7 +798,7 @@ const { chromium, open } = require('./lib');
       bu.porte = ''; const t0 = R(bu), v0 = verifList(bu).some(v => v.id === 'porte'); bu.porte = 'oui'; const t1 = R(bu), v1 = verifList(bu).find(v => v.id === 'porte'); bu.porte = 'non'; const t2 = R(bu);
       const l = P('Logement social'); l.porte = 'oui'; const vl = verifList(l).some(v => v.id === 'porte'), n = normB({ nom: 'x', porte: 'peut-être' });
       const s = S.parc.find(x => x.type === 'Bureaux'), d0 = ui.dossier; ui.dossier = s.dossier; select(s.id, true); drawFiche(); const sel = document.querySelector('#fleft select[data-f="porte"]'); ui.dossier = d0;
-      return (/champ de la fiche/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
+      return (/Équipements et données réglementaires/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
         || JSON.stringify([t0.slice(-200), v0, !!v1, t2.slice(-200), vl, n.porte, !!sel]);
     });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
