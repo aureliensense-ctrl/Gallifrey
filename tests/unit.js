@@ -942,6 +942,14 @@ const { chromium, open } = require('./lib');
         && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
+    t('Obligations du dossier : rubriques repliables (fermées sur téléphone, ouvertes sur ordinateur), état gardé au redessin', () => {
+      if (!$('obl') || inDos().length < 2) return true;
+      const sv = ui.oblSec; drawObl(); const D = () => [...document.querySelectorAll('#obl details.oblsec')], d0 = D(), big = matchMedia('(min-width:901px)').matches;
+      const init = d0.length > 0 && d0.every(d => d.open === big && d.querySelector('summary h3'));
+      d0[0].open = !d0[0].open; d0[0].dispatchEvent(new Event('toggle')); drawObl(); const kept = D()[0].open === !big && D().slice(1).every(d => d.open === big);
+      ui.oblSec = sv; drawObl();
+      return (init && kept) || JSON.stringify([d0.length, big, init, kept]);
+    });
     t('Obligations réglementaires du dossier : chaque obligation avec ses bâtiments, classées par moment (travaux, en continu, vente) puis la plus fréquente en tête', () => {
       const B = inDos(), L = oblParc(B);
       if (B.length < 2) return 'dossier de démonstration trop petit';
