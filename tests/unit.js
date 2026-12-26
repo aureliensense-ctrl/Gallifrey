@@ -829,6 +829,12 @@ const { chromium, open } = require('./lib');
       const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
       return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
     });
+    t('Système de sécurité incendie d\'un ERP : champ, vérification tous les 3 ans en catégorie A ou B (MS 73), normalisation', () => {
+      const e = clone(S.parc.find(x => x.type === 'École')), bu = clone(S.parc.find(x => x.type === 'Bureaux'));
+      const v0 = verifList(e).some(v => v.id === 'ssi'); e.ssi = 'ab'; const v1 = verifList(e).find(v => v.id === 'ssi'); e.ssi = 'autre'; const v2 = verifList(e).some(v => v.id === 'ssi');
+      bu.ssi = 'ab'; const vb = verifList(bu).some(v => v.id === 'ssi'), n = normB({ nom: 'x', ssi: 'peut-être' }), n2 = normB({ nom: 'y', ssi: 'ab' });
+      return (!v0 && v1 && v1.mo === 36 && /MS 73/.test(v1.ref) && !v2 && !vb && n.ssi === '' && n2.ssi === 'ab' && BAT_COLS.some(([h, k]) => h === 'securite_incendie' && k === 'ssi') && vKey('Vérification du système de sécurité incendie (catégorie A ou B)') === 'ssi') || JSON.stringify([v0, v1, v2, vb, n.ssi, n2.ssi]);
+    });
     t('Éclairage nocturne (arrêté du 27 décembre 2018) : obligation en continu pour un bâtiment non résidentiel, point de check-list du vol de nuit', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Éclairage nocturne/.test(r[0])), mr = S.parc.find(x => x.type === 'Mairie'), lg = S.parc.find(x => HAB_T.test(x.type || '')), r = mr && R(mr);
       return (r && /27 décembre 2018/.test(r[1]) && /1\u00a0heure après/.test(r[1]) && oblKind(r[0]) === 1 && (!lg || !R(lg)) && MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'nuit')))) || JSON.stringify([!!r, lg && !!R(lg)]);
