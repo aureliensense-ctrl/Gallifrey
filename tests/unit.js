@@ -731,6 +731,9 @@ const { chromium, open } = require('./lib');
     t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
       const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
       const c = clone(b); c.verif = {}; c.dpeD = '2024-02-01'; const X = retards([b, c], '2026-12-26');
+      const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}), od = [e.dpe, e.dpeD]; ui.dossier = e.dossier; const k0 = (drawRank(), $('kpi').textContent);
+      e.verif = { elec: '2025-01-10' }; e.dpe = 'C'; e.dpeD = '2017-03-02'; drawRank(); const k1 = $('kpi').textContent; e.verif = ov; e.dpe = od[0]; e.dpeD = od[1]; drawRank();
+      if (/en retard|DPE à refaire/.test(k0) || !/1vérification en retard/.test(k1) || !/1DPE à refaire/.test(k1)) return JSON.stringify([k0, k1]);
       return (X.vr.length === 1 && /^vérification des installations électriques \(.+, prévue le 10\/01\/2026\)$/.test(X.vr[0]) && X.dx.length === 1 && /expiré depuis le 31\/12\/2022/.test(X.dx[0])) || JSON.stringify(X);
     });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
