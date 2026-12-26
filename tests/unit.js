@@ -805,6 +805,12 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Frais de chauffage individualisés (CCH L. 174-2) : logement collectif hors électricité, pas maison ni bureaux', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Frais de chauffage individualisés/.test(r[0]));
+      const c = S.parc.find(b => /logement social/i.test(b.type || '') && b.en !== 'elec'), m = S.parc.find(b => /maison/i.test(b.type || '')), o = S.parc.find(b => /bureaux/i.test(b.type || ''));
+      const r = c && R(c), e = c && R({ ...c, en: 'elec' });
+      return (MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'repart'))) && r && /1er janvier 2027/.test(r[0]) && /R\. 174-1/.test(r[1]) && /1\u00a0500\u00a0€/.test(r[1]) && oblKind(r[0]) === 1 && !e && (!m || !R(m)) && (!o || !R(o))) || JSON.stringify([!!c, !!r, !!e, m && !!R(m), o && !!R(o)]);
+    });
     t('Déclaration préalable (code de l\'urbanisme R. 421-17) : avec une isolation par l\'extérieur préconisée, pas sans', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration préalable/.test(r[0])), has = b => S.config.travaux.some(t => ['t4', 't11'].includes(t.id) && trig(t, meas(b), b));
       const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
