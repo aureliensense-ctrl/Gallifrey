@@ -1970,8 +1970,8 @@ const ZS_L=["","très faible","faible","modérée","moyenne","forte"];
 function zoneSismique(b){const x=(b.site&&b.site.nat||[]).find(n=>n.k==="seisme"&&n.pres);if(!x)return null;const t=((x.adr&&!/non connu/i.test(x.adr)?x.adr:x.com)||"").toLowerCase();
  return /très faible/.test(t)?1:/faible/.test(t)?2:/modér/.test(t)?3:/moyen/.test(t)?4:/fort/.test(t)?5:null}
 /* zones qui imposent l'état des risques (code de l'environnement, art. L. 125-5) d'après la consultation Géorisques ; null si non consultée */
-/* risque de feux de forêt d'après la consultation Géorisques (clé ou libellé contenant « feu ») ; null si non consultée */
-const feuF=b=>{const s=b.site;if(!s||!Array.isArray(s.nat))return null;const x=s.nat.find(n=>/feu|incendie/i.test((n.k||"")+" "+(n.lab||"")));return!!(x&&x.pres)};
+/* risque de feux de forêt d'après la consultation Géorisques : clé risquesNaturels.feuForet de resultats_rapport_risque, sinon clé ou libellé contenant « feu » ; null si non consultée */
+const feuF=b=>{const s=b.site;if(!s||!Array.isArray(s.nat))return null;const x=s.nat.find(n=>n.k==="feuForet")||s.nat.find(n=>/feu|incendie/i.test((n.k||"")+" "+(n.lab||"")));return!!(x&&x.pres)};
 function ersZones(b){const s=b.site;if(!s||!Array.isArray(s.nat))return null;const N=k=>s.nat.find(x=>x.k===k)||{},st=x=>x.adr&&!/non connu/i.test(x.adr)?x.adr:x.com,z=zoneSismique(b),arg=N("retraitGonflementArgile");
  return[z>=2?`en zone de sismicité ${z}`:"",radonZ3(b)?"en zone 3 à potentiel radon":"",arg.pres&&lvl(st(arg))>=2?`en zone d'exposition ${/fort/i.test(st(arg))?"forte":"moyenne"} au retrait-gonflement des argiles`:""].filter(Boolean)}
 /* solarisation ou végétalisation des toitures (CCH, art. L. 171-4, en vigueur depuis le 28 mai 2026) : bâtiments commerciaux, administratifs, de bureaux, scolaires, sportifs, hôpitaux… de plus de 500 m² d'emprise au sol, à la construction, à l'extension ou à la rénovation lourde ; part de la toiture : 30 % depuis le 1er juillet 2023, 40 % depuis le 1er juillet 2026, 50 % au 1er juillet 2027 */
