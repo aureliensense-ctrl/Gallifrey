@@ -871,6 +871,11 @@ const { chromium, open } = require('./lib');
       const r = c && R(c), e = c && R({ ...c, en: 'elec' });
       return (MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'repart'))) && r && /1er janvier 2027/.test(r[0]) && /R\. 174-1/.test(r[1]) && /1\u00a0500\u00a0€/.test(r[1]) && oblKind(r[0]) === 1 && !e && (!m || !R(m)) && (!o || !R(o))) || JSON.stringify([!!c, !!r, !!e, m && !!R(m), o && !!R(o)]);
     });
+    t('DT-DICT (code de l\'environnement R. 554-21) : avec une reprise en sous-œuvre, un drainage ou une étude géotechnique préconisés, pas sans', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration de projet de travaux/.test(r[0])), has = b => S.config.travaux.some(t => ['t2', 't6', 't12'].includes(t.id) && trig(t, meas(b), b));
+      const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
+      return (r && /R\. 554-21/.test(r[1]) && /DICT/.test(r[1]) && /R\. 554-27/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o)]);
+    });
     t('Déclaration préalable (code de l\'urbanisme R. 421-17) : avec une isolation par l\'extérieur préconisée, pas sans', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration préalable/.test(r[0])), has = b => S.config.travaux.some(t => ['t4', 't11'].includes(t.id) && trig(t, meas(b), b));
       const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);
