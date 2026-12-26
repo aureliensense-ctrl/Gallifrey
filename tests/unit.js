@@ -805,12 +805,12 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
-    t('Méthode : recherche dans les textes pris en compte (sans accents, plusieurs mots, compteur annoncé)', () => {
+    t('Méthode : recherche dans les textes pris en compte (sans accents, plusieurs mots, compteur annoncé, liste dépliée à la saisie)', () => {
       const sv = ui.regq; ui.regq = ''; drawExplain(); const q = $('regq'), R = q && [...$('regtab').tBodies[0].rows];
       if (!q) return 'pas de champ de recherche';
       const go = v => { q.value = v; q.dispatchEvent(new Event('input')); return R.filter(r => !r.hidden).map(r => r.cells[0].textContent) };
-      const a = go('debroussaillement'), b = go('code forestier feux'), c = go('xyzw'), n = $('regn').textContent, d = go('');
-      const ok = a.length === 1 && /Feux de forêt/.test(a[0]) && b.length === 1 && c.length === 0 && /Aucun sujet/.test(n) && d.length === R.length && $('regn').textContent === R.length + ' sujets' && $('regn').getAttribute('role') === 'status';
+      $('regd').open = false; const a = go('debroussaillement'), op = $('regd').open, b = go('code forestier feux'), c = go('xyzw'), n = $('regn').textContent, d = go('');
+      const ok = op && a.length === 1 && /Feux de forêt/.test(a[0]) && b.length === 1 && c.length === 0 && /Aucun sujet/.test(n) && d.length === R.length && $('regn').textContent === R.length + ' sujets' && $('regn').getAttribute('role') === 'status';
       ui.regq = sv; drawExplain();
       return ok || JSON.stringify([a, b, c.length, n, d.length, R.length]);
     });
