@@ -805,6 +805,12 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Espèces protégées (L. 411-1) : obligation avant travaux de façade ou de toiture, absente sans ces travaux ; case de la check-list du vol', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Espèces protégées/.test(r[0]));
+      const ids = ['t2', 't3', 't4', 't5', 't11'], w = S.parc.find(b => S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b))), wo = S.parc.find(b => !S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b)));
+      const r = w && R(w);
+      return (r && /L\. 411-1/.test(r[1]) && /29 octobre 2009/.test(r[1]) && oblKind(r[0]) === 0 && (!wo || !R(wo)) && MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'nids')))) || JSON.stringify([!!w, !!r, !!wo, wo && !!R(wo)]);
+    });
     t('Chauffage au-dessus de 19 °C (code de l\'énergie R. 241-26) : rappel et économie estimée ; rien sous 19,5 °C ni pour une crèche', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Température de chauffage/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
