@@ -781,6 +781,8 @@ const { chromium, open } = require('./lib');
       box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); const v = b.oblOk && b.oblOk[t0], h = invHTML(b, score(b));
       const row = oblRows([b]).find(r => r.obligation === t0), n = normB({ nom: 'x', oblOk: { a: '2026-01-02', b: 'hier', c: 3 } });
       drawObl(); const tr = [...document.querySelectorAll('#obl tr')].find(r => r.textContent.includes(t0)), txt = tr ? tr.textContent : '';
+      const w = clone(S.parc.find(x => x.type === 'École')); w.verif = {}; const E = () => echeances([w], '2026-12-26').some(x => /réseau d'eau/.test(x.t)); const e1 = E(); w.oblOk = { "Évaluation des risques du réseau d'eau intérieur (légionelles, plomb)": '2026-12-01' }; const e2 = E();
+      if (!e1 || e2) return 'échéance eau non retirée : ' + [e1, e2];
       delete b.oblOk[t0]; changed(); ui.dossier = d0;
       return (v === today() && h.includes('fait ou sans objet (' + frDate(today()) + ')') && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
         || JSON.stringify([v, h.includes('fait ou sans objet'), row && row.statut, n.oblOk, txt.slice(0, 160)]);
