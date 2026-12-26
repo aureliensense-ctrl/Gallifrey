@@ -753,6 +753,11 @@ const { chromium, open } = require('./lib');
       const tot = ppiItems([c]).reduce((a, x) => a + x.c, 0);
       return (r && /14-2-1/.test(r[1]) && /5\u00a0% du budget prévisionnel/.test(r[1]) && (tot > 0 ? r[1].includes(eurR(tot * 0.025)) : true) && oblKind(r[0]) === 1 && !ry && !R(l)) || JSON.stringify([r && r[1], !!ry, !!R(l)]);
     });
+    t('Ravalement ou réfection de toiture : isolation obligatoire (L. 173-1), dispense de façade après 2001, pas pour un gymnase ni sans travaux de façade ou de toiture', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ravalement/.test(r[0])), P = k => S.parc.find(x => x.type === k);
+      const e = clone(P('École')), r = R(e), n = clone(e); n.annee = 2005; const rn = R(n), g = clone(e); g.type = 'Gymnase'; const ok = clone(P('Médiathèque'));
+      return (r && /L\. 173-1/.test(r[1]) && /R\. 173-4 à R\. 173-7/.test(r[1]) && /10\u00a0ans/.test(r[1]) && oblKind(r[0]) === 0 && !/après 2001/.test(r[1]) && rn && /construit après 2001/.test(rn[1]) && !R(g) && !R(ok)) || JSON.stringify([r && r[1], rn && rn[1], !!R(g), !!R(ok)]);
+    });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
       const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
       const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
