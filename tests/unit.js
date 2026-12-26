@@ -810,6 +810,16 @@ const { chromium, open } = require('./lib');
       const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
       return (r && /R\. 241-26/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && /chauffant à 19|chauffés? au-dessus de 19/.test(document.body.textContent)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
     });
+    t('Obligations faites ou sans objet en bas de leur section : tableau du dossier (partout) et fiche du bâtiment', () => {
+      const B = inDos(), L = oblParc(B).filter(x => oblKind(x[0]) === 1), [t, bs] = L[0], sv = bs.map(b => clone(b.oblOk || {}));
+      bs.forEach(b => { b.oblOk = Object.assign({}, b.oblOk, { [t]: '2026-12-26' }); }); drawObl();
+      const tb = [...document.querySelectorAll('#obl table')].find(x => [...x.querySelectorAll('td.th1 b')].some(e => e.textContent === t)), rows = tb ? [...tb.querySelectorAll('tbody tr')] : [];
+      const last = rows.length ? rows[rows.length - 1].querySelector('td.th1 b').textContent : '';
+      bs.forEach((b, i) => { b.oblOk = sv[i]; }); drawObl();
+      const b0 = bs[0], sv0 = clone(b0.oblOk || {}); b0.oblOk = { [t]: '2026-12-26' }; const box = document.createElement('div'); box.innerHTML = invHTML(b0, score(b0));
+      const grp = [...box.querySelectorAll('ul.tlist')].find(u => [...u.querySelectorAll('summary b')].some(e => e.textContent === t)), its = grp ? [...grp.querySelectorAll('summary b')].map(e => e.textContent) : []; b0.oblOk = sv0;
+      return (L.length > 1 && last === t && /Fait ou sans objet partout/.test(rows[rows.length - 1].textContent) && its.length > 1 && its[its.length - 1] === t) || JSON.stringify([L.length, t, last, its]);
+    });
     t('Projet de loi logement (nouvelle lecture du 16/12/2026) : dérogations de 3 ans (bailleur) et 5 ans (copropriété) dans Méthode et le rapport', () => {
       const src = [...document.scripts].map(x => x.textContent).join(' '), n = (src.match(/au plus tard le 1er janvier 2033\), 5 ans si c'est la copropriété \(1er janvier 2035\)/g) || []).length;
       return (n === 2 && !/3 ans pour une maison/.test(src)) || String(n);
