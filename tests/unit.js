@@ -723,7 +723,7 @@ const { chromium, open } = require('./lib');
       b.dpe = old[0]; b.dpeD = old[1];
       return (a.fin === '2022-12-31' && a.exp && c.fin === '2024-12-31' && c.exp && d.fin === '2031-07-01' && !d.exp && e.fin === '2033-04-02' && z === null && q === null
         && E && E.d === '2033-04-02' && /affichage à l'accueil/.test(E.txt) && inv && /valable jusqu'au 02\/04\/2033/.test(inv[1])
-        && n.dpeD === '' && n2.dpeD === '2023-04-02' && ok1 === '2022-05-04' && ok2 === '2022-05-04')
+        && n.dpeD === '' && n2.dpeD === '2023-04-02' && BAT_COLS.some(c => c[0] === 'date_dpe' && c[1] === 'dpeD') && ok1 === '2022-05-04' && ok2 === '2022-05-04')
         || JSON.stringify([a, c, d, e, z, q, E, inv && inv[1].slice(-200), n.dpeD, n2.dpeD, ok1, ok2, !!inp]);
     });
     t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
