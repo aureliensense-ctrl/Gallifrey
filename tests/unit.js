@@ -820,6 +820,15 @@ const { chromium, open } = require('./lib');
       const rh = h && R(h), rp = p && R(p);
       return (rh && /doit souscrire/.test(rh[1]) && /L\. 243-2/.test(rh[1]) && oblKind(rh[0]) === 0 && rp && /dispensé/.test(rp[1]) && !/doit souscrire/.test(rp[1]) && (!n || !R(n))) || JSON.stringify([!!h, !!rh, !!p, !!rp, n && !!R(n)]);
     });
+    t('DPE réel au chauffage électrique : attestation gratuite de nouvelle étiquette (ADEME), pas pour un DPE estimé, au gaz ou d\'avant juillet 2021', () => {
+      const m0 = meas(S.parc[0]), b = S.parc[0];
+      const e = dpeAtt(b, { ...m0, dpe: 4, en: 'elec' }), p = dpeAtt(b, { ...m0, dpe: 4, en: 'pac' }), g = dpeAtt(b, { ...m0, dpe: 4, en: 'gaz' }), x = dpeAtt(b, { ...m0, dpe: null, en: 'elec' }), o = dpeAtt({ ...b, dpeD: '2020-05-01' }, { ...m0, dpe: 4, en: 'elec' });
+      return (/Observatoire DPE-Audit/.test(e) && /1,7/.test(e) && /1er janvier 2027/.test(e) && p && !g && !x && !o) || JSON.stringify([e, !!p, g, x, o]);
+    });
+    t('Bornes de recharge : norme EN ISO 15118-20 pour les points installés à partir du 1er janvier 2027', () => {
+      const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
+      return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
+    });
     t('Débroussaillement obligatoire (code forestier L. 131-10) : seulement si Géorisques signale un risque de feux de forêt', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
       const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
