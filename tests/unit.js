@@ -695,6 +695,23 @@ const { chromium, open } = require('./lib');
         && wu && /au moins 4 pour/.test(wu[1]) && we && /règlement des ERP/.test(we[1]) && !W(l) && !W(m) && oblKind(w[0]) === 1)
         || JSON.stringify([w && w[1], wu && wu[1], !!we, !!W(l), !!W(m)]);
     });
+    t('Suivi des vérifications périodiques : liste selon le type et le chauffage, prochaine visite calculée, retard signalé, échéances et saisie', () => {
+      const P = k => S.parc.find(x => x.type === k), e = clone(P('École')), l = clone(P('Logement social')), m = clone(P('Maison individuelle'));
+      e.en = 'gaz'; e.pch = 200; const ids = b => verifList(b).map(v => v.id + ':' + v.mo).join(',');
+      const f = clone(e); f.en = 'fioul'; f.pch = 600; const mf = clone(m); mf.en = 'fioul'; const pa = clone(e); pa.en = 'pac'; pa.pch = 120; const lg = clone(l); lg.en = 'elec';
+      const r1 = ids(e), r2 = ids(f), r3 = ids(mf), r4 = ids(pa), r5 = ids(lg);
+      const d0 = today(), past = isoD(addMo(new Date(d0 + 'T12:00:00'), -14)), rec = isoD(addMo(new Date(d0 + 'T12:00:00'), -1)), nx = isoD(addMo(new Date(rec + 'T12:00:00'), 12));
+      e.verif = { elec: past, ext: rec }; const V = verifList(e), h = verifHTML(e), E = echeances([e]);
+      const n = normB({ nom: 'x', type: 'Bureaux', verif: { elec: '2026-01-05', ext: 'hier', vent: 3 } });
+      const leap = isoD(addMo(new Date('2027-08-31T12:00:00'), 6));
+      const b = S.parc.find(x => x.type === 'École'); select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
+      const inp = document.querySelector('#verifc input[data-vf="vent"]'); if (inp) { inp.value = rec; inp.dispatchEvent(new Event('change', { bubbles: true })) }
+      const saved = b.verif && b.verif.vent; if (b.verif) delete b.verif.vent;
+      return (r1 === 'elec:12,vent:12,ext:12,exo:6,chau:12,ramo:12' && r2 === 'elec:12,vent:12,ext:12,exo:6,chau:36,ramo:6' && r3 === 'chau:12,ramo:12' && r4 === 'elec:12,vent:12,ext:12,exo:6,pac:60' && r5 === ''
+        && V[0].nx < d0 && V[2].nx === nx && /1 en retard/.test(h) && /En retard/.test(h) && E.some(x => x.d === nx && x.t === 'Vérification des extincteurs') && !E.some(x => x.t === 'Vérification des installations électriques')
+        && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec)
+        || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
+    });
     t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /Chaudière au fioul/.test(r[0]));
       const m = S.parc.find(x => x.en === 'fioul'), g = clone(m); g.en = 'gaz'; const p = clone(m); p.en = 'gpl'; const c = clone(m); c.en = 'charbon';
