@@ -1032,6 +1032,12 @@ const { chromium, open } = require('./lib');
         && /Éco-prêt logement social/.test(fs[0][0]) && fs.some(x => /CEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test(T);
       return ok || JSON.stringify([fe, fm, fs]);
     });
+    t('Financements publics : Édurénov pour une école (condition vérifiée), pas pour une mairie ; ACTEE+ jusqu\'au 31 décembre 2027', () => {
+      const e = S.parc.find(x => x.type === 'École'), mr = S.parc.find(x => x.type === 'Mairie'), mi = S.parc.find(x => x.type === 'Maison individuelle');
+      if (!e || !mr || !mi) return 'bâtiments de démonstration manquants';
+      const fe = finList(e, score(e).m, simulate(e, ['t11'])), fr = finList(mr, score(mr).m, null), fm = finList(mi, score(mi).m, null), ed = fe.find(x => /^Édurénov/.test(x[0])), ac = fr.find(x => /^Programme ACTEE/.test(x[0]));
+      return (ed && /condition (non )?remplie/.test(ed[1]) && !fr.some(x => /^Édurénov/.test(x[0])) && ac && /31 décembre 2027/.test(ac[1]) && !fm.some(x => /Édurénov|ACTEE/.test(x[0])) && !/[^\x00-\xff€œŒ’‘“”–—…αβγεµ₂≥≤→±Ø≈\u202f]/.test([...fe, ...fr].flat().join(' '))) || JSON.stringify([fe.map(x => x[0]), fr.map(x => x[0])]);
+    });
     t('Financements : carte affichée dans l\'onglet Travaux quand des travaux sont préconisés ou simulés', () => {
       const e = S.parc.find(x => x.type === 'École'); const h = finHTML(e, score(e), []), h2 = finHTML(e, score(e), ['t8']);
       return (/Financements à étudier/.test(h) && /Travaux simulés/.test(h2) && !/Travaux simulés/.test(h)) || 'carte absente ou simulation non prise en compte';
