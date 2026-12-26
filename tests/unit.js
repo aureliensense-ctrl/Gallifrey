@@ -747,6 +747,12 @@ const { chromium, open } = require('./lib');
         && r2 && /depuis le 1er juillet 2026/.test(r2[1]) && /40\u00a0000/.test(r2[1]) && e2 === '2028-01-01' && n.pk === null && !!inp && !inpM && BAT_COLS.some(c => c[0] === 'parking_ext_m2') && NUMK.includes('pk'))
         || JSON.stringify([!!r0, e0, r1 && r1[1].slice(0, 200), e1, r2 && r2[1].slice(0, 200), e2, n.pk, !!inp, !!inpM]);
     });
+    t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
+      const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
+      const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
+      const tot = ppiItems([c]).reduce((a, x) => a + x.c, 0);
+      return (r && /14-2-1/.test(r[1]) && /5\u00a0% du budget prévisionnel/.test(r[1]) && (tot > 0 ? r[1].includes(eurR(tot * 0.025)) : true) && oblKind(r[0]) === 1 && !ry && !R(l)) || JSON.stringify([r && r[1], !!ry, !!R(l)]);
+    });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
       const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
       const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
