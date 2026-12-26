@@ -805,6 +805,10 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Infiltrations : bois à inspecter, déclaration de la mérule et des termites en mairie (CCH L. 126-4, L. 126-5)', () => {
+      const b = S.parc.find(x => score(x).m.inf > 0), r = b && investig(b, score(b)).find(x => /^Mesures d'humidité/.test(x[0]));
+      return (r && /mérule/.test(r[1]) && /L\. 126-5/.test(r[1])) || JSON.stringify([!!b, r && r[1].slice(0, 80)]);
+    });
     t('Paratonnerre ancien : conseil hors obligations, champ proposé avant 1987, check-list du vol, normalisation', () => {
       const b = clone(S.parc.find(x => num(x.annee) < 1987)), R = x => invSplit(investig(x, score(x)));
       b.parat = 'ancien'; const [inv, reg] = R(b), it = inv.find(r => /^Paratonnerre ancien/.test(r[0]));
