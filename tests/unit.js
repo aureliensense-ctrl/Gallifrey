@@ -805,6 +805,14 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Paratonnerre ancien : conseil hors obligations, champ proposé avant 1987, check-list du vol, normalisation', () => {
+      const b = clone(S.parc.find(x => num(x.annee) < 1987)), R = x => invSplit(investig(x, score(x)));
+      b.parat = 'ancien'; const [inv, reg] = R(b), it = inv.find(r => /^Paratonnerre ancien/.test(r[0]));
+      const b2 = clone(b); b2.parat = 'recent'; const none = !R(b2)[0].some(r => /^Paratonnerre/.test(r[0]));
+      const n = clone(b); n.parat = 'peut-être'; normB(n);
+      const ok = it && /11 octobre 1983/.test(it[1]) && /Andra/.test(it[1]) && !reg.some(r => /Paratonnerre/.test(r[0])) && none && n.parat === '' && MOP.some(m => m[3].some(g => g[1].some(([k]) => k === 'parat'))) && BAT_COLS.some(([h, k]) => h === 'paratonnerre' && k === 'parat');
+      return ok || JSON.stringify([!!it, none, n.parat]);
+    });
     t('Équipements sportifs (code du sport R. 322-19 à R. 322-26) : obligation pour un gymnase, pas pour une école ni des bureaux', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Équipements sportifs/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const g = R(P('Gymnase'));
