@@ -754,6 +754,13 @@ const { chromium, open } = require('./lib');
       return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
         && BAT_COLS.some(c => c[0] === 'places_parking' && c[1] === 'npl') && NUMK.includes('npl')) || JSON.stringify([!!r0, r1 && r1[1].slice(0, 160), r2 && r2[1].slice(0, 160), !!rl, n.npl, z.npl, !!inp]);
     });
+    t('Export Excel du plan : onglets Obligations (une ligne par bâtiment, triées par moment) et Echeances (retards et DPE expirés en tête)', () => {
+      const B = clone(S.parc.slice(0, 4)); B[0].verif = { ext: '2024-01-10' }; B[0].type = 'Bureaux'; B[1].dpe = 'E'; B[1].dpeD = '2015-03-01';
+      const o = oblRows(B), n = B.reduce((a, b) => a + invSplit(investig(b, score(b)))[1].length, 0), k = o.map(r => OBL_K.indexOf(r.moment)), e = echRows(B, '2026-12-26');
+      const sorted = k.every((x, i) => !i || k[i - 1] <= x), d = e.map(r => r.date), late = e.filter(r => /en retard/.test(r.echeance)), dpe = e.find(r => r.echeance === 'DPE à refaire');
+      return (o.length === n && n > 0 && sorted && o.every(r => !/\u00a0/.test(r.detail)) && d.every((x, i) => !i || d[i - 1] <= x) && late.length >= 1 && late[0].date <= '2026-12-26' && dpe && dpe.date === '2022-12-31' && e.some(r => r.date > '2026-12-26'))
+        || JSON.stringify([o.length, n, sorted, late.length, dpe, d.slice(0, 5)]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
