@@ -801,6 +801,10 @@ const { chromium, open } = require('./lib');
       return (/Équipements et données réglementaires/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
         || JSON.stringify([t0.slice(-200), v0, !!v1, t2.slice(-200), vl, n.porte, !!sel]);
     });
+    t('Date de vérification des textes réglementaires (REG_DATE) : au format ISO, pas dans le futur, affichée dans Méthode', () => {
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
+      return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';

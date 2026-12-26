@@ -18,6 +18,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
    Quand le backlog est vide, faire une revue complète du site (bugs, cohérence des calculs, textes, ergonomie) et le remplir.
 7. Continuer tant qu'il reste du travail utile ; s'arrêter proprement (commit + push) avant de couper une tâche en deux.
 8. En fin de session : ajouter une entrée au journal ci-dessous, pousser, fusionner si tout est vert, sinon mettre à jour la description de la PR brouillon.
+9. Après une vérification ou une mise à jour des textes réglementaires (obligations, échéances, aides), avancer `REG_DATE` dans `index.html` : la date s'affiche dans Méthode et dans les rapports PDF.
 
 ## Backlog
 
