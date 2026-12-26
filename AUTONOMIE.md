@@ -101,7 +101,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Projet de loi logement : adopté en nouvelle lecture à l'Assemblée le 16/12/2026, attendu au Sénat en janvier 2027 ; fiche, PDF et méthode le précisent (calendrier de la loi Climat et résilience toujours applicable).
 - [x] Travaux de structure sur un bâtiment tertiaire de plus de 500 m² d'emprise : obligation de toiture solaire ou végétalisée (CCH L. 171-4) rappelée dans les investigations.
 - [ ] Aides financières indicatives (CEE, MaPrimeRénov' Copropriété, Fonds chaleur) : toujours en attente. Recherche du 18/12 : montants CEE de la fiche BAT-TH-116 (GTB) non trouvés sur une source officielle, et éligibilité à vérifier pour un bâtiment soumis au décret BACS ; ne rien afficher sans barème officiel.
-- [ ] Projet de loi logement : à la promulgation (janvier 2027 au plus tôt), mettre à jour DECENCE (report de 3 ans pour une maison, 5 ans en copropriété, si le propriétaire s'engage à faire des travaux).
+- [ ] Projet de loi logement : à la promulgation (janvier 2027 au plus tôt), mettre à jour DECENCE (texte adopté en nouvelle lecture le 16/12/2026, Sénat à partir du 13/01/2027 : calendrier maintenu, six dérogations dont 3 ans pour un bailleur et 5 ans pour une copropriété ayant signé un contrat de travaux avant 2030).
 - [ ] Prix de l'énergie : les revoir chaque trimestre (tarif bleu au 1er février et au 1er août, prix repère du gaz de la CRE chaque mois) ; prix des réseaux de chaleur (enquête AMORCE) à étudier.
 - [ ] France Chaleur Urbaine : l'API n'a pas pu être appelée depuis cette session (accès refusé) ; vérifier sur le site publié qu'une vraie consultation remplit bien le réseau le plus proche.
 

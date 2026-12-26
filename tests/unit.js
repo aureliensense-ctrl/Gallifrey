@@ -810,6 +810,10 @@ const { chromium, open } = require('./lib');
       const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
       return (r && /R\. 241-26/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && /chauffant à 19|chauffés? au-dessus de 19/.test(document.body.textContent)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
     });
+    t('Projet de loi logement (nouvelle lecture du 16/12/2026) : dérogations de 3 ans (bailleur) et 5 ans (copropriété) dans Méthode et le rapport', () => {
+      const src = [...document.scripts].map(x => x.textContent).join(' '), n = (src.match(/au plus tard le 1er janvier 2033\), 5 ans si c'est la copropriété \(1er janvier 2035\)/g) || []).length;
+      return (n === 2 && !/3 ans pour une maison/.test(src)) || String(n);
+    });
     t('Diagnostic structurel (CCH L. 126-6-1) : immeuble collectif de plus de 15 ans, pas une maison, un bâtiment public ni un immeuble récent', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Diagnostic structurel/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const l = P('Logement social'), r = R(l), n = clone(l); n.annee = new Date().getFullYear() - 5;
