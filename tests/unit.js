@@ -756,6 +756,8 @@ const { chromium, open } = require('./lib');
     t('Ravalement ou réfection de toiture : isolation obligatoire (L. 173-1), dispense de façade après 2001, pas pour un gymnase ni sans travaux de façade ou de toiture', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ravalement/.test(r[0])), P = k => S.parc.find(x => x.type === k);
       const e = clone(P('École')), r = R(e), n = clone(e); n.annee = 2005; const rn = R(n), g = clone(e); g.type = 'Gymnase'; const ok = clone(P('Médiathèque'));
+      const pa = clone(e); pa.adresse = '12 rue de Rivoli, 75004 Paris'; const rp = R(pa);
+      if (!/à vérifier en mairie/.test(r[1]) || !/L\. 126-1 à L\. 126-6/.test(r[1]) || !/la commune fait partie de celles/.test(rp[1])) return JSON.stringify([r[1].slice(-300), rp[1].slice(-300)]);
       return (r && /L\. 173-1/.test(r[1]) && /R\. 173-4 à R\. 173-7/.test(r[1]) && /10\u00a0ans/.test(r[1]) && oblKind(r[0]) === 0 && !/après 2001/.test(r[1]) && rn && /construit après 2001/.test(rn[1]) && !R(g) && !R(ok)) || JSON.stringify([r && r[1], rn && rn[1], !!R(g), !!R(ok)]);
     });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
