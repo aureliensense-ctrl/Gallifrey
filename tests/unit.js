@@ -805,6 +805,12 @@ const { chromium, open } = require('./lib');
       const ok = /^\d{4}-\d{2}-\d{2}$/.test(REG_DATE) && REG_DATE <= today(), m = document.getElementById('explain'), txt = m ? m.innerHTML : '';
       return (ok && txt.includes('Textes vérifiés au ' + frDate(REG_DATE))) || JSON.stringify([REG_DATE, !!m, ok]);
     });
+    t('Coordination SPS (code du travail L. 4532-2) : à partir de deux lots de travaux, pas avec un seul ; texte propre à la maison', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Coordination sécurité/.test(r[0])), n = b => S.config.travaux.filter(t => !['t9', 't12'].includes(t.id) && trig(t, meas(b), b)).length;
+      const w = S.parc.find(b => n(b) >= 2 && !/maison/i.test(b.type)), o = S.parc.find(b => n(b) < 2), h = S.parc.find(b => n(b) >= 2 && /maison/i.test(b.type));
+      const r = w && R(w);
+      return (r && /L\. 4532-2/.test(r[1]) && /DIUO/.test(r[1]) && /L\. 4531-2/.test(r[1]) && oblKind(r[0]) === 0 && (!o || !R(o)) && (!h || /L\. 4532-7/.test(R(h)[1]))) || JSON.stringify([!!w, !!r, !!o, o && !!R(o), !!h]);
+    });
     t('Espèces protégées (L. 411-1) : obligation avant travaux de façade ou de toiture, absente sans ces travaux ; case de la check-list du vol', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Espèces protégées/.test(r[0]));
       const ids = ['t2', 't3', 't4', 't5', 't11'], w = S.parc.find(b => S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b))), wo = S.parc.find(b => !S.config.travaux.some(t => ids.includes(t.id) && trig(t, meas(b), b)));
