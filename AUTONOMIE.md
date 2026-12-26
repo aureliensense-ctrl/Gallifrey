@@ -144,7 +144,7 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Réseau d'eau intérieur : évaluation des risques (légionelles, plomb) avant le 1er janvier 2029 dans les établissements de l'arrêté du 30 décembre 2022 (suivi tous les 6 ans) ; CREP des parties communes des immeubles d'habitation d'avant 1949 (CSP L. 1334-8).
 - [x] Statut « Fait ou sans objet » par obligation et par bâtiment (fiche, plan, rapports, Excel ; échéances retirées) ; onglets Obligations et Echeances dans l'export Excel du plan.
 - [x] Décret tertiaire : attestation OPERAT à afficher depuis le 1er juillet 2026, dossier de modulation avant le 30 septembre 2027, sanctions (fiche, échéances, rapport).
-- [ ] Portes et portails automatiques des lieux de travail (vérification semestrielle, code du travail R. 4224-12 et arrêté du 21 décembre 1993) : il faudrait un champ « portes automatiques » ; à étudier.
+- [x] Portes et portails automatiques des lieux de travail : champ de la fiche, entretien et vérification tous les 6 mois (code du travail R. 4224-13, arrêté du 21 décembre 1993, art. 9 lu sur preventionbtp.fr), colonne Excel portes_auto.
 - [ ] Directive européenne 2024/1275 (article 14) : un point pour 10 places au 1er janvier 2027 dans les bâtiments non résidentiels de plus de 20 places ; transposition prévue par le projet de loi DDADUE, non promulguée au 26/12/2026. À reprendre à la publication de la loi.
 
 ## Questions pour l'utilisateur

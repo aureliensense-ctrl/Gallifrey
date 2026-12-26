@@ -793,6 +793,14 @@ const { chromium, open } = require('./lib');
       return (c && !c.obj[0].ok && /30 septembre 2027/.test(h) && /7\u00a0500\u00a0€/.test(h) && /1er juillet 2026/.test(h) && E === '2027-09-30' && cg.obj[0].ok && !/30 septembre 2027/.test(hg) && !Eg)
         || JSON.stringify([c && c.obj[0], E, cg && cg.obj[0], Eg]);
     });
+    t('Portes automatiques (arrêté du 21 décembre 1993) : champ des lieux de travail, vérification tous les 6 mois, texte, colonne Excel et normB', () => {
+      const P = k => clone(S.parc.find(x => x.type === k)), bu = P('Bureaux'), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Lieu de travail/.test(r[0]))[1];
+      bu.porte = ''; const t0 = R(bu), v0 = verifList(bu).some(v => v.id === 'porte'); bu.porte = 'oui'; const t1 = R(bu), v1 = verifList(bu).find(v => v.id === 'porte'); bu.porte = 'non'; const t2 = R(bu);
+      const l = P('Logement social'); l.porte = 'oui'; const vl = verifList(l).some(v => v.id === 'porte'), n = normB({ nom: 'x', porte: 'peut-être' });
+      const s = S.parc.find(x => x.type === 'Bureaux'), d0 = ui.dossier; ui.dossier = s.dossier; select(s.id, true); drawFiche(); const sel = document.querySelector('#fleft select[data-f="porte"]'); ui.dossier = d0;
+      return (/champ de la fiche/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
+        || JSON.stringify([t0.slice(-200), v0, !!v1, t2.slice(-200), vl, n.porte, !!sel]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
