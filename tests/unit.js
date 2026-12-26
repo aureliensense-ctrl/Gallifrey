@@ -721,6 +721,11 @@ const { chromium, open } = require('./lib');
         && n.asc === '' && n2.asc === 'oui' && !!sel && BAT_COLS.some(x => x[0] === 'ascenseur') && vKey('Contrôle technique de l\'ascenseur') === 'asc')
         || JSON.stringify([!!r0, r1 && r1[1], v, n.asc, n2.asc, !!sel]);
     });
+    t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
+      const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
+      const c = clone(b); c.verif = {}; c.dpeD = '2024-02-01'; const X = retards([b, c], '2026-12-26');
+      return (X.vr.length === 1 && /^vérification des installations électriques \(.+, prévue le 10\/01\/2026\)$/.test(X.vr[0]) && X.dx.length === 1 && /expiré depuis le 31\/12\/2022/.test(X.dx[0])) || JSON.stringify(X);
+    });
     t('Excel : onglet Verifications (libellé ou code reconnu, dates intégrées à la fiche)', () => {
       const k1 = vKey('Contrôle de la chaufferie par un organisme accrédité'), k2 = vKey('  vérification des EXTINCTEURS '), k3 = vKey('ext'), k4 = vKey('Contrôle des ascenseurs');
       const b = S.parc.find(x => x.type === 'Bureaux'), old = clone(b.verif || {});
