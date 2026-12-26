@@ -712,6 +712,20 @@ const { chromium, open } = require('./lib');
         && JSON.stringify(n.verif) === '{"elec":"2026-01-05"}' && leap === '2028-02-29' && saved === rec)
         || JSON.stringify([r1, r2, r3, r4, r5, V.map(v => v.nx), E.map(x => x.d + ' ' + x.t), n.verif, leap, saved, !!inp]);
     });
+    t('Validité du DPE : 10 ans, DPE de 2013-2017 jusqu\'au 31/12/2022, de 2018 au 30/06/2021 jusqu\'au 31/12/2024 ; échéance, DPE à refaire, saisie de la date', () => {
+      const b0 = clone(S.parc.find(x => x.type === 'Mairie')), V = (d, e = 'C') => { const c = clone(b0); c.dpe = e; c.dpeD = d; return dpeVal(c, '2026-12-26') };
+      const a = V('2016-06-01'), c = V('2020-01-15'), d = V('2021-07-01'), e = V('2023-04-02'), z = V('2023-04-02', ''), q = V('');
+      const f = clone(b0); f.dpe = 'D'; f.dpeD = '2023-04-02'; const E = echeances([f], '2026-12-26').find(x => x.t === 'Fin de validité du DPE'), inv = investig(f, score(f)).find(r => /^Affichage du DPE/.test(r[0]));
+      const n = normB({ nom: 'x', type: 'Mairie', dpe: 'C', dpeD: '02/04/2023' }), n2 = normB({ nom: 'x', type: 'Mairie', dpe: 'C', dpeD: '2023-04-02' });
+      const b = S.parc.find(x => x.type === 'Mairie'), old = [b.dpe, b.dpeD]; b.dpe = 'D'; b.dpeD = ''; select(b.id, true); drawFiche();
+      const inp = document.querySelector('input[data-f="dpeD"]'); let ok1 = null, ok2 = null;
+      if (inp) { inp.value = '2022-05-04'; inp.dispatchEvent(new Event('change', { bubbles: true })); ok1 = b.dpeD; inp.value = '2099-01-01'; inp.dispatchEvent(new Event('change', { bubbles: true })); ok2 = b.dpeD }
+      b.dpe = old[0]; b.dpeD = old[1];
+      return (a.fin === '2022-12-31' && a.exp && c.fin === '2024-12-31' && c.exp && d.fin === '2031-07-01' && !d.exp && e.fin === '2033-04-02' && z === null && q === null
+        && E && E.d === '2033-04-02' && /affichage à l'accueil/.test(E.txt) && inv && /valable jusqu'au 02\/04\/2033/.test(inv[1])
+        && n.dpeD === '' && n2.dpeD === '2023-04-02' && ok1 === '2022-05-04' && ok2 === '2022-05-04')
+        || JSON.stringify([a, c, d, e, z, q, E, inv && inv[1].slice(-200), n.dpeD, n2.dpeD, ok1, ok2, !!inp]);
+    });
     t('Chauffage au fioul ou au charbon : chaudière neuve interdite depuis le 1er juillet 2022 (obligation au moment des travaux) ; rien au gaz ni au propane', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /Chaudière au fioul/.test(r[0]));
       const m = S.parc.find(x => x.en === 'fioul'), g = clone(m); g.en = 'gaz'; const p = clone(m); p.en = 'gpl'; const c = clone(m); c.en = 'charbon';
