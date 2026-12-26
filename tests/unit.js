@@ -817,6 +817,11 @@ const { chromium, open } = require('./lib');
       const ok = it && /11 octobre 1983/.test(it[1]) && /Andra/.test(it[1]) && !reg.some(r => /Paratonnerre/.test(r[0])) && none && n.parat === '' && MOP.some(m => m[3].some(g => g[1].some(([k]) => k === 'parat'))) && BAT_COLS.some(([h, k]) => h === 'paratonnerre' && k === 'parat');
       return ok || JSON.stringify([!!it, none, n.parat]);
     });
+    t('Aire de jeux (décret n° 96-1136) : crèche et école concernées, pas le collège ni le gymnase', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Aire de jeux/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
+      const c = R(P('Crèche')), e = R(P('École'));
+      return (c && e && /96-1136/.test(c[1]) && oblKind(c[0]) === 1 && !R(P('Collège')) && !R(P('Gymnase'))) || JSON.stringify([!!c, !!e, c && oblKind(c[0])]);
+    });
     t('Équipements sportifs (code du sport R. 322-19 à R. 322-26) : obligation pour un gymnase, pas pour une école ni des bureaux', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Équipements sportifs/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const g = R(P('Gymnase'));
