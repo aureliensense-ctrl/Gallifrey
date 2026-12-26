@@ -814,6 +814,12 @@ const { chromium, open } = require('./lib');
       ui.regq = sv; drawExplain();
       return ok || JSON.stringify([a, b, c.length, n, d.length, R.length]);
     });
+    t('Assurance dommages-ouvrage (code des assurances L. 242-1) : obligatoire pour un logement, dispense pour un maître d\'ouvrage public hors habitation', () => {
+      const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Assurance dommages-ouvrage/.test(r[0])), has = b => S.config.travaux.some(t => ['t2', 't3', 't4', 't5', 't11'].includes(t.id) && trig(t, meas(b), b));
+      const h = S.parc.find(b => has(b) && ['soc', 'copro', 'part'].includes(ownOf(b.type))), p = S.parc.find(b => has(b) && ownOf(b.type) === 'pub'), n = S.parc.find(b => !has(b));
+      const rh = h && R(h), rp = p && R(p);
+      return (rh && /doit souscrire/.test(rh[1]) && /L\. 243-2/.test(rh[1]) && oblKind(rh[0]) === 0 && rp && /dispensé/.test(rp[1]) && !/doit souscrire/.test(rp[1]) && (!n || !R(n))) || JSON.stringify([!!h, !!rh, !!p, !!rp, n && !!R(n)]);
+    });
     t('Débroussaillement obligatoire (code forestier L. 131-10) : seulement si Géorisques signale un risque de feux de forêt', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Débroussaillement obligatoire/.test(r[0])), b0 = S.parc[0];
       const site = p => ({ commune: 'Montvallon', nat: [{ k: 'feuForet', lab: 'Feux de forêt', pres: p, adr: '', com: 'Risque Existant' }], tech: [] });
