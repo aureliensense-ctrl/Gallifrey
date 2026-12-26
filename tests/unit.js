@@ -829,6 +829,12 @@ const { chromium, open } = require('./lib');
       const b = { ...S.parc.find(x => !HAB_T.test(x.type || '')), npl: 40 }, r = invSplit(investig(b, score(b)))[1].find(x => /^Bornes de recharge/.test(x[0]));
       return (r && /EN ISO 15118-20/.test(r[1]) && /IRVE/.test(r[1])) || JSON.stringify(r);
     });
+    t('Désenfumage d\'un ERP : champ, vérification chaque année (DF 10), import Excel', () => {
+      const e = clone(S.parc.find(x => x.type === 'École')), bu = clone(S.parc.find(x => x.type === 'Bureaux'));
+      const v0 = verifList(e).some(v => v.id === 'dsf'); e.dsf = 'oui'; const v1 = verifList(e).find(v => v.id === 'dsf'); e.dsf = 'non'; const v2 = verifList(e).some(v => v.id === 'dsf');
+      bu.dsf = 'oui'; const vb = verifList(bu).some(v => v.id === 'dsf'), n = normB({ nom: 'x', dsf: 'bof' }), n2 = normB({ nom: 'y', dsf: 'oui' });
+      return (!v0 && v1 && v1.mo === 12 && /DF 10/.test(v1.ref) && !v2 && !vb && n.dsf === '' && n2.dsf === 'oui' && BAT_COLS.some(([h, k]) => h === 'desenfumage' && k === 'dsf') && vKey('Vérification du désenfumage') === 'dsf') || JSON.stringify([v0, v1, v2, vb, n.dsf, n2.dsf]);
+    });
     t('Système de sécurité incendie d\'un ERP : champ, vérification tous les 3 ans en catégorie A ou B (MS 73), normalisation', () => {
       const e = clone(S.parc.find(x => x.type === 'École')), bu = clone(S.parc.find(x => x.type === 'Bureaux'));
       const v0 = verifList(e).some(v => v.id === 'ssi'); e.ssi = 'ab'; const v1 = verifList(e).find(v => v.id === 'ssi'); e.ssi = 'autre'; const v2 = verifList(e).some(v => v.id === 'ssi');
