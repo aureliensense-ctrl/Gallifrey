@@ -774,6 +774,17 @@ const { chromium, open } = require('./lib');
       const l = P('Logement social'); l.annee = 1930; const r = R(l), l2 = clone(l); l2.annee = 1950; const m = P('Maison individuelle'); m.annee = 1930; const e = P('École'); e.annee = 1930;
       return (r && /12 août 2008/.test(r[1]) && /L\. 1334-8/.test(r[1]) && /pas de durée de validité/.test(r[1]) && oblKind(r[0]) === 1 && !R(l2) && !R(m) && !R(e)) || JSON.stringify([r && r[1].slice(0, 120), !!R(l2), !!R(m), !!R(e)]);
     });
+    t('Obligation « fait ou sans objet » : case à cocher dans la fiche, compteur, Plan de travaux, Excel et normB', () => {
+      const b = S.parc.find(x => x.type === 'École'), d0 = ui.dossier; ui.dossier = b.dossier; select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
+      const reg = invSplit(investig(b, score(b)))[1], t0 = reg[0][0], box = [...document.querySelectorAll('#fbottom input[data-ok]')].find(x => x.dataset.ok === t0);
+      if (!box) { ui.dossier = d0; return 'pas de case'; }
+      box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); const v = b.oblOk && b.oblOk[t0], h = invHTML(b, score(b));
+      const row = oblRows([b]).find(r => r.obligation === t0), n = normB({ nom: 'x', oblOk: { a: '2026-01-02', b: 'hier', c: 3 } });
+      drawObl(); const tr = [...document.querySelectorAll('#obl tr')].find(r => r.textContent.includes(t0)), txt = tr ? tr.textContent : '';
+      delete b.oblOk[t0]; changed(); ui.dossier = d0;
+      return (v === today() && h.includes('fait ou sans objet (' + frDate(today()) + ')') && h.includes(`(${reg.length - 1} sur ${reg.length})`) && /fait ou sans objet le/.test(row.statut) && JSON.stringify(n.oblOk) === '{"a":"2026-01-02"}' && /fait/.test(txt))
+        || JSON.stringify([v, h.includes('fait ou sans objet'), row && row.statut, n.oblOk, txt.slice(0, 160)]);
+    });
     t('Copropriété : fonds de travaux (5 % du budget, 2,5 % du plan pluriannuel), obligation en continu ; pas avant 10 ans ni hors copropriété', () => {
       const c = clone(S.parc.find(x => x.type === 'Logement social')); c.type = 'Copropriété'; c.annee = 1962; const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Fonds de travaux/.test(r[0]));
       const r = R(c), y = clone(c); y.annee = +today().slice(0, 4) - 5; const ry = R(y), l = clone(c); l.type = 'Logement social';
