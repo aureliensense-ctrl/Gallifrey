@@ -135,7 +135,12 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Prix du fioul : moyenne de novembre 2026 (1,655 €/L, 0,166 €/kWh) au lieu du pic du 23 octobre (migration v14).
 - [x] Échéances réglementaires datées (OPERAT, décence, BACS et régulation par pièce en 2030, objectif tertiaire) : page Plan de travaux, fiche, rapports PDF, agenda .ics ; affichage du DPE dans les bâtiments publics ; notes du plan pluriannuel selon les propriétaires ; catégories de documents réglementaires.
 - [ ] Solarisation des bâtiments non résidentiels existants de plus de 500 m² au 1er janvier 2028 : taux non fixé (arrêté attendu) et texte en discussion (projet de loi d'adaptation au droit de l'Union, février 2026) ; ne rien afficher avant un texte promulgué.
-- [ ] Lieux de travail non ERP (bureaux) : vérifications du code du travail (électricité, arrêté du 26 décembre 2011 ; aération, arrêté du 8 octobre 1987, annuelle) ; périodicité exacte des vérifications électriques à confirmer sur Légifrance avant de l'afficher.
+- [x] Lieux de travail : vérifications du code du travail (électricité chaque année, 2 ans sans observation, arrêté du 26 décembre 2011, art. 3 ; ventilation ; extincteurs calculés ; exercices incendie tous les 6 mois).
+- [x] Suivi des vérifications périodiques dans la fiche (dernière visite, prochaine calculée, retards dans la fiche, le plan de travaux, les indicateurs et les rapports ; onglet Verifications de l'Excel ; export agenda du bâtiment).
+- [x] Validité du DPE (date saisie ou reprise de l'ADEME, décret n° 2020-1610), colonne date_dpe ; ascenseurs (champ, entretien, contrôle technique quinquennal) ; ombrières des parkings extérieurs (loi APER, échéances et reports).
+- [x] Aides 2027 : loi de finances adoptée le 18/12/2026, guichet MaPrimeRénov' par geste fermé le 9/12/2026, rénovation d'ampleur réservée aux logements E, F ou G. Signe moins des PDF corrigé.
+- [ ] Loi de finances 2027 : à la décision du Conseil constitutionnel (saisi le 21/12/2026) et à la promulgation, retirer « en attente de la décision du Conseil constitutionnel » des financements (FIN_INTRO, Fonds vert, MaPrimeRénov' Copropriété).
+- [ ] Bornes de recharge des parkings non résidentiels existants (plus de 20 places, depuis le 1er janvier 2025) : la fiche justice.fr limite l'obligation aux bâtiments d'entreprises de plus de 250 salariés ; à vérifier sur Légifrance (CCH L. 113-12) avant de l'afficher.
 
 ## Questions pour l'utilisateur
 
