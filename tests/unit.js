@@ -479,7 +479,7 @@ const { chromium, open } = require('./lib');
     });
     t('fiche : calcul de l\'indice détaillé, plancher d\'alerte expliqué', () => {
       const b = S.parc.find(x => score(x).alerte); if (!b) return 'aucun bâtiment en alerte'; ui.sel = b.id; ui.tab = 'syn'; render();
-      const p = [...document.querySelectorAll('#fleft p.small')].find(x => /^Calcul :/.test(x.textContent));
+      const p = [...document.querySelectorAll('#fnot p.small')].find(x => /^Calcul :/.test(x.textContent));
       return (p && /plancher d'urgence/.test(p.textContent)) || 'texte : ' + (p && p.textContent);
     });
     t('textes : aucun pluriel « (s) » ou « (x) » affiché', () => {
@@ -835,7 +835,7 @@ const { chromium, open } = require('./lib');
     t('Classement : défauts qui pèsent le plus, cause de l\'alerte en tête, jamais le seul usage du bâtiment', () => {
       const M = n => { const b = S.parc.find(x => x.nom === n); return motifs(b, score(b)) }, p = M('Résidence Pasteur'), v = M('Collège Van Gogh');
       const b = clone(S.parc.find(x => x.type === 'Bureaux')); b.des = []; Object.assign(b, { temp: 20, hum: 50, co2: 600, cov: 50, pm25: 5, con: 60, dpe: 'B', site: null });
-      return (/^fissures \(5,6 mm\)$/.test(p[0]) && /^garde-corps/.test(v[0]) && v.length === 2 && !motifs(b, score(b)).length) || JSON.stringify([p, v, motifs(b, score(b))]);
+      return (/^fissures \(5,6\smm\)$/.test(p[0]) && /^garde-corps/.test(v[0]) && v.length === 2 && !motifs(b, score(b)).length) || JSON.stringify([p, v, motifs(b, score(b))]);
     });
     t('Parking extérieur (loi APER) : ombrières au-delà de 1 500 m², échéances 2027-2028 ou report 2028 pour 10 000 m², champ et colonne Excel', () => {
       const g = clone(S.parc.find(x => x.type === 'Gymnase')), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ombrières/.test(r[0])), Ed = b => echeances([b], '2026-12-26').filter(x => /Ombrières/.test(x.t)).map(x => x.d).join();
@@ -1250,9 +1250,41 @@ const { chromium, open } = require('./lib');
       drawSuivi(b); const h = $('fsuivi').innerHTML;
       return (/mm\/an/.test(h) && /fissures? évolutives?/.test(h) && /Intérieur, /.test(h)) || 'vitesse, compte ou emplacement absent';
     });
+    t('En bref : ce qui presse d\'abord, puis sans travaux, puis les dates dans l\'ordre ; travaux absents pour un bâtiment sans seuil dépassé ou hors du plan', () => {
+      const out = [];
+      for (const b of S.parc) { const B = bref(b), F = B.faire(9), r = F.map(t => t.lv < 2 ? 0 : t.lv > 2 ? 1 : 2), d = F.filter(t => t.lv === 2).map(t => t.d);
+        if (r.some((v, i) => i && v < r[i - 1]) || d.some((v, i) => i && v < d[i - 1]) || B.faire(3).length > 3 || F.some(t => !t.q || !t.t)) out.push([b.nom, F.map(t => t.q + ' ' + t.t)]); }
+      const T = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls'), sain = S.parc.find(x => !recoT(x, meas(x)).length && !fRel(x).length), sc = T.scn; T.scn = 'hors'; const h = bref(T).x; T.scn = sc;
+      return (!out.length && bref(T).x.k === 'cib' && h === null && (!sain || bref(sain).x === null)) || JSON.stringify([out, h && h.k]);
+    });
+    t('En bref : carte affichée sur la fiche, liens vers les mesures, les scénarios et les obligations', () => {
+      const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls'); ui.dossier = b.dossier; ui.tab = 'syn'; select(b.id, true); drawFiche();
+      const q = k => $('fbref').querySelector(`[data-br="${k}"]`), x = $('fbref').textContent, a = /Pourquoi 50 sur 100/.test(x) && /667\s*k€/.test(x) && /À prévoir avant : repérage de l'amiante/.test(x);
+      q('scn').click(); const t1 = ui.tab; ui.tab = 'syn'; drawTabs(b, score(b)); q('obl').click(); const t2 = ui.tab; ui.tab = 'syn'; drawTabs(b, score(b)); q('mes').click(); const t3 = ui.tab, f = document.activeElement.textContent;
+      return (a && t1 === 'trav' && t2 === 'obl' && t3 === 'syn' && /Mesures relevées/.test(f)) || JSON.stringify([a, t1, t2, t3, f]);
+    });
+    t('Démarches avant travaux : chaque obligation « avant ou pendant les travaux » des bâtiments de démonstration a un nom court', () => {
+      const m = [...new Set(S.parc.flatMap(b => investig(b, score(b)).map(i => i[0])).filter(x => INV_REG.test(x) && oblKind(x) === 0 && !DEM.some(([r]) => r.test(x))))];
+      return !m.length || m.join(' ; ');
+    });
+    t('Désordres : même numéro dans le rapport, sur les plans et sous les photos (façades, toiture, puis intérieur par niveau)', () => {
+      const o = 'SNEOTI', ko = S.parc.filter(b => { const L = desN(b); return L.length !== b.des.length || L.some((d, i) => i && (o.indexOf(d.face) < o.indexOf(L[i - 1].face) || (d.face === 'I' && L[i - 1].face === 'I' && Math.round(num(d.lv)) < Math.round(num(L[i - 1].lv))))); });
+      return !ko.length || ko.map(b => b.nom).join(', ');
+    });
+    t('Mesures : valeurs entières sans décimale, comptages en clair ; listes de bâtiments au plus court', () => {
+      const v = [valT('co2', 1650), valT('ouv', 2.8), valT('inf', 0), valT('inf', 1), valT('inf', 2), valT('gc', 0), valT('gc', 2)].map(x => x.replace(/\s/g, ' ')), B = ['A', 'B', 'C', 'D', 'E', 'F'].map(nom => ({ nom })), q = [B, B.slice(1), B.slice(0, 2), B.slice(0, 1)].map(L => quiB(L, B));
+      const w = JSON.stringify([v, q]);
+      return w === JSON.stringify([['1 650', '2,8', 'aucune', '1 zone', '2 zones ou plus', 'aucun', '2'], ['tous les bâtiments', '5, tous sauf A', '2 : A, B', 'A']]) || w;
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
+  // Rapport de synthèse : une page par bâtiment, quel que soit le nombre d'obligations (image de maquette simulée)
+  {
+    const r = await page.evaluate(src => window.__G(src), `(async () => { if (!await needLib('pdf')) return 'jsPDF absent'; const c = document.createElement('canvas'); c.width = 160; c.height = 100; const url = c.toDataURL('image/jpeg'), f0 = snapFor; snapFor = () => ({ url, ar: 1.6 });
+      try { const ko = S.parc.map(b => { const K = pdfKit(); ficheCourte(K, b, 1); return [b.nom, K.doc.getNumberOfPages()]; }).filter(x => x[1] !== 1); return !ko.length || JSON.stringify(ko); } finally { snapFor = f0; } })()`);
+    results.push(['Rapport de synthèse : la fiche de chaque bâtiment tient sur une page', r]);
+  }
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
   {
     const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); await new Promise(r => setTimeout(r, 150));

@@ -88,7 +88,19 @@ async function journey(browser, vp, tag) {
   });
   await step('les boutons de vue 3D (Sud, Dessus…) fonctionnent', async () => { await page.click('#views >> text=Dessus'); await page.click('#views >> text=Sud'); });
   await step('télécharger le rapport PDF client', () => download('#fhead >> text=Rapport PDF'));
-  await step('télécharger le rapport de synthèse du dossier', async () => { await go('parcband'); return download('#synthbtn'); });
+  // rapport de synthèse : quelques pages puis une page par bâtiment ; rapport complet : toutes les sections (bureau seulement, plus long)
+  const pages = async sel => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 40000 }), page.click(sel)]); return [d.suggestedFilename(), (fs.readFileSync(await d.path(), 'latin1').match(/\/Type\s*\/Page\b/g) || []).length]; };
+  await step('télécharger le rapport de synthèse du dossier (une page par bâtiment)', async () => {
+    await go('parcband'); const nb = await page.$$eval('#rank > li', l => l.length), [f, n] = await pages('#synthbtn');
+    return (/^SYNTHESE_.+_\d{4}_\d{4}\.pdf$/.test(f) && n > nb && n <= nb + 9) || `${f} : ${n} pages pour ${nb} bâtiments`;
+  });
+  if (vp.width > 900) await step('télécharger le rapport complet du dossier', async () => {
+    const nb = await page.$$eval('#rank > li', l => l.length), [f, n] = await pages('#fullbtn'); return (/^RAPPORT_COMPLET_.+\.pdf$/.test(f) && n > nb * 5) || `${f} : ${n} pages`;
+  });
+  await step('depuis « En bref », aller comparer les scénarios de travaux puis revenir à la vue d’ensemble', async () => {
+    await go('fiche-band'); await page.click('#fbref [data-br="scn"]'); await page.waitForTimeout(300); const v = await page.isVisible('#scn'); await page.click('[data-ftab="syn"]'); await page.waitForTimeout(200);
+    return (v && await page.isVisible('#fbref .card')) || 'scénarios non affichés';
+  });
   await step('exporter la maquette IFC', async () => { await go('fiche-band'); return download('#ifcbtn'); });
   await step('télécharger les plans à jour', () => download('#plansbtn'));
   await step('le plan pluriannuel se recalcule quand on change le budget', async () => {
