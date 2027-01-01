@@ -484,7 +484,7 @@ const { chromium, open } = require('./lib');
     });
     t('textes : aucun pluriel « (s) » ou « (x) » affiché', () => {
       const m = [];
-      for (const v of ['syn', 'trav', 'suivi']) { ui.tab = v; render(); const r = document.body.innerText.match(/[a-zéè]\((s|x)\)/g); if (r) m.push(v + ' : ' + r.join(', ')); }
+      for (const v of ['syn', 'trav', 'obl', 'suivi']) { ui.tab = v; render(); const r = document.body.innerText.match(/[a-zéè]\((s|x)\)/g); if (r) m.push(v + ' : ' + r.join(', ')); }
       ui.tab = 'syn'; render(); return !m.length || m.join(' ; ');
     });
     t('bâtiment sans relevé drone : signalé, premier relevé à programmer', () => {
@@ -784,7 +784,7 @@ const { chromium, open } = require('./lib');
       e.verif = { elec: past, ext: rec }; const V = verifList(e), h = verifHTML(e), E = echeances([e]);
       const n = normB({ nom: 'x', type: 'Bureaux', verif: { elec: '2026-01-05', ext: 'hier', vent: 3 } });
       const leap = isoD(addMo(new Date('2027-08-31T12:00:00'), 6));
-      const b = S.parc.find(x => x.type === 'École'); select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
+      const b = S.parc.find(x => x.type === 'École'); select(b.id, true); drawFiche(); document.getElementById('tb-obl').click();
       const inp = document.querySelector('#verifc input[data-vf="vent"]'); if (inp) { inp.value = rec; inp.dispatchEvent(new Event('change', { bubbles: true })) }
       const saved = b.verif && b.verif.vent; if (b.verif) delete b.verif.vent;
       const cl = clone(P('École')); cl.verif = {}; ui.admin = false; const hc = verifHTML(cl); cl.verif = { ext: rec }; const hc2 = verifHTML(cl); ui.admin = true;
@@ -829,7 +829,7 @@ const { chromium, open } = require('./lib');
     t('À traiter en priorité : un clic ouvre la fiche au bon endroit, un groupe ouvre le plan de travaux', () => {
       const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}); ui.dossier = e.dossier; e.verif = { elec: '2025-01-10' }; drawTodo();
       const b = [...document.querySelectorAll('#todo [data-tb]')].find(x => /installations électriques/.test(x.closest('li').textContent)); b.click();
-      const ok1 = ui.sel === e.id && ui.tab === 'trav' && $('verifd').open; e.verif = ov; goTodo({ sec: 'obl' }); const ok2 = ui.page === 'ppiband'; ui.tab = 'syn'; drawFiche(); drawTodo(); showPage('parcband');
+      const ok1 = ui.sel === e.id && ui.tab === 'obl' && $('verifd').open; e.verif = ov; goTodo({ sec: 'obl' }); const ok2 = ui.page === 'ppiband'; ui.tab = 'syn'; drawFiche(); drawTodo(); showPage('parcband');
       return (ok1 && ok2) || JSON.stringify([ok1, ok2, ui.sel, ui.tab]);
     });
     t('Classement : défauts qui pèsent le plus, cause de l\'alerte en tête, jamais le seul usage du bâtiment', () => {
@@ -840,8 +840,8 @@ const { chromium, open } = require('./lib');
     t('Parking extérieur (loi APER) : ombrières au-delà de 1 500 m², échéances 2027-2028 ou report 2028 pour 10 000 m², champ et colonne Excel', () => {
       const g = clone(S.parc.find(x => x.type === 'Gymnase')), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ombrières/.test(r[0])), Ed = b => echeances([b], '2026-12-26').filter(x => /Ombrières/.test(x.t)).map(x => x.d).join();
       g.pk = 1400; const r0 = R(g), e0 = Ed(g); g.pk = 4200; const r1 = R(g), e1 = Ed(g); const h = clone(g); h.pk = 12000; const r2 = R(h), e2 = Ed(h);
-      const n = normB({ nom: 'x', pk: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="pk"]');
-      const m = S.parc.find(x => x.type === 'Maison individuelle'), d0 = ui.dossier; ui.dossier = m.dossier; select(m.id, true); drawFiche(); const inpM = document.querySelector('#fleft [data-f="pk"]'); ui.dossier = d0; select(s.id, true); drawFiche();
+      const n = normB({ nom: 'x', pk: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fid [data-f="pk"]');
+      const m = S.parc.find(x => x.type === 'Maison individuelle'), d0 = ui.dossier; ui.dossier = m.dossier; select(m.id, true); drawFiche(); const inpM = document.querySelector('#fid [data-f="pk"]'); ui.dossier = d0; select(s.id, true); drawFiche();
       return (!r0 && e0 === '' && r1 && /1er juillet 2028/.test(r1[1]) && /1er janvier 2030/.test(r1[1]) && /20\u00a0000/.test(r1[1]) && oblKind(r1[0]) === 0 && e1 === '2027-06-30,2028-07-01'
         && r2 && /depuis le 1er juillet 2026/.test(r2[1]) && /40\u00a0000/.test(r2[1]) && e2 === '2028-01-01' && n.pk === null && !!inp && !inpM && BAT_COLS.some(c => c[0] === 'parking_ext_m2') && NUMK.includes('pk'))
         || JSON.stringify([!!r0, e0, r1 && r1[1].slice(0, 200), e1, r2 && r2[1].slice(0, 200), e2, n.pk, !!inp, !!inpM]);
@@ -849,7 +849,7 @@ const { chromium, open } = require('./lib');
     t('Bornes de recharge (CCH L. 113-13) : au-delà de 20 places d\'un bâtiment non résidentiel, 1 point puis 1 par tranche de 20 ; champ, normB et colonne Excel', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Bornes de recharge/.test(r[0])), g = clone(S.parc.find(x => x.type === 'Gymnase'));
       g.npl = 20; const r0 = R(g); g.npl = 21; const r1 = R(g); g.npl = 95; const r2 = R(g); const l = clone(S.parc.find(x => x.type === 'Logement social')); l.npl = 80; const rl = R(l);
-      const n = normB({ nom: 'x', npl: '12.6' }), z = normB({ nom: 'x', npl: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fleft [data-f="npl"]');
+      const n = normB({ nom: 'x', npl: '12.6' }), z = normB({ nom: 'x', npl: 'abc' }), s = S.parc.find(x => x.type === 'Gymnase'); select(s.id, true); drawFiche(); const inp = document.querySelector('#fid [data-f="npl"]');
       return (!r0 && r1 && /au moins 1 point de recharge/.test(r1[1]) && r2 && /au moins 4 points/.test(r2[1]) && /L\. 113-14/.test(r2[1]) && /2024\/1275[^]*au moins 9 ici/.test(r2[1]) && oblKind(r2[0]) === 0 && !rl && n.npl === 13 && z.npl === null && !!inp
         && BAT_COLS.some(c => c[0] === 'places_parking' && c[1] === 'npl') && NUMK.includes('npl')) || JSON.stringify([!!r0, r1 && r1[1].slice(0, 160), r2 && r2[1].slice(0, 160), !!rl, n.npl, z.npl, !!inp]);
     });
@@ -874,10 +874,10 @@ const { chromium, open } = require('./lib');
       return (r && /12 août 2008/.test(r[1]) && /L\. 1334-8/.test(r[1]) && /pas de durée de validité/.test(r[1]) && oblKind(r[0]) === 1 && !R(l2) && !R(m) && !R(e)) || JSON.stringify([r && r[1].slice(0, 120), !!R(l2), !!R(m), !!R(e)]);
     });
     t('Obligation « fait ou sans objet » : case à cocher dans la fiche, compteur, Plan de travaux, Excel et normB', () => {
-      const b = S.parc.find(x => x.type === 'École'), d0 = ui.dossier; ui.dossier = b.dossier; select(b.id, true); drawFiche(); document.getElementById('tb-trav').click();
-      const reg = invSplit(investig(b, score(b)))[1], t0 = reg[0][0], box = [...document.querySelectorAll('#fbottom input[data-ok]')].find(x => x.dataset.ok === t0);
+      const b = S.parc.find(x => x.type === 'École'), d0 = ui.dossier; ui.dossier = b.dossier; select(b.id, true); drawFiche(); document.getElementById('tb-obl').click();
+      const reg = invSplit(investig(b, score(b)))[1], t0 = reg[0][0], box = [...document.querySelectorAll('#fobl input[data-ok]')].find(x => x.dataset.ok === t0);
       if (!box) { ui.dossier = d0; return 'pas de case'; }
-      box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); const v = b.oblOk && b.oblOk[t0], h = invHTML(b, score(b));
+      box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); const v = b.oblOk && b.oblOk[t0], h = oblHTML(b, score(b));
       const row = oblRows([b]).find(r => r.obligation === t0), n = normB({ nom: 'x', oblOk: { a: '2026-01-02', b: 'hier', c: 3 } });
       drawObl(); const tr = [...document.querySelectorAll('#obl tr')].find(r => r.textContent.includes(t0)), txt = tr ? tr.textContent : '';
       const w = clone(S.parc.find(x => x.type === 'École')); w.verif = {}; const E = () => echeances([w], '2026-12-26').some(x => /réseau d'eau/.test(x.t)); const e1 = E(); w.oblOk = { "Évaluation des risques du réseau d'eau intérieur (légionelles, plomb)": '2026-12-01' }; const e2 = E();
@@ -896,7 +896,7 @@ const { chromium, open } = require('./lib');
       const P = k => clone(S.parc.find(x => x.type === k)), bu = P('Bureaux'), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Lieu de travail/.test(r[0]))[1];
       bu.porte = ''; const t0 = R(bu), v0 = verifList(bu).some(v => v.id === 'porte'); bu.porte = 'oui'; const t1 = R(bu), v1 = verifList(bu).find(v => v.id === 'porte'); bu.porte = 'non'; const t2 = R(bu);
       const l = P('Logement social'); l.porte = 'oui'; const vl = verifList(l).some(v => v.id === 'porte'), n = normB({ nom: 'x', porte: 'peut-être' });
-      const s = S.parc.find(x => x.type === 'Bureaux'), d0 = ui.dossier; ui.dossier = s.dossier; select(s.id, true); drawFiche(); const sel = document.querySelector('#fleft select[data-f="porte"]'); ui.dossier = d0;
+      const s = S.parc.find(x => x.type === 'Bureaux'), d0 = ui.dossier; ui.dossier = s.dossier; select(s.id, true); drawFiche(); const sel = document.querySelector('#fid select[data-f="porte"]'); ui.dossier = d0;
       return (/Équipements et données réglementaires/.test(t0) && !v0 && /livret d'entretien/.test(t1) && v1 && v1.mo === 6 && !/portails automatiques/.test(t2) && !vl && n.porte === '' && !!sel && BAT_COLS.some(c => c[0] === 'portes_auto' && c[1] === 'porte'))
         || JSON.stringify([t0.slice(-200), v0, !!v1, t2.slice(-200), vl, n.porte, !!sel]);
     });
@@ -1010,7 +1010,7 @@ const { chromium, open } = require('./lib');
       const tb = [...document.querySelectorAll('#obl table')].find(x => [...x.querySelectorAll('td.th1 b')].some(e => e.textContent === t)), rows = tb ? [...tb.querySelectorAll('tbody tr')] : [];
       const last = rows.length ? rows[rows.length - 1].querySelector('td.th1 b').textContent : '';
       bs.forEach((b, i) => { b.oblOk = sv[i]; }); drawObl();
-      const b0 = bs[0], sv0 = clone(b0.oblOk || {}); b0.oblOk = { [t]: '2026-12-26' }; const box = document.createElement('div'); box.innerHTML = invHTML(b0, score(b0));
+      const b0 = bs[0], sv0 = clone(b0.oblOk || {}); b0.oblOk = { [t]: '2026-12-26' }; const box = document.createElement('div'); box.innerHTML = oblHTML(b0, score(b0));
       const grp = [...box.querySelectorAll('ul.tlist')].find(u => [...u.querySelectorAll('summary b')].some(e => e.textContent === t)), its = grp ? [...grp.querySelectorAll('summary b')].map(e => e.textContent) : []; b0.oblOk = sv0;
       return (L.length > 1 && last === t && /Fait ou sans objet partout/.test(rows[rows.length - 1].textContent) && its.length > 1 && its[its.length - 1] === t) || JSON.stringify([L.length, t, last, its]);
     });
@@ -1114,26 +1114,26 @@ const { chromium, open } = require('./lib');
         || JSON.stringify([G.map(g => [g.d, g.t, g.L.length]), sorted, past]);
     });
     t('Investigations : techniques et obligations réglementaires présentées séparément', () => {
-      const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b));
+      const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls') || S.parc[0], L = investig(b, score(b)), [tec, reg] = invSplit(L), h = invHTML(b, score(b)) + oblHTML(b, score(b)) + echHTML(b);
       const ok = tec.length + reg.length === L.length && reg.some(x => /amiante/.test(x[0])) && tec.some(x => /Carottage|fissure/.test(x[0])) && !tec.some(x => /amiante|Autorisation de travaux/.test(x[0]))
-        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && DOCCAT.some(c => /dommages-ouvrage/.test(c)) && /Échéances à venir \(\d+\)/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
+        && /Investigations techniques \(\d+\)/.test(h) && /Obligations réglementaires à vérifier \(\d+\)/.test(h) && /Avant ou pendant les travaux/.test(h) && /En continu/.test(h) && (h.match(/<details class="inv"/g) || []).length === L.length && /href="#docband"/.test(h) && DOCCAT.includes('Vérification ou attestation d\'entretien') && DOCCAT.some(c => /dommages-ouvrage/.test(c)) && /<h3>Échéances/.test(h) && /01\/01\/2030/.test(h) && /id="echb"/.test(h);
       return ok || JSON.stringify([tec.map(x => x[0]), reg.map(x => x[0])]);
     });
-    t('Obligations du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, obligation dépliée et mise en évidence', () => {
+    t('Obligations du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Obligations, obligation dépliée et mise en évidence', () => {
       if (!$('obl') || inDos().length < 2) return true;
       const sv = [ui.sel, ui.tab, ui.page]; drawObl(); const tr = document.querySelector('#obl tr[data-t]'), bt = tr && tr.querySelector('[data-obl]');
       if (!bt) return 'aucun bâtiment cité';
-      bt.click(); const d = [...document.querySelectorAll('#tp-trav details.inv')].find(x => x.querySelector('summary b').textContent === tr.dataset.t);
-      const ok = ui.sel === bt.dataset.obl && ui.tab === 'trav' && d && d.open && d.classList.contains('hl') && document.activeElement === d.querySelector('summary');
+      bt.click(); const d = [...document.querySelectorAll('#tp-obl details.inv')].find(x => x.querySelector('summary b').textContent === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.obl && ui.tab === 'obl' && d && d.open && d.classList.contains('hl') && document.activeElement === d.querySelector('summary');
       ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
       return ok || JSON.stringify([ui.sel, bt.dataset.obl, ui.tab, !!d, d && d.open]);
     });
-    t('Échéances du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Travaux, échéance mise en évidence', () => {
+    t('Échéances du dossier : un bâtiment cité ouvre sa fiche sur l\'onglet Obligations, échéance mise en évidence', () => {
       if (!$('ech') || inDos().length < 2) return true;
       const sv = [ui.sel, ui.tab, ui.page]; drawEch(); const tr = document.querySelector('#ech tr[data-t]'), bt = tr && tr.querySelector('[data-ech]');
       if (!bt) return 'aucune échéance';
-      bt.click(); const li = [...document.querySelectorAll('#tp-trav li[data-et]')].find(x => x.dataset.et === tr.dataset.t);
-      const ok = ui.sel === bt.dataset.ech && ui.tab === 'trav' && li && li.classList.contains('hl') && document.activeElement === li;
+      bt.click(); const li = [...document.querySelectorAll('#tp-obl li[data-et]')].find(x => x.dataset.et === tr.dataset.t);
+      const ok = ui.sel === bt.dataset.ech && ui.tab === 'obl' && li && li.classList.contains('hl') && document.activeElement === li;
       ui.tab = sv[1]; select(sv[0]); showPage(sv[2]);
       return ok || JSON.stringify([ui.sel, bt.dataset.ech, ui.tab, !!li]);
     });
@@ -1211,6 +1211,39 @@ const { chromium, open } = require('./lib');
       const e = S.parc.find(x => x.type === 'École'); const h = finHTML(e, score(e), []), h2 = finHTML(e, score(e), ['t8']);
       return (/Financements à étudier/.test(h) && /Travaux simulés/.test(h2) && !/Travaux simulés/.test(h)) || 'carte absente ou simulation non prise en compte';
     });
+    t('Désordres : position saisie en mètres depuis la gauche de la façade et le sol, bornée, convertie pour la maquette ; toiture et intérieur d\'après le plan', () => {
+      const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls'), sv = clone(b.des), a0 = ui.admin; ui.admin = true; ui.tab = 'syn'; select(b.id, true); drawFiche();
+      const set = (i, k, v) => { const e = document.querySelector(`#fdes [data-d="${i}:${k}"]`); if (!e) return; e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); drawFiche(); };
+      const o = b.des.findIndex(d => d.face === 'O'), tt = b.des.findIndex(d => d.face === 'T'), n = b.des.findIndex(d => d.face === 'I');
+      set(o, 'um', 5.5); set(o, 'vm', 3.2); set(tt, 'vm', 11); set(n, 'um', 15); const r = [b.des[o].u, b.des[o].v, b.des[tt].v, b.des[n].u]; set(o, 'um', 999); const mx = b.des[o].u;
+      const shown = +document.querySelector(`#fdes [data-d="${o}:vm"]`).value, tx = posTxt(b, { face: 'N', u: .25, v: .5 }), tt2 = posTxt(b, { face: 'T', u: .5, v: .5 }); b.des = sv; ui.admin = a0; changed(); drawFiche();
+      const ok = b.L === 60 && b.P === 22 && b.niv === 2 && r[0] === .25 && r[1] === .5 && r[2] === .5 && r[3] === .25 && mx === 1 && shown === 3.2 && tx === 'à 15,0\u00a0m de la gauche et 3,2\u00a0m du sol' && tt2 === 'à 30,0\u00a0m de la gauche et 11,0\u00a0m du bas du plan';
+      return ok || JSON.stringify([b.L, b.P, b.niv, r, mx, shown, tx, tt2]);
+    });
+    t('Maquette 3D : « Voir en 3D » cadre le désordre et l\'étiquette donne sa position ; une vue choisie revient au bâtiment entier, l\'image du rapport ignore la sélection', () => {
+      if (!V.r) return 'maquette non chargée'; const b = S.parc.find(x => x.nom === 'Groupe scolaire des Tilleuls'); ui.tab = 'syn'; select(b.id, true);
+      const i = b.des.findIndex(d => d.face === 'E'), d = b.des[i], bt = document.querySelector(`#fdes [data-desloc="${i}"]`); if (!bt) return 'bouton absent';
+      const home = homeO(b); document.querySelector('#fdes [data-desloc="0"]').click(); bt.click(); const lab = $('dlab').textContent, ring = !!V.ring && V.ring.parent === V.g, row = document.querySelector('#fdes tr.sel')?.dataset.di; V.anim = 0;
+      const p = t3(ifcFrame(b, d.face, d.u, d.v).p); Object.assign(V.o, { tx: p.x, ty: p.y, tz: p.z, dist: 30 }); const o1 = JSON.stringify(V.o), im = snap3D(), same = JSON.stringify(V.o) === o1 && V.ring.visible;
+      setView('E'); const back = V.o.tx === 0 && Math.abs(V.o.dist - home.dist) < 1e-6 && V.o.az === Math.PI / 2; document.querySelector('#dlab [data-desx]').click();
+      const ok = V.sel === null && $('dlab').hidden && !V.ring && /Zone de déperdition/.test(lab) && /m de la gauche et/.test(lab) && ring && +row === i && same && im.url.length > 1000 && back;
+      return ok || JSON.stringify([lab, ring, row, same, back, V.sel === null, $('dlab').hidden]);
+    });
+    t('Onglet Obligations : compteur des obligations à vérifier, retard signalé en rouge et en tête des échéances, équipements manquants avec lien vers leur saisie', () => {
+      const b = S.parc.find(x => x.type === 'École'), sv = [clone(b.verif || {}), clone(b.oblOk || {}), b.asc, ui.ix, ui.admin]; ui.admin = true; ui.dossier = b.dossier; b.verif = {}; b.oblOk = {}; b.asc = ''; select(b.id, true);
+      const reg = invSplit(investig(b, score(b)))[1], cnt = () => document.querySelector('#tb-obl .cnt'), n0 = +cnt().textContent, hot0 = cnt().classList.contains('hot'); b.oblOk = { [reg[0][0]]: today() }; b.verif = { elec: '2025-01-10' }; drawFiche();
+      const n1 = +cnt().textContent, hot1 = cnt().classList.contains('hot'), li = document.querySelector('#fobl .tlist li').textContent, miss = eqMiss(b); document.querySelector('#fobl [data-goeq]').click();
+      const f = document.querySelector('#fid [data-ix="reg"]'), go = ui.tab === 'syn' && f.open && document.activeElement && document.activeElement.dataset.f === 'asc';
+      const m = clone(S.parc.find(x => x.type === 'Maison individuelle')), mm = eqMiss(m); [b.verif, b.oblOk, b.asc, ui.ix, ui.admin] = sv; changed(); drawFiche();
+      const ok = n0 === reg.length && n1 === reg.length - 1 && !hot0 && hot1 && /^En retard · .*installations électriques/i.test(li) && miss[0] === 'ascenseur' && miss.includes('désenfumage') && go && !mm.includes('désenfumage') && !mm.includes('parking extérieur');
+      return ok || JSON.stringify([n0, n1, reg.length, hot0, hot1, li.slice(0, 80), miss, go, mm]);
+    });
+    t('Listes repliées : « Tout ouvrir » ouvre la carte, un détail ouvert le reste après une saisie', () => {
+      const b = S.parc.find(x => x.type === 'École'); ui.dossier = b.dossier; ui.invO = null; ui.tab = 'obl'; select(b.id, true); drawFiche();
+      const c = [...document.querySelectorAll('#fobl .card')].find(x => x.querySelector('[data-allinv]')), all = () => [...c.querySelectorAll('details.inv')], f0 = all().filter(d => d.open).length; c.querySelector('[data-allinv]').click(); const f1 = all().every(d => d.open);
+      const k = all()[1].querySelector('summary b').textContent; ui.invO = { b: b.id, s: new Set([k]) }; drawFiche(); const op = [...document.querySelectorAll('#fobl details.inv[open]')].map(d => d.querySelector('summary b').textContent); ui.invO = null; ui.tab = 'syn'; drawFiche();
+      return (f0 === 0 && f1 && op.length === 1 && op[0] === k) || JSON.stringify([f0, f1, op, k]);
+    });
     t('Suivi : vitesse d’ouverture des fissures en mm/an, fissures évolutives comptées, emplacement intérieur', () => {
       const b = S.parc.find(x => x.releves.length && x.des.some(d => d.t === 'fissure' && d.face === 'I'));
       if (!b) return 'pas de bâtiment avec relevé archivé et fissure intérieure';
@@ -1223,7 +1256,7 @@ const { chromium, open } = require('./lib');
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
   {
     const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); await new Promise(r => setTimeout(r, 150));
-      const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fleft').innerHTML;
+      const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fid').innerHTML;
       const ok = S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
       const res = ok || JSON.stringify([S.parc.length - n0, b.nom, a && (a.dataset.f || a.id || a.tagName), f && f.className, ui.tab]);
       S.parc = S.parc.filter(x => x.id !== b.id); ui.sel = S.parc[0].id; changed(); await new Promise(r => setTimeout(r, 60));
@@ -1232,9 +1265,9 @@ const { chromium, open } = require('./lib');
   }
   // Clavier : saisie d'un champ puis Tab, le re-rendu garde le focus sur le champ suivant (identifiants chpN instables ignorés)
   {
-    await page.evaluate(() => window.__G(`ui.tab = 'syn'; select(S.parc[0].id, true);`));
+    await page.evaluate(() => window.__G(`ui.tab = 'syn'; select(S.parc[0].id, true); document.querySelector('#fid [data-ix="id"]').open = true;`));
     await page.waitForTimeout(250);
-    await page.focus('#fleft [data-f="nom"]'); await page.keyboard.press('End'); await page.keyboard.type(' x'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+    await page.focus('#fid [data-f="nom"]'); await page.keyboard.press('End'); await page.keyboard.type(' x'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
     const r = await page.evaluate(() => window.__G(`(() => { const a = document.activeElement, ok = !!a && a.dataset.f === 'adresse' && / x$/.test(cur().nom); cur().nom = cur().nom.replace(/ x$/, ''); changed(); return ok || String(a && (a.dataset.f || a.id || a.tagName)); })()`));
     results.push(['Clavier : après la saisie d\'un champ de la fiche puis Tab, le focus reste sur le champ suivant', r]);
   }

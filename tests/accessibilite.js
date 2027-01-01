@@ -23,7 +23,7 @@ const detail = process.argv.includes('--detail');
     const go = async id => { await page.click(`#navlinks a[href="#${id}"]`); await page.waitForTimeout(300); };
     for (const id of ['ppiband', 'objband', 'docband', 'explain']) { await go(id); await audit(id); }
     await go('fiche-band');
-    for (const tab of ['Travaux', 'Historique', "Vue d'"]) { await page.click(`#ftabs >> text=${tab}`); await page.waitForTimeout(300); await audit('fiche/' + tab); }
+    for (const tab of ['Travaux', 'Obligations', 'Historique', "Vue d'"]) { await page.click(`#ftabs >> text=${tab}`); await page.waitForTimeout(300); await audit('fiche/' + tab); }
     await go('adminpanel'); await audit('adminpanel');
     await page.click('#clientbtn'); await page.waitForTimeout(200); await page.selectOption('#cpsel', 'Ville de Montvallon'); await page.click('#cpgo'); await page.waitForTimeout(500); await audit('lien client');
     const u = await page.inputValue('#cpurl'); await page.goto('about:blank'); await page.goto(u); await page.waitForTimeout(1200); await page.addScriptTag({ path: AXE }); await audit('espace client');

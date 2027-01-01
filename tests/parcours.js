@@ -63,6 +63,12 @@ async function journey(browser, vp, tag) {
     await go('fiche-band'); await page.click('#ftabs >> text=Travaux'); await page.waitForTimeout(400);
     const t = await text('#fbottom'); return /Travaux préconisés/.test(t) && (await page.locator('#fbottom input[type=checkbox]').count()) > 0 || 'aucun travail proposé';
   });
+  await step('l\'onglet « Obligations » : échéances datées, liste repliée, un titre s\'ouvre', async () => {
+    await page.click('#tb-obl'); await page.waitForTimeout(300); const t = await text('#fobl');
+    if (!/Échéances/.test(t) || !/Obligations réglementaires à vérifier \(\d+\)/.test(t)) return 'échéances ou obligations absentes';
+    const d = page.locator('#fobl details.inv').first(); if (await d.evaluate(e => e.open)) return 'liste dépliée d\'office';
+    await d.locator('summary').click(); const ok = await d.evaluate(e => e.open && e.querySelector('small').getBoundingClientRect().height > 10); await d.locator('summary').click(); await page.click('#tb-trav'); await page.waitForTimeout(200); return ok || 'détail non affiché';
+  });
   await step('cocher un travail met à jour le résultat simulé', async () => {
     const before = await text('#fbottom');
     await page.locator('#fbottom input[type=checkbox]').first().check(); await page.waitForTimeout(400);
@@ -154,7 +160,7 @@ async function journey(browser, vp, tag) {
     const p = await page.evaluate(() => [document.getElementById('rank').getBoundingClientRect().top, document.getElementById('wp').getBoundingClientRect().top]);
     if (!(p[0] < p[1])) return 'pondération avant le classement';
     await go('fiche-band'); await page.waitForTimeout(300);
-    const f = await page.evaluate(() => { const t = e => e.getBoundingClientRect().top, L = document.getElementById('fleft').children; return [t(L[1]), t(document.getElementById('v3d')), t(L[0])]; });
+    const f = await page.evaluate(() => { const t = k => document.getElementById(k).getBoundingClientRect().top; return [t('fnot'), t('v3d'), t('fid')]; });
     const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (sw > 2) return 'fiche : défilement horizontal de ' + sw + ' px';
     return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
@@ -183,6 +189,15 @@ async function journey(browser, vp, tag) {
     const t = await text('#ximpprev'); await page.click('#ximpno');
     return /\d+ travaux réalisés/.test(t) || 'aperçu : ' + t.slice(0, 120);
   });
+  await step('un désordre de la liste se voit sur la maquette 3D, puis « Dans la liste » ramène à sa ligne', async () => {
+    await go('fiche-band'); await page.click('#tb-syn'); await page.waitForTimeout(300);
+    if (vp.width < 900) { const D = page.locator('#fdes details.desd:not([open]) > summary'); if (await D.count()) await D.click(); const R = page.locator('#fdes [data-deso]'); if (await R.count() && await R.first().isVisible()) { await R.first().click(); if (!await page.locator('#fdes tr.op [data-desloc]').isVisible()) return 'la ligne ne s\'ouvre pas'; } }
+    await page.locator('#fdes [data-desloc]:visible').first().click(); await page.waitForTimeout(900);
+    const lab = page.locator('#dlab'); if (!await lab.isVisible()) return 'pas d\'étiquette sur la maquette'; const t = await lab.innerText(); if (!/de la gauche/.test(t)) return 'étiquette sans position : ' + t;
+    const top = await page.evaluate(() => { const a = document.getElementById('dlab').getBoundingClientRect(), b = document.getElementById('ftabs').getBoundingClientRect(); return a.top - b.bottom; }); if (top < 0) return 'étiquette cachée sous les onglets';
+    await lab.locator('[data-desback]').click(); await page.waitForTimeout(200); const v = await page.evaluate(() => { const r = document.querySelector('#fdes tr.sel').getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight; }); await page.evaluate(() => document.querySelector('#dlab [data-desx]').click());
+    return v || 'la ligne n\'est pas à l\'écran';
+  });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
     await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
@@ -190,7 +205,7 @@ async function journey(browser, vp, tag) {
     await page.setInputFiles('#sondefile', await d.path()); await page.waitForTimeout(800);
     if (!/ICONE : \d/.test(await text('#sondeprev'))) return 'pas d\'indice ICONE dans l\'aperçu';
     await page.click('#sondeok'); await page.waitForTimeout(400);
-    return /indice ICONE[^\n]*\d \/ 5/.test(await text('#fleft')) || 'ICONE absent de la fiche';
+    return /indice ICONE \(CSTB\)\s+\d \/ 5/.test(await text('#find')) || 'ICONE absent de la fiche';
   });
   await step('visite guidée : le reste de la page est flouté, la bulle ne cache pas la zone expliquée', async () => {
     await go('parcband'); await page.click('#tourbtn'); await page.waitForTimeout(900);
