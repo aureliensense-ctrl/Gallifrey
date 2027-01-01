@@ -1,6 +1,7 @@
 // Tests unitaires des calculs de Gallifrey, exécutés dans la page réelle.
 // Usage : node tests/unit.js
 const { chromium, open } = require('./lib');
+const Q = require('./quartier');
 (async () => {
   const browser = await chromium.launch();
   const { page, errors } = await open(browser, { query: '?test' });
@@ -1307,9 +1308,9 @@ const { chromium, open } = require('./lib');
   }
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
   {
-    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); await new Promise(r => setTimeout(r, 150));
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const n0 = S.parc.length; $('addb2').click(); const d = $('adr').open && document.activeElement === $('adrq'); $('adrman').click(); await new Promise(r => setTimeout(r, 150));
       const b = cur(), a = document.activeElement, f = document.querySelector('.fsyn'), h = $('fid').innerHTML;
-      const ok = S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
+      const ok = d && !$('adr').open && S.parc.length === n0 + 1 && b.nom === 'Nouveau bâtiment' && a && a.dataset.f === 'nom' && a.selectionEnd - a.selectionStart === b.nom.length && f.classList.contains('fnew') && /Nouveau bâtiment :/.test(h) && ui.tab === 'syn';
       const res = ok || JSON.stringify([S.parc.length - n0, b.nom, a && (a.dataset.f || a.id || a.tagName), f && f.className, ui.tab]);
       S.parc = S.parc.filter(x => x.id !== b.id); ui.sel = S.parc[0].id; changed(); await new Promise(r => setTimeout(r, 60));
       return res === true && !ui.newB && !document.querySelector('.fsyn').classList.contains('fnew') ? true : res; })()`);
@@ -1346,15 +1347,114 @@ const { chromium, open } = require('./lib');
       return (ok && b.site === avant && !geoClos('2026-12-30') && geoClos('2027-01-02')[1] === '2027-01-04' && !!geoClos('2026-12-24') && !geoClos('2027-01-05')) || JSON.stringify([e, c]); })()`);
     results.push(['Contexte du site : Géorisques fermé (page de maintenance) → message clair avec les dates de fermeture des fêtes, contexte conservé', r]);
   }
-  // Recherche d'adresse : service de la Géoplateforme de l'IGN (réponses simulées)
+  // Recherche d'adresse : calculs (plan, BD TOPO, base nationale des bâtiments), sur un quartier fictif
   {
-    const urls = [];
-    await page.route(/data\.geopf\.fr\/geocodage/, r => { const u = r.request().url(); urls.push(u);
-      r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: /inconnue/.test(u) ? [] : [{ type: 'Feature', geometry: { type: 'Point', coordinates: [2.7773, 50.2931] }, properties: { label: '12 Rue des Tilleuls 62000 Arras', score: 0.93, id: '62041_0001_00012', type: 'housenumber' } }] }) }); });
-    const r = await page.evaluate(src => window.__G(src), `(async () => { const b = cur(), k = [b.adresse, b.lat, b.lon], T = () => $('toast').textContent;
-      b.adresse = ADR0; await geocode(b); const t0 = T(); b.adresse = 'rue inconnue'; await geocode(b); const t1 = T(), pareil = b.lat === k[1]; b.adresse = '12 rue des Tilleuls, 62000 Arras'; await geocode(b);
-      const ok = /Saisissez/.test(t0) && /introuvable/.test(t1) && pareil && b.lat === 50.2931 && b.lon === 2.7773 && /Arras/.test(T()), v = [t0, t1, pareil, b.lat, b.lon, T()]; [b.adresse, b.lat, b.lon] = k; changed(); return ok || JSON.stringify(v) })()`);
-    results.push(['Recherche d\'adresse : nouveau service de l\'IGN, adresse non saisie ou introuvable signalée', r === true && urls.length === 2 && urls[1].startsWith('https://data.geopf.fr/geocodage/search?q=12%20rue') ? true : JSON.stringify([r, urls])]);
+    await page.evaluate(q => { window.__Q = q; }, { R: Q.R, LA: Q.LA, LO: Q.LO });
+    const calc = () => {
+      const R = [], t = (name, fn) => { try { const r = fn(); R.push([name, r === true ? true : typeof r === 'string' ? r : JSON.stringify(r)]); } catch (e) { R.push([name, 'exception : ' + e.message]); } };
+      const near = (a, b, e) => Math.abs(a - b) < e, clone = o => JSON.parse(JSON.stringify(o)), Q = window.__Q, TY = Object.keys(S.config.types), B = () => topoDe(Q.R.bat, Q.LA, Q.LO).map(batTopo), Z = topoDe(Q.R.lieux, Q.LA, Q.LO), F = Q.R.ban.features[0];
+      const E = B().find(x => x.k === 'BATIMENT1'), bd = bdnbVal(Q.R.bdnb[0], [Q.R.elec, Q.R.gaz, Q.R.reseau]);
+      t('Adresse : un mètre du plan vaut un mètre au sol (111,23 km par degré de latitude et 71,70 km par degré de longitude à 50°)', () => { const [a, b] = mercK(50), p = merc(50, 2), q = merc(50.001, 2.001), i = mercInv(...p); return near((q[0] - p[0]) * a, 71.697, .01) && near((q[1] - p[1]) * b, 111.229, .01) && near(i[0], 50, 1e-9) && near(i[1], 2, 1e-9) || [(q[0] - p[0]) * a, (q[1] - p[1]) * b, i]; });
+      t('Adresse : emprises de la BD TOPO en mètres (altitude ignorée, cour intérieure déduite, coordonnées en degrés acceptées)', () => {
+        const c = JSON.parse(JSON.stringify(Q.R.bat)), q = c.features[0].geometry.coordinates[0], m = q[0].map(p => mercInv(p[0], p[1])); c.features[0].geometry.coordinates = [[m.map(p => [p[1], p[0]])]]; const d = topoDe(c, Q.LA, Q.LO).find(x => x.k === 'BATIMENT1');
+        const carre = (r) => [[-r, -r], [r, -r], [r, r], [-r, r], [-r, -r]], cour = airePol([carre(10), carre(4)]);
+        return near(E.ar, 744, .5) && near(d.ar, 744, .5) && cour === 336 && dansPol(7, 0, [carre(10), carre(4)]) && !dansPol(0, 0, [carre(10), carre(4)]) && distPol(0, 0, [carre(10), carre(4)]) === 4 && E.d > 5 && E.d < 10 || [E.ar, d.ar, cour, E.d]; });
+      t('Adresse : plus petit rectangle autour du bâtiment et orientation de ses quatre façades', () => {
+        const a = 23 * Math.PI / 180, P = [[-15, -6], [15, -6], [15, 6], [-15, 6], [0, 0], [3, 2]].map(([x, y]) => [5 + x * Math.cos(a) - y * Math.sin(a), 9 + x * Math.sin(a) + y * Math.cos(a)]), r = rectMin(P), C = cotesR(r), long = C.filter(c => near(c.L, 30, 1e-6)).map(c => c.az).sort((x, y) => x - y), court = C.filter(c => near(c.L, 12, 1e-6)).map(c => c.az).sort((x, y) => x - y);
+        return near(r.A, 360, 1e-6) && near(r.c[0], 5, 1e-6) && near(r.c[1], 9, 1e-6) && long.join() === '157,337' && court.join() === '67,247' && C.every(c => near(Math.hypot(c.e[0][0] - c.e[1][0], c.e[0][1] - c.e[1][1]), c.L, 1e-6)) && rectMin([[0, 0], [1, 1]]) === null || [r, long, court]; });
+      t('Adresse : façade principale côté rue, longue façade la plus au sud quand l\'adresse n\'a pas de numéro', () => {
+        const r = rectMin(E.po[0][0]), C = cotesR(r), i = facadeDe(r, E.ar, true), j = facadeDe(r, E.ar, false), barre = rectMin([[20, 4], [80, 4], [80, 16], [20, 16]]), D = cotesR(barre);
+        return C[i].az === 208 && near(C[i].L, 44, .05) && near(C[i].P, 30, .05) && C[j].az === 208 && D[facadeDe(barre, 720, true)].az === 180 && D[facadeDe(barre, 200, true)].az === 270 || [C[i], C[j].az, D[facadeDe(barre, 720, true)].az, D[facadeDe(barre, 200, true)].az]; });
+      t('Adresse : type du bâtiment d\'après le lieu de la BD TOPO, sinon d\'après l\'usage et le nombre de logements', () => {
+        const L = (nature, nature_detaillee, categorie = 'Science et enseignement') => [{ ...Z[0], p: { ...Z[0].p, nature, nature_detaillee, categorie, toponyme: 'X' } }], T = (z, g, b) => lieuDe({ ...E, ...g }, z, TY, b).type;
+        const r = [T(Z), T(L('Collège', 'Collège')), T(L('Lycée', 'Lycée')), T(L('Mairie', null, 'Administratif ou militaire')), T(L('Hôtel de ville', null, 'Administratif ou militaire')), T(L('Maison de retraite', 'EHPAD', 'Santé')), T(L('Salle de spectacle ou conférence', 'Médiathèque', 'Culture et loisirs')), T(L('Autre équipement sportif', 'Gymnase', 'Sport')), T([], { us: ['Résidentiel'], log: 36 }), T([], { us: ['Résidentiel'], log: 1 }), T([], { us: ['Sportif'] }), T([], { us: [] }, { us: 'Tertiaire' }), T([], { us: [] }), T([{ ...Z[0], p: { ...Z[0].p, fictif: true } }], { us: [] })];
+        return r.join() === 'École,Collège,Collège,Mairie,Mairie,EHPAD,Médiathèque,Gymnase,Logement social,Maison individuelle,Gymnase,Bureaux,,' || r.join(); });
+      t('Adresse : nom du propriétaire remis en minuscules, sigles gardés', () => { const r = ['COMMUNE D ARRAS', 'SCI DU 12 RUE DE L EGLISE', 'DEPARTEMENT DU PAS-DE-CALAIS', 'OPH DE LILLE', 'Ville de Lens'].map(propNom).join('|'); return r === "Commune d'Arras|SCI du 12 Rue de l'Eglise|Departement du Pas-de-Calais|OPH de Lille|Ville de Lens" || r; });
+      t('Adresse : lecture de la base nationale des bâtiments (champs vides, listes en texte, plusieurs propriétaires, monument)', () => {
+        const v = bdnbVal({ annee_construction: 1875, nb_log: 1, nb_niveau: 2, surface_emprise_sol: 97, usage_principal_bdnb_open: 'Résidentiel individuel', type_energie_chauffage: 'fioul', type_generateur_chauffage: 'chaudiere fioul standard', classe_bilan_dpe: 'E', date_reception_dpe: '2023-05-04T00:00:00', l_denomination_proprietaire: '["SCI A","SCI B"]', contrainte_urbanisme_ac1: false }, [[{ millesime: '2024', conso_tot: '2500' }], null, [{ millesime: '2024', conso_tot: 900, type_reseau: 'F' }]]), x = bdnbVal({}, []);
+        return v.an === 1875 && v.niv === 2 && v.log === 1 && v.en === 'fioul' && v.dpe === 'E' && v.dpeD === '2023-05-04' && v.prop === '' && v.mh === null && v.dle[2024].join() === '2500,0,0' && x.an === null && x.en === null && x.prop === '' && !Object.keys(x.dle).length && bd.prop === "Commune d'Arras" && bd.en === 'gaz' && bd.mh.d === 320 && bdnbVal({ annee_construction: 3005 }).an === null || [v, x, bd]; });
+      t('Adresse : consommation de la dernière année complète (une année sans gaz n\'est pas retenue)', () => { const a = dleAn({ 2024: [300, 0, 0], 2023: [320, 900, 0], 2022: [310, 950, 0] }), b = dleAn({ 2024: [300, 0, 0], 2023: [320, 0, 0] }), c = dleAn({}); return a.an === '2023' && a.t === 1220 && b.an === '2024' && c === null || [a, b, c]; });
+      t('Adresse : valeurs proposées pour une école en L (emprise, façade, surface estimée, chauffage, consommation au prorata)', () => {
+        const O = adrCalc(F, [E], Z, null, bd, TY), v = k => O.V[k] && O.V[k].v, k = (31200 + 148000) * 744 / 890;
+        return v('adresse') === '12 Rue Jules Ferry, 62000 Arras' && near(v('L'), 44, .05) && near(v('P'), 30, .05) && v('azim') === 208 && v('niv') === 2 && v('surf') === 1340 && v('annee') === 1964 && v('en') === 'gaz' && near(O.kwh, k, 20) && v('con') === Math.round(k / 1340) && v('client') === "Commune d'Arras" && !v('dpe') && O.type === 'École' && O.nom === 'Groupe scolaire Jules Ferry' && O.N.length === 2 && /744/.test(O.N[0]) && /Beffroi/.test(O.N[1]) && near(distM(v('lat'), v('lon'), Q.LA, Q.LO), 22, 2) || [Object.fromEntries(Object.entries(O.V).map(([a, b]) => [a, b.v])), O.type, O.nom, O.N]; });
+      t('Adresse : chauffage au fioul ou consommations partielles, la consommation relevée n\'est pas reprise', () => {
+        const a = adrCalc(F, [E], Z, null, { ...bd, en: 'fioul' }, TY), b = adrCalc(F, B().filter(x => /BATIMENT[13]$/.test(x.k)), Z, null, bd, TY), c = adrCalc(F, [E], Z, null, { ...bd, en: null, dle: { 2024: [5000, 0, 0] } }, TY);
+        return !a.V.con && a.N.some(n => /Le chauffage \(fioul/.test(n)) && !b.V.con && b.N.some(n => /qu'une partie/.test(n)) && !c.V.con && !c.V.en && c.N.some(n => /peut-être pas/.test(n)) || [a.N, b.N, c.N]; });
+      t('Adresse : fiche à compléter, consommation rapportée à la surface déjà saisie tant qu\'elle est gardée', () => { const g = adrCalc(F, [E], Z, null, bd, TY, 'École', { s: 2000, g: true }), r = adrCalc(F, [E], Z, null, bd, TY, 'École', { s: 2000, g: false }); return g.V.con.v === Math.round(g.kwh / 2000) && /2.?000 m² de la fiche/.test(g.V.con.n) && r.V.con.v === Math.round(r.kwh / 1340) || [g.V.con, r.V.con]; });
+      t('Adresse : sans base nationale des bâtiments, année et niveaux de la BD TOPO ; grande hauteur, un seul niveau ; adresse seule', () => {
+        const a = adrCalc(F, [E], Z, null, null, TY), g = adrCalc(F, B().filter(x => x.k === 'BATIMENT3'), [], null, null, TY), h = adrCalc(F, [{ ...E, niv: null, h: 9.4 }], Z, null, null, TY), s = adrCalc({ ...F, properties: { ...F.properties, type: 'municipality', name: 'Arras' } }, [], [], null, null, TY);
+        return a.V.annee.v === 1965 && a.V.niv.v === 2 && !a.V.con && !a.mh && g.V.niv.v === 1 && g.type === 'Gymnase' && h.V.niv.v === 3 && /d'après la hauteur/.test(h.V.niv.n) && Object.keys(s.V).join() === 'adresse,lat,lon' && s.V.adresse.v === '62000 Arras' && s.nom === '' || [a.V, g.V.niv, g.type, h.V.niv, s.V, s.nom]; });
+      t('Adresse : origine gardée dans la fiche tant que la valeur n\'est pas modifiée ; toiture à l\'emprise réelle', () => {
+        const b = newBuilding('Essai'), O = adrCalc(F, [E], Z, null, bd, TY); adrPose(b, O, Object.keys(O.V)); const a = origTxt(b), t1 = toitA(b), q = BASES.toit_m2[1](b); b.L = 50; b.annee = 1970; const c = origTxt(b), t2 = toitA(b), r = JSON.parse(JSON.stringify(b)); r.orig = 'x'; normB(r); const g = JSON.parse(JSON.stringify(b)); normB(g); S.parc = S.parc.filter(x => x !== b);
+        return /année, chauffage \(BDNB, CSTB\)/.test(a) && /surface de plancher \(estimation à vérifier\)/.test(a) && t1 === 744 && q === 744 && !/année/.test(c) && !/emprise/.test(c) && /chauffage/.test(c) && near(t2, 50 * b.P, 1e-9) && r.orig === undefined && g.orig.ar === 744 || [a, t1, q, c, t2, r.orig]; });
+      t('Adresse : abords d\'un monument historique, accord de l\'architecte rappelé pour tous les travaux extérieurs, pas seulement l\'isolation', () => {
+        const b = clone(S.parc.find(x => trig(S.config.travaux.find(y => y.id === 't5'), meas(x), x) && !trig(S.config.travaux.find(y => y.id === 't11'), meas(x), x))), ob = () => (investig(b, score(b)).find(x => /^Déclaration préalable des travaux/.test(x[0])) || [])[1] || '', a = ob(); b.orig = { v: {}, mh: { n: 'Beffroi', d: 320 } }; const c = ob();
+        b.des = b.des.filter(d => d.t !== 'deperdition'); const e = ob();
+        return !/Beffroi/.test(a) && /Beffroi, à 320/.test(c) && /sans cet accord, l'autorisation est refusée/.test(c) && /reprise de l'étanchéité/.test(c) && /L\. 621-32/.test(c) && /reprise de l'étanchéité/.test(e) && !/isolation thermique par l'extérieur \(ITE\)/.test(e) || [a, c, e]; });
+      return R;
+    };
+    results.push(...await page.evaluate(src => window.__G(src), `(${calc.toString()})()`));
+  }
+  // Recherche d'adresse à l'écran : création, correction, mise à jour, pannes (réponses simulées)
+  {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), dit = () => p.textContent('#adrs'), vus = await Q.routes(p), pause = n => p.waitForTimeout(n);
+    const cherche = async q => { await p.fill('#adrq', q); await p.keyboard.press('Enter'); await pause(250); };
+    const n0 = await G(`S.parc.length`), v = [];
+    await p.evaluate(() => document.getElementById('addb2').click()); await p.fill('#adrq', '12 rue'); await p.keyboard.press('Escape'); await pause(60); v.push(!(await p.isVisible('#adr'))); // Échap ferme, même avec un texte saisi
+    await p.evaluate(() => document.getElementById('addb2').click()); await cherche('12'); v.push(/Saisissez le numéro/.test(await dit()) && !vus.length);
+    await cherche('12 rue jules ferry arras');
+    v.push(/bon bâtiment/.test(await dit()) && await p.isVisible('#adrok') && await p.inputValue('#adrn') === 'Groupe scolaire Jules Ferry' && await p.inputValue('#adrt') === 'École' && await p.locator('#adrm .bats path').count() === 14 && await p.locator('#adrm .bats path.on').count() === 1);
+    v.push(vus[0].startsWith('https://data.geopf.fr/geocodage/search?q=12%20rue%20jules%20ferry%20arras') && vus.some(u => /batiment_construction\?rnb_id=eq\.QBAAG16VCJWA&/.test(u)) && vus.filter(u => /batiment_groupe_complet/.test(u)).length === 1 || JSON.stringify(vus));
+    await p.click('#adrok'); await pause(400);
+    v.push(await G(`(()=>{const b=cur();return S.parc.length===${n0}+1&&ui.page==='fiche-band'&&b.nom==='Groupe scolaire Jules Ferry'&&b.type==='École'&&b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.L===44&&b.P===30&&b.azim===208&&b.surf===1340&&b.annee===1964&&b.en==='gaz'&&b.con===112&&b.orig.ar===744&&b.orig.mh.d===320&&b.dossier===ui.dossier&&/Fiche créée depuis l'adresse/.test(b.hist[0].txt)&&/Repris des bases publiques/.test($('fid').innerText)&&!ui.siteErr[b.id]||JSON.stringify([b,ui.siteErr[b.id]])})()`));
+    // un niveau de plus : surface estimée et consommation au m² recalculées ; surface mesurée saisie : la consommation suit
+    await p.fill('#fid [data-f="niv"]', '3'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().surf===2010&&cur().con===Math.round(cur().orig.kwh/2010)||JSON.stringify([cur().surf,cur().con])`));
+    await p.fill('#fid [data-f="surf"]', '1500'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().con===Math.round(cur().orig.kwh/1500)&&!/estimation/.test(origTxt(cur()))||JSON.stringify([cur().con,origTxt(cur())])`));
+    await p.fill('#fid [data-f="niv"]', '2'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().surf===1500||String(cur().surf)`));
+    results.push(['Adresse : fiche créée en deux gestes, puis surface et consommation qui suivent les corrections', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
+    // même fiche complétée : recherche lancée d'office, valeurs identiques signalées, autre bâtiment choisi sur le plan
+    await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400);
+    v.push(await p.inputValue('#adrq') === '12 Rue Jules Ferry, 62000 Arras' && /Déjà à jour : adresse, position, emprise, façade principale, niveaux, construit en, chauffage, consommation, client/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
+    v.push(!(await p.isChecked('#adrch-surf')) && await p.isDisabled('#adrok'));
+    await p.check('#adrch-surf'); await pause(60); v.push(await p.evaluate(() => document.activeElement.id === 'adrch-surf' && !document.getElementById('adrok').disabled && /kWh\/m²\/an → 112 kWh/.test(document.getElementById('adrv').innerText)) || await p.textContent('#adrv'));
+    await p.click('#adrc'); v.push(await p.evaluate(() => /Façade principale/.test(document.getElementById('adrv').innerText) && !/→ Sud-ouest/.test(document.getElementById('adrv').innerText)));
+    await p.selectOption('#adrb', 'BATIMENT40'); await pause(250); v.push(/40 × 14 m/.test(await p.textContent('#adrv')) && await p.evaluate(() => document.querySelector('#adrm path.on').dataset.adrb === 'BATIMENT40'));
+    await p.keyboard.press('Escape'); await pause(80); v.push(await G(`!$('adr').open&&ui.adr===null&&cur().surf===1500&&cur().L===44`));
+    await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400); await p.check('#adrch-surf'); await p.click('#adrok'); await pause(300);
+    v.push(await G(`(ui.newB=null,drawFiche(),cur().surf===1340)&&cur().con===112&&/Abords protégés/.test($('fid').innerHTML)&&/Fiche complétée/.test(cur().hist[cur().hist.length-1].txt)&&S.parc.length===${n0}+1||JSON.stringify([cur().surf,cur().con,cur().hist])`));
+    results.push(['Adresse : fiche existante complétée, avec le choix des valeurs, de la façade et du bâtiment', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
+    await p.evaluate(() => window.__G(`S.parc=S.parc.filter(x=>x.id!==cur().id);ui.sel=S.parc[0].id;changed()`)); await pause(200);
+    // pannes : chaque service peut manquer
+    const essai = async (panne, q = '12 rue jules ferry arras') => { await p.keyboard.press('Escape'); await p.unroute(/data\.geopf\.fr|api\.bdnb\.io|georisques|data\.ademe\.fr|france-chaleur/); const u = await Q.routes(p, panne); await p.evaluate(() => document.getElementById('addb2').click()); await cherche(q); return u; };
+    await essai({ ban: null }); v.push(/à la main/.test(await dit()) && !(await p.isVisible('#adrok')) && await p.isVisible('#adrman') || await dit());
+    await essai({ ban: Q.FC([]) }); v.push(/Adresse introuvable/.test(await dit()) || await dit());
+    await essai({ bat: null }); v.push(/n'a pas répondu/.test(await dit()) && await p.isVisible('#adrok') || await dit());
+    await p.click('#adrok'); await pause(250); v.push(await G(`(()=>{const b=cur(),ok=b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.lat===${Q.LA}&&b.L===30&&b.surf===1000&&!b.orig.ar;S.parc=S.parc.filter(x=>x!==b);ui.sel=S.parc[0].id;changed();return ok||JSON.stringify(b)})()`));
+    await essai({ rnb: null, parAdresse: null }); v.push(/base nationale des bâtiments n'a pas répondu/.test(await dit()) && /44 × 30 m/.test(await p.textContent('#adrv')) && /1965/.test(await p.textContent('#adrv')) || await dit());
+    const u1 = await essai({ rnb: [], parAdresse: [{ batiment_groupe_id: 'bdnb-bg-TEST-0001' }], elec: null }); v.push(u1.some(u => /rel_batiment_groupe_adresse\?cle_interop_adr=eq\.62041_1234_00012/.test(u)) && /1964/.test(await p.textContent('#adrv')) || JSON.stringify(u1));
+    await essai({ bat: Q.FC([]) }); v.push(/Aucun bâtiment trouvé/.test(await dit()) && await p.isVisible('#adrz') || await dit()); await p.click('#adrz'); await pause(150); v.push(/moins de 120 m/.test(await dit()) && !(await p.isVisible('#adrz')) || await dit());
+    results.push(['Adresse : service en panne, adresse introuvable ou bâtiment absent, la création reste possible et le message dit quoi faire', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
+    // rue sans numéro : la personne choisit ; bâtiment en plusieurs parties
+    await essai({ ban: Q.FC([Q.adresse('Rue Jules Ferry 62000 Arras', 'Rue Jules Ferry', 'street')]) }, 'rue jules ferry arras'); v.push(/Cliquez sur votre bâtiment/.test(await dit()) && await p.locator('#adrm path.on').count() === 0 || await dit());
+    await p.locator('#adrm [data-adrb="BATIMENT1"]').click({ position: { x: 51, y: 66 } }); await pause(200); v.push(await p.locator('#adrm path.on').count() === 1 && /744 m²/.test(await p.textContent('#adrv')));
+    await p.check('#adrp'); await p.locator('#adrm [data-adrb="BATIMENT3"]').click(); await pause(200); v.push(await p.locator('#adrm path.on').count() === 2 && /1.?160 m² au sol/.test(await p.textContent('#adrv')) && /2 parties choisies/.test(await p.textContent('#adrb')) && /qu'une partie/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
+    await p.uncheck('#adrp'); v.push(await p.locator('#adrm path.on').count() === 1); await p.click('#adrno'); await pause(60); v.push(await G(`!$('adr').open&&S.parc.length===${n0}`));
+    results.push(['Adresse : rue sans numéro et bâtiment en plusieurs parties, choisis sur le plan', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
+    await ctx.close();
+  }
+  // Contexte du site quand Géorisques ne répond pas : DPE et réseaux de chaleur lus quand même
+  {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), v = [];
+    const dpe = (adresse_ban, e, d) => ({ etiquette_dpe: e, conso_kwhep_m2_an: 200, adresse_ban, date_etablissement_dpe: '2025-02-03', etiquette_ges: 'C', type_energie_principale_chauffage: 'Gaz naturel', _geo_distance: d });
+    await Q.routes(p, { dpe: { total: 2, results: [dpe('3 rue Voisine 62000 Arras', 'F', 18), dpe('12 Rue Jules Ferry 62000 Arras', 'C', 34)] } });
+    v.push(await G(`(async()=>{const b=newBuilding('Essai');Object.assign(b,{adresse:'12 rue Jules Ferry, 62000 Arras',type:'École',lat:50.2931,lon:2.7773});ui.sel=b.id;await fetchSite(b);const s=b.site;drawSite(b);const h=$('fsite').innerText;
+      return s&&s.nat===null&&aleScore(b)===null&&radonZ3(b)===null&&s.dpe.length===2&&b.dpe==='C'&&/Géorisques/.test(s.err[0])&&/pas encore consultés/.test(h)&&score(b).G>=0||JSON.stringify([s,b.dpe,h])})()`));
+    v.push(await G(`(async()=>{const b=cur();b.site={d:'2026-11-02',lat:50.2931,lon:2.7773,nat:[{k:'radon',lab:'Radon',pres:true,adr:'Risque Existant - important',com:''}],tech:[],catnat:[{deb:'2024-01-02',lab:'Inondations',jo:''}],cav:[],cavN:0,err:[],commune:'Arras',insee:'62041'};const r0=radonZ3(b);await fetchSite(b);const s=b.site;drawSite(b);const h=$('fsite').innerText;
+      return s.nat.length===1&&radonZ3(b)===r0&&s.catnat.length===1&&s.dg==='2026-11-02'&&s.dpe.length===2&&/informations précédentes gardées/.test(s.err[0])&&/risques consultés le 02\\/11\\/2026/.test(h)||JSON.stringify([s,h])})()`));
+    v.push(await G(`(async()=>{const b=cur();b.lat=50.31;drawSite(b);const h=$('fsite').innerText;return /1,9 km de la position/.test(h)||h})()`));
+    v.push(await G(`(()=>{const L=[{adr:'4 rue des Lilas 62000 Arras',dist:31,e:'B'}];return dpePris({adresse:'2 rue X, 62000 Arras'},L)===null&&dpePris({adresse:'2 rue X, 62000 Arras'},[{...L[0],dist:30}]).e==='B'&&dpePris({adresse:'4 Rue des Lilas, 62000 ARRAS'},L).e==='B'&&dpePris({adresse:''},[])===null})()`));
+    results.push(['Contexte du site : Géorisques fermé, DPE de la même adresse et réseaux de chaleur lus, risques déjà connus gardés avec leur date', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
+    await ctx.close();
   }
   // Partir de zéro : dossiers supprimés un à un, page de départ, annulation, premier import, exemple
   {
@@ -1368,7 +1468,7 @@ const { chromium, open } = require('./lib');
     await p.waitForSelector('#ximpok'); await p.click('#ximpok'); await p.waitForTimeout(250);
     v.push(await G(`S.parc.length===2&&ui.page==='parcband'&&$('rank').children.length===2&&!/exemple/.test($('foot').textContent.split('Version')[0])`));
     await vider(); await p.click('[data-deb="demo"]'); await p.waitForTimeout(250); v.push(await G(`S.parc.length>5&&ui.page==='parcband'&&/mesures d'exemple/.test($('foot').textContent)`));
-    await vider(); await p.click('[data-deb="un"]'); await p.waitForTimeout(250); v.push(await G(`S.parc.length===1&&ui.page==='fiche-band'&&cur().dossier==='Mon parc'&&!document.body.classList.contains('vide')&&!!$('fnom')`));
+    await vider(); await p.click('[data-deb="un"]'); await p.click('#adrman'); await p.waitForTimeout(250); v.push(await G(`S.parc.length===1&&ui.page==='fiche-band'&&cur().dossier==='Mon parc'&&!document.body.classList.contains('vide')&&!!$('fnom')`));
     results.push(['Parc vide : dossiers supprimés (et remis par « Annuler »), page de départ, premier import, exemple, premier bâtiment', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
     await ctx.close();
   }
