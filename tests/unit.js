@@ -515,6 +515,23 @@ const Q = require('./quartier');
       const b0 = S.parc[0], n0 = b0.niv; IMP = { types: [], upd: [[b0.id, { niv: 1e9 }]], add: [], des: {}, his: [] }; applyImport();
       const v = b0.niv; b0.niv = n0; return v === 30 || 'niv = ' + v;
     });
+    t('Hauteur des façades : valeur mesurée, sinon 3,20 m par niveau ; bornes et texte', () => {
+      const b = clone(S.parc[0]); b.niv = 3; b.ht = null; const a = [Hgt(b), nivH(b), facArea(b) / (2 * (b.L + b.P))]; b.ht = 10.5; const c = [Hgt(b), nivH(b), facArea(b) / (2 * (b.L + b.P))];
+      const n = ['x', 0, -4, 1, 5000, '8,25'].map(ht => normB({ id: 'zz', nom: 'n', niv: 2, ht }).ht);
+      return near(a[0], 9.6) && near(a[1], 3.2) && near(a[2], 9.6) && near(c[0], 10.5) && near(c[1], 3.5) && near(c[2], 10.5) && JSON.stringify(n) === '[null,null,null,2,200,8.3]' || JSON.stringify([a, c, n]);
+    });
+    t('Hauteur des façades : nombre de niveaux invraisemblable signalé, et gardé par le relevé LiDAR s\'il convient', () => {
+      const r = [nivAno({ niv: 3, ht: null }), nivAno({ niv: 3, ht: 9.6 }), nivAno({ niv: 1, ht: 8.2 }), nivAno({ niv: 2, ht: 20 }), nivAno({ niv: 4, ht: 8 })], n = [nivMes({ niv: 3 }, 11.5, 4), nivMes({ niv: 1 }, 8.2, 3), nivMes({ niv: 2 }, 20, 6), nivMes({ niv: null }, 9.6, 3)];
+      return r.slice(0, 3).join('') === '' && /^10(,0)? m par niveau/.test(r[3]) && /^2(,0)? m par niveau/.test(r[4]) && n.join() === '3,1,6,3' || JSON.stringify([r, n]);
+    });
+    t('Hauteur des façades : reprise dans l\'IFC, le fichier Excel et la position d\'un désordre', () => {
+      const b = clone(S.parc[0]); b.niv = 3; b.ht = 10.5; b.des = []; const x = makeIFC(b).txt, e = [...x.matchAll(/IFCBUILDINGSTOREY\(.*?\.ELEMENT\.,([\d.]+)\)/g)].map(m => +m[1]);
+      return e.join() === '0,3.5,7' && near(ifcFrame(b, 'S', .5, 1).p[2], 10.5) && near(posH(b, 'S'), 10.5) && near(ifcFrame(b, 'I', .5, .5, 1).p[2], 6.7) && BAT_COLS.some(c => c[0] === 'hauteur_m' && c[1] === 'ht') && NUMK.includes('ht') || JSON.stringify([e, posH(b, 'S')]);
+    });
+    t('Maquette et plans : une zone relevée ne dépasse jamais de sa façade', () => {
+      const b = { L: 20, P: 10, niv: 1, ht: 4 }, a = dansFac(b, { face: 'S', u: .95, v: .9, w: 6, h: 2 }), c = dansFac(b, { face: 'E', u: .5, v: .5, w: 30, h: 9 }), e = dansFac(b, { face: 'S', u: .5, v: .5, w: 2, h: 1 });
+      return near(a.u, .85) && near(a.v, .75) && a.w === 6 && c.w === 10 && c.h === 4 && near(c.v, .5) && e.u === .5 && e.w === 2 || JSON.stringify([a, c, e]);
+    });
     t('Exemple de relevé de sondes : heures locales, CO₂ élevé aux heures de bureau', () => {
       const L = sampleSondes(S.parc[0]).split('\n').slice(1).map(l => l.split(';')), h = l => +l[0].slice(11, 13);
       const occ = L.filter(l => h(l) >= 9 && h(l) <= 16 && new Date(l[0].replace(' ', 'T')).getDay() % 6), nuit = L.filter(l => h(l) <= 5);
@@ -1406,7 +1423,7 @@ const Q = require('./quartier');
     v.push(/bon bâtiment/.test(await dit()) && await p.isVisible('#adrok') && await p.inputValue('#adrn') === 'Groupe scolaire Jules Ferry' && await p.inputValue('#adrt') === 'École' && await p.locator('#adrm .bats path').count() === 14 && await p.locator('#adrm .bats path.on').count() === 1);
     v.push(vus[0].startsWith('https://data.geopf.fr/geocodage/search?q=12%20rue%20jules%20ferry%20arras') && vus.some(u => /batiment_construction\?rnb_id=eq\.QBAAG16VCJWA&/.test(u)) && vus.filter(u => /batiment_groupe_complet/.test(u)).length === 1 || JSON.stringify(vus));
     await p.click('#adrok'); await pause(400);
-    v.push(await G(`(()=>{const b=cur();return S.parc.length===${n0}+1&&ui.page==='fiche-band'&&b.nom==='Groupe scolaire Jules Ferry'&&b.type==='École'&&b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.L===44&&b.P===30&&b.azim===208&&b.surf===1340&&b.annee===1964&&b.en==='gaz'&&b.con===112&&b.orig.ar===744&&b.orig.mh.d===320&&b.dossier===ui.dossier&&/Fiche créée depuis l'adresse/.test(b.hist[0].txt)&&/Repris des bases publiques/.test($('fid').innerText)&&!ui.siteErr[b.id]||JSON.stringify([b,ui.siteErr[b.id]])})()`));
+    v.push(await G(`(()=>{const b=cur();return S.parc.length===${n0}+1&&ui.page==='fiche-band'&&b.nom==='Groupe scolaire Jules Ferry'&&b.type==='École'&&b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.L===44&&b.P===30&&b.azim===208&&b.surf===1340&&b.annee===1964&&b.en==='gaz'&&b.con===112&&b.orig.ar===744&&b.ht===7.9&&/niveaux, hauteur/.test(origTxt(b))&&b.orig.mh.d===320&&b.dossier===ui.dossier&&/Fiche créée depuis l'adresse/.test(b.hist[0].txt)&&/Repris des bases publiques/.test($('fid').innerText)&&!ui.siteErr[b.id]||JSON.stringify([b,ui.siteErr[b.id]])})()`));
     // un niveau de plus : surface estimée et consommation au m² recalculées ; surface mesurée saisie : la consommation suit
     await p.fill('#fid [data-f="niv"]', '3'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().surf===2010&&cur().con===Math.round(cur().orig.kwh/2010)||JSON.stringify([cur().surf,cur().con])`));
     await p.fill('#fid [data-f="surf"]', '1500'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().con===Math.round(cur().orig.kwh/1500)&&!/estimation/.test(origTxt(cur()))||JSON.stringify([cur().con,origTxt(cur())])`));
@@ -1414,14 +1431,14 @@ const Q = require('./quartier');
     results.push(['Adresse : fiche créée en deux gestes, puis surface et consommation qui suivent les corrections', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
     // même fiche complétée : recherche lancée d'office, valeurs identiques signalées, autre bâtiment choisi sur le plan
     await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400);
-    v.push(await p.inputValue('#adrq') === '12 Rue Jules Ferry, 62000 Arras' && /Déjà à jour : adresse, position, emprise, façade principale, niveaux, construit en, chauffage, consommation, client/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
+    v.push(await p.inputValue('#adrq') === '12 Rue Jules Ferry, 62000 Arras' && /Déjà à jour : adresse, position, emprise, façade principale, niveaux, hauteur des façades, construit en, chauffage, consommation, client/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
     v.push(!(await p.isChecked('#adrch-surf')) && await p.isDisabled('#adrok'));
     await p.check('#adrch-surf'); await pause(60); v.push(await p.evaluate(() => document.activeElement.id === 'adrch-surf' && !document.getElementById('adrok').disabled && /kWh\/m²\/an → 112 kWh/.test(document.getElementById('adrv').innerText)) || await p.textContent('#adrv'));
     await p.click('#adrc'); v.push(await p.evaluate(() => /Façade principale/.test(document.getElementById('adrv').innerText) && !/→ Sud-ouest/.test(document.getElementById('adrv').innerText)));
     await p.selectOption('#adrb', 'BATIMENT40'); await pause(250); v.push(/40 × 14 m/.test(await p.textContent('#adrv')) && await p.evaluate(() => document.querySelector('#adrm path.on').dataset.adrb === 'BATIMENT40'));
     await p.keyboard.press('Escape'); await pause(80); v.push(await G(`!$('adr').open&&ui.adr===null&&cur().surf===1500&&cur().L===44`));
     await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400); await p.check('#adrch-surf'); await p.click('#adrok'); await pause(300);
-    v.push(await G(`(ui.newB=null,drawFiche(),cur().surf===1340)&&cur().con===112&&/Abords protégés/.test($('fid').innerHTML)&&/Fiche complétée/.test(cur().hist[cur().hist.length-1].txt)&&S.parc.length===${n0}+1||JSON.stringify([cur().surf,cur().con,cur().hist])`));
+    v.push(await G(`(ui.newB=null,drawFiche(),cur().surf===1340)&&cur().con===112&&/Abords protégés/.test($('fid').innerHTML)&&/7,9 m de haut/.test($('fid').innerHTML)&&/Fiche complétée/.test(cur().hist[cur().hist.length-1].txt)&&S.parc.length===${n0}+1||JSON.stringify([cur().surf,cur().con,cur().hist])`));
     results.push(['Adresse : fiche existante complétée, avec le choix des valeurs, de la façade et du bâtiment', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
     await p.evaluate(() => window.__G(`S.parc=S.parc.filter(x=>x.id!==cur().id);ui.sel=S.parc[0].id;changed()`)); await pause(200);
     // pannes : chaque service peut manquer
