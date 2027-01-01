@@ -837,12 +837,55 @@ const Q = require('./quartier');
     });
     t('À traiter en priorité : dangers d\'abord, puis retards, échéances à 6 mois et gains sans travaux ; rien d\'inutile', () => {
       const L0 = B => todoList(B, '2027-01-01').map(x => [x.lv, x.tg, x.t, x.L.length]);
-      const a = clone(S.parc.find(b => b.nom === 'Résidence Pasteur')), c = clone(S.parc.find(b => b.type === 'Bureaux')); [a, c].forEach(b => { b.pch = null; b.pk = null; b.verif = {} });
+      const a = clone(S.parc.find(b => b.nom === 'Résidence Pasteur')), c = clone(S.parc.find(b => b.type === 'Bureaux')); [a, c].forEach(b => { b.pch = null; b.pk = null; b.verif = {}; b.cons = [] });
       c.verif = { elec: '2025-06-01', vent: '2025-06-01', ext: '2026-03-10' }; c.temp = 21; const r = L0([c, a]);
       const ok1 = r[0][0] === 0 && r[0][2] === 'Mettre en sécurité' && r[1][0] === 1 && /^2 vérifications périodiques en retard$/.test(r[1][2]) && r.some(x => x[1] === 'Avant le 10/03/2027' && /extincteurs/.test(x[2])) && r[r.length - 1][0] === 3 && /^Chauffer à 19/.test(r[r.length - 1][2]);
       const e = clone(c); e.verif = {}; e.temp = 19; e.surf = 400; e.hist = [{ id: 'h', d: '2026-12-01', t: 'Inspection drone', txt: '' }]; e.des = []; const r2 = L0([e]);
       const g = clone(e); g.hist = []; const r3 = L0([g]);
       return (ok1 && r.every((x, i) => !i || x[0] >= r[i - 1][0]) && !r2.length && r3.length === 1 && r3[0][2] === 'Premier relevé drone') || JSON.stringify([r, r2, r3]);
+    });
+    // Consommations année par année
+    t('Consommations : quantités saisies en kWh, MWh, litres, kilos, tonnes ou stères (arrêté du 10 avril 2020, annexe I)', () => {
+      const r = [kwhDe('45 MWh', 'e', 'gaz'), kwhDe('1 234,5', 'g', 'gaz'), kwhDe('3 200 L', 'x', 'fioul'), kwhDe('12 t de granulés', 'x', 'bois'), kwhDe('8 stères', 'x', 'bois'), kwhDe('900 kg', 'x', 'gpl'), kwhDe('30 t plaquettes', 'x', 'bois'), kwhDe('', 'e'), kwhDe('182\u202f000', 'g')];
+      const bad = [kwhDe('abc', 'e'), kwhDe('3200 L', 'g', 'gaz'), kwhDe('500 L', 'x', 'gpl'), kwhDe('12 t', 'x', 'gaz'), kwhDe('-5', 'e')].every(x => !isFinite(x));
+      return near(r[0], 45000) && near(r[1], 1234.5) && near(r[2], 31904) && near(r[3], 55200) && near(r[4], 13440) && near(r[5], 11394) && near(r[6], 81000) && r[7] === 0 && r[8] === 182000 && bad || JSON.stringify([r, bad]);
+    });
+    t('Consommations : degrés-jours de 96 départements et de la France, département lu dans le code postal', () => {
+      const L = Object.values(DJU), d = a => depDe({ adresse: a }), x = djuDe({ adresse: '12 rue Jules Ferry, 62000 Arras' }, 2010), nb = (L[0].length - 6) / 4;
+      return L.length === 97 && L.every(s => s.length === L[0].length && /^(\d\d|2A|2B|FR)\d+$/.test(s) && +s.slice(2, 6) > 800 && +s.slice(2, 6) < 3200) && nb >= 16 && d('3 rue X, 20090 Ajaccio') === '2A' && d('20200 Bastia') === '2B' && d('97400 Saint-Denis') === 'OM' && d('12345 route Y, 05000 Gap') === '05' && d('') === '' && x.n === 2625 && x.m === 2142
+        && djuDe({ adresse: '62000 Arras' }, DJU0 + nb) === null && djuDe({ adresse: '97400 Saint-Denis' }, 2015) === null && djuDe({ adresse: '' }, 2018).n === 1835 || JSON.stringify([L.length, nb, x]);
+    });
+    t('Consommations : climat corrigé selon la formule de l\'arrêté (part du chauffage, gaz en PCI), sinon laissé tel quel', () => {
+      const B = (o, c) => consAn({ adresse: '62000 Arras', surf: 1000, type: 'École', en: 'gaz', annee: 1960, ...o, cons: c }), f = 2142 / 2625 - 1;
+      const g = B({}, [{ a: 2010, e: 60000, g: 100000, r: 0, x: 0 }])[0], cap = B({}, [{ a: 2010, e: 2000, g: 100000, r: 0, x: 0 }])[0], el = B({ type: 'Bureaux', en: 'elec' }, [{ a: 2010, e: 100000, g: 0, r: 0, x: 0 }])[0], om = B({ adresse: '97400 Saint-Denis' }, [{ a: 2010, e: 60000, g: 100000, r: 0, x: 0 }])[0];
+      const inc = B({}, [{ a: 2018, e: 60000, g: 100000, r: 0, x: 0 }, { a: 2019, e: 60000, g: 0, r: 0, x: 0 }, { a: 2020, e: 0, g: 90000, r: 0, x: 0 }]), ehpad = chCoef({ type: 'EHPAD' }), mr = chCoef({ type: 'Maison de retraite' }), r = [g.t, g.tc, cap.tc, el.tc, om.tc, om.t, inc.map(x => x.inc), ehpad, mr];
+      return near(g.t, 150000) && near(g.tc, 150000 + 150000 * .000314 * 2625 * f * (90000 / Math.max(90000, 150000 * .000314 * 2625)), .5) && near(cap.tc, 92000 + 92000 * .000314 * 2625 * f, .5) && near(el.tc, 100000 * (1 + .000247 * 2625 * f), .5) && om.tc === null && near(om.t, 150000)
+        && inc[0].inc === '' && inc[1].inc === 'chauffage non compté' && inc[2].inc === 'électricité manquante' && inc[1].tc === null && ehpad === .000247 && mr === .000247 || JSON.stringify(r);
+    });
+    t('Consommations : évolution et dérive à climat égal, année de référence la plus favorable entre 2010 et 2022', () => {
+      const C = (L, o) => consBil({ adresse: '62000 Arras', surf: 1000, type: 'Bureaux', en: 'elec', annee: 1990, ...o, cons: L.map(([a, e]) => ({ a, e, g: 0, r: 0, x: 0 })) });
+      const a = C([[2010, 160000], [2019, 150000], [2022, 140000], [2023, 141000], [2024, 139000], [2025, 170000]]), b = C([[2018, 100000], [2019, 101000]]), n = C([[2012, 90000], [2014, 80000], [2024, 70000]], { annee: 2013 }), jeune = C([[2023, 50000], [2024, 90000], [2025, 95000]], { annee: 2023 });
+      const tx = consTxt({ adresse: '62000 Arras', surf: 1000, type: 'Bureaux', en: 'elec', annee: 1990, cons: [2022, 2023, 2024, 2025].map((a, i) => ({ a, e: [140000, 141000, 139000, 170000][i], g: 0, r: 0, x: 0 })) }).join(' ');
+      return a.cor && a.der > 15 && a.p.length === 3 && a.ref[0].a === 2019 && a.ref.every(x => x.a <= 2022) && b.der === null && Math.abs(b.ev) < 3 && n.ref.map(x => x.a).join() === '2014' && jeune.ref.map(x => x.a).join() === '2024' && /2025 dépasse de \d+\s% la moyenne de 2022 à 2024 à climat égal/.test(tx) || JSON.stringify([a.der, a.ref, b.ev, b.der, n.ref, jeune.ref, tx]);
+    });
+    t('Consommations : tableau vérifié au chargement (années, doublons, saisie gardée devant le relevé public), reprise de la version précédente', () => {
+      const y = new Date().getFullYear(), L = consNorm([{ a: 2020, e: '12 000', s: 1 }, { a: 2020, e: 5000 }, { a: 2009, e: 1 }, { a: y, e: 1 }, { a: 2018, e: -4, g: 1e12, r: 7 }, 'x', null, { a: 'abc' }]);
+      const b = { adresse: '62000 Arras', surf: 1000, con: 100, nom: 'X', orig: { v: {}, kwh: 50000, dle: { 2023: [20000, 80000, 0], 2022: [21000, 79000, 0] } } }; normB(b);
+      return JSON.stringify(L) === JSON.stringify([{ a: 2018, e: 0, g: 0, r: 7, x: 0 }, { a: 2020, e: 5000, g: 0, r: 0, x: 0 }]) && !b.orig.dle && b.cons.length === 2 && b.cons[1].e === 10000 && b.cons[1].g === 40000 && b.cons[1].s === 'SDES' && consNorm('abc').length === 0 || JSON.stringify([L, b.cons]);
+    });
+    t('Consommations : la consommation et la référence de la fiche suivent leur année (surface ou facture corrigée)', () => {
+      const b = { adresse: '62000 Arras', surf: 1000, type: 'Bureaux', en: 'elec', annee: 1990, con: 120, cons: [{ a: 2019, e: 150000, g: 0, r: 0, x: 0 }, { a: 2024, e: 120000, g: 0, r: 0, x: 0 }] }; b.conRef = consBil(b).ref[0].c; const r0 = b.conRef;
+      let f = consSuit(b); b.surf = 2000; const m = f(), c1 = b.con, r1 = b.conRef; f = consSuit(b); b.cons[1].e = 130000; f(); const c2 = b.con; b.con = 77; f = consSuit(b); b.surf = 1000; f();
+      return r0 > 150 && m && c1 === 60 && Math.abs(r1 - r0 / 2) <= 1 && c2 === 65 && b.con === 77 && Math.abs(b.conRef - r0) <= 1 || JSON.stringify([r0, m, c1, r1, c2, b.con, b.conRef]);
+    });
+    t('Décret tertiaire : consommation ramenée à un climat moyen, année de référence choisie, à déclarer avant le 30 septembre 2027', () => {
+      const b = clone(S.parc.find(x => x.type === 'Collège')), s = score(b), d = dtCalc(b, s.m), x = consAn(b).find(z => z.a === d.an), h = dtHTML(b, s.m), K = b => invSplit(investig(b, score(b)))[1].find(r => r[0] === DT_OBL), E = b => echeances([b], '2027-01-01').find(z => /année de référence/.test(z.t));
+      const k = K(b), e = E(b), p = clone(b); p.surf = 900; const q = clone(b); q.oblOk = { [DT_OBL]: '2026-12-01' }; const z = clone(b); z.cons = []; const dz = dtCalc(z, score(z).m), sim = dtCalc(b, s.m, { con: s.m.con / 2 });
+      return d.cor && d.an === 2025 && near(d.now, x.cc, .5) && near(d.ref, b.conRef) && near(sim.sim, d.now / 2, .1) && refDe(b).a === consBil(b).ref[0].a && /relevés en 2025, soit/.test(h) && /avant le 30\u00a0septembre\u00a02027/.test(h) && k && /article 3/.test(k[1]) && oblKind(k[0]) === 1 && e && e.d === DT_REF && !K(p) && !E(p) && !E(q) && !dz.cor && dz.now === z.con || JSON.stringify([d, x && x.cc, k, e, dz]);
+    });
+    t('Consommations : dérive signalée dans « À traiter en priorité », fictif réservé aux bâtiments de démonstration', () => {
+      const L = todoList(S.parc.filter(b => ui.scanned.has(b.id)), '2027-01-01').find(x => x.tg === 'Dérive'), b = clone(S.parc.find(x => x.id === 'b8')); b.cons = []; b.adresse = '12 rue Jules Ferry, 62000 Arras'; b.cov = null; b.site = null; demoExtras({ parc: [b] });
+      return L && L.L.length === 1 && L.L[0].type === 'Bureaux' && /^\+17/.test(L.x) && !b.cons.length && b.cov === null && !b.site || JSON.stringify([L && [L.t, L.x], b.cons.length, b.cov]);
     });
     t('À traiter en priorité : un clic ouvre la fiche au bon endroit, un groupe ouvre le plan de travaux', () => {
       const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}); ui.dossier = e.dossier; e.verif = { elec: '2025-01-10' }; drawTodo();
@@ -907,7 +950,7 @@ const Q = require('./quartier');
     t('Décret tertiaire : attestation OPERAT, modulation avant le 30 septembre 2027 si l\'objectif 2030 n\'est pas atteint, sanctions', () => {
       const b = clone(S.parc.find(x => x.type === 'Collège')), m = score(b).m, c = dtCalc(b, m), h = dtHTML(b, m), E = echeances([b], '2026-12-26').filter(x => /modulation/.test(x.t)).map(x => x.d).join();
       const g = clone(b); g.conRef = m.con * 3; const cg = dtCalc(g, score(g).m), hg = dtHTML(g, score(g).m), Eg = echeances([g], '2026-12-26').some(x => /modulation/.test(x.t));
-      return (c && !c.obj[0].ok && /30 septembre 2027/.test(h) && /7\u00a0500\u00a0€/.test(h) && /1er juillet 2026/.test(h) && E === '2027-09-30' && cg.obj[0].ok && !/30 septembre 2027/.test(hg) && !Eg)
+      return (c && !c.obj[0].ok && /30 septembre 2027/.test(h) && /7\u00a0500\u00a0€/.test(h) && /1er juillet 2026/.test(h) && E === '2027-09-30' && cg.obj[0].ok && !/dossier technique de modulation/.test(hg) && !Eg)
         || JSON.stringify([c && c.obj[0], E, cg && cg.obj[0], Eg]);
     });
     t('Portes automatiques (arrêté du 21 décembre 1993) : champ des lieux de travail, vérification tous les 6 mois, texte, colonne Excel et normB', () => {
@@ -1390,9 +1433,9 @@ const Q = require('./quartier');
       t('Adresse : lecture de la base nationale des bâtiments (champs vides, listes en texte, plusieurs propriétaires, monument)', () => {
         const v = bdnbVal({ annee_construction: 1875, nb_log: 1, nb_niveau: 2, surface_emprise_sol: 97, usage_principal_bdnb_open: 'Résidentiel individuel', type_energie_chauffage: 'fioul', type_generateur_chauffage: 'chaudiere fioul standard', classe_bilan_dpe: 'E', date_reception_dpe: '2023-05-04T00:00:00', l_denomination_proprietaire: '["SCI A","SCI B"]', contrainte_urbanisme_ac1: false }, [[{ millesime: '2024', conso_tot: '2500' }], null, [{ millesime: '2024', conso_tot: 900, type_reseau: 'F' }]]), x = bdnbVal({}, []);
         return v.an === 1875 && v.niv === 2 && v.log === 1 && v.en === 'fioul' && v.dpe === 'E' && v.dpeD === '2023-05-04' && v.prop === '' && v.mh === null && v.dle[2024].join() === '2500,0,0' && x.an === null && x.en === null && x.prop === '' && !Object.keys(x.dle).length && bd.prop === "Commune d'Arras" && bd.en === 'gaz' && bd.mh.d === 320 && bdnbVal({ annee_construction: 3005 }).an === null || [v, x, bd]; });
-      t('Adresse : consommation de la dernière année complète (une année sans gaz n\'est pas retenue)', () => { const a = dleAn({ 2024: [300, 0, 0], 2023: [320, 900, 0], 2022: [310, 950, 0] }), b = dleAn({ 2024: [300, 0, 0], 2023: [320, 0, 0] }), c = dleAn({}); return a.an === '2023' && a.t === 1220 && b.an === '2024' && c === null || [a, b, c]; });
+      t('Adresse : consommation de la dernière année complète (une année sans gaz n\'est pas retenue)', () => { const a = dleAn({ 2024: [300, 0, 0], 2023: [320, 900, 0], 2022: [310, 950, 0] }), b = dleAn({ 2024: [300, 0, 0], 2023: [320, 0, 0] }), c = dleAn({}); return a.an === '2023' && a.t === 320 + 900 * .9 && b.an === '2024' && c === null || [a, b, c]; });
       t('Adresse : valeurs proposées pour une école en L (emprise, façade, surface estimée, chauffage, consommation au prorata)', () => {
-        const O = adrCalc(F, [E], Z, null, bd, TY), v = k => O.V[k] && O.V[k].v, k = (31200 + 148000) * 744 / 890;
+        const O = adrCalc(F, [E], Z, null, bd, TY), v = k => O.V[k] && O.V[k].v, k = (31200 + 148000 * .9) * 744 / 890;
         return v('adresse') === '12 Rue Jules Ferry, 62000 Arras' && near(v('L'), 44, .05) && near(v('P'), 30, .05) && v('azim') === 208 && v('niv') === 2 && v('surf') === 1340 && v('annee') === 1964 && v('en') === 'gaz' && near(O.kwh, k, 20) && v('con') === Math.round(k / 1340) && v('client') === "Commune d'Arras" && !v('dpe') && O.type === 'École' && O.nom === 'Groupe scolaire Jules Ferry' && O.N.length === 2 && /744/.test(O.N[0]) && /Beffroi/.test(O.N[1]) && near(distM(v('lat'), v('lon'), Q.LA, Q.LO), 22, 2) || [Object.fromEntries(Object.entries(O.V).map(([a, b]) => [a, b.v])), O.type, O.nom, O.N]; });
       t('Adresse : chauffage au fioul ou consommations partielles, la consommation relevée n\'est pas reprise', () => {
         const a = adrCalc(F, [E], Z, null, { ...bd, en: 'fioul' }, TY), b = adrCalc(F, B().filter(x => /BATIMENT[13]$/.test(x.k)), Z, null, bd, TY), c = adrCalc(F, [E], Z, null, { ...bd, en: null, dle: { 2024: [5000, 0, 0] } }, TY);
@@ -1423,7 +1466,7 @@ const Q = require('./quartier');
     v.push(/bon bâtiment/.test(await dit()) && await p.isVisible('#adrok') && await p.inputValue('#adrn') === 'Groupe scolaire Jules Ferry' && await p.inputValue('#adrt') === 'École' && await p.locator('#adrm .bats path').count() === 14 && await p.locator('#adrm .bats path.on').count() === 1);
     v.push(vus[0].startsWith('https://data.geopf.fr/geocodage/search?q=12%20rue%20jules%20ferry%20arras') && vus.some(u => /batiment_construction\?rnb_id=eq\.QBAAG16VCJWA&/.test(u)) && vus.filter(u => /batiment_groupe_complet/.test(u)).length === 1 || JSON.stringify(vus));
     await p.click('#adrok'); await pause(400);
-    v.push(await G(`(()=>{const b=cur();return S.parc.length===${n0}+1&&ui.page==='fiche-band'&&b.nom==='Groupe scolaire Jules Ferry'&&b.type==='École'&&b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.L===44&&b.P===30&&b.azim===208&&b.surf===1340&&b.annee===1964&&b.en==='gaz'&&b.con===112&&b.orig.ar===744&&b.ht===7.9&&/niveaux, hauteur/.test(origTxt(b))&&b.orig.mh.d===320&&b.dossier===ui.dossier&&/Fiche créée depuis l'adresse/.test(b.hist[0].txt)&&/Repris des bases publiques/.test($('fid').innerText)&&!ui.siteErr[b.id]||JSON.stringify([b,ui.siteErr[b.id]])})()`));
+    v.push(await G(`(()=>{const b=cur();return S.parc.length===${n0}+1&&ui.page==='fiche-band'&&b.nom==='Groupe scolaire Jules Ferry'&&b.type==='École'&&b.adresse==='12 Rue Jules Ferry, 62000 Arras'&&b.L===44&&b.P===30&&b.azim===208&&b.surf===1340&&b.annee===1964&&b.en==='gaz'&&b.con===103&&b.orig.ar===744&&b.ht===7.9&&/niveaux, hauteur/.test(origTxt(b))&&b.orig.mh.d===320&&b.dossier===ui.dossier&&/Fiche créée depuis l'adresse/.test(b.hist[0].txt)&&/Repris des bases publiques/.test($('fid').innerText)&&!ui.siteErr[b.id]||JSON.stringify([b,ui.siteErr[b.id]])})()`));
     // un niveau de plus : surface estimée et consommation au m² recalculées ; surface mesurée saisie : la consommation suit
     await p.fill('#fid [data-f="niv"]', '3'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().surf===2010&&cur().con===Math.round(cur().orig.kwh/2010)||JSON.stringify([cur().surf,cur().con])`));
     await p.fill('#fid [data-f="surf"]', '1500'); await p.keyboard.press('Tab'); await pause(200); v.push(await G(`cur().con===Math.round(cur().orig.kwh/1500)&&!/estimation/.test(origTxt(cur()))||JSON.stringify([cur().con,origTxt(cur())])`));
@@ -1431,14 +1474,14 @@ const Q = require('./quartier');
     results.push(['Adresse : fiche créée en deux gestes, puis surface et consommation qui suivent les corrections', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
     // même fiche complétée : recherche lancée d'office, valeurs identiques signalées, autre bâtiment choisi sur le plan
     await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400);
-    v.push(await p.inputValue('#adrq') === '12 Rue Jules Ferry, 62000 Arras' && /Déjà à jour : adresse, position, emprise, façade principale, niveaux, hauteur des façades, construit en, chauffage, consommation, client/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
+    v.push(await p.inputValue('#adrq') === '12 Rue Jules Ferry, 62000 Arras' && /Déjà à jour : adresse, position, emprise, façade principale, niveaux, hauteur des façades, construit en, chauffage, consommation, consommations année par année, client/.test(await p.textContent('#adrv')) || await p.textContent('#adrv'));
     v.push(!(await p.isChecked('#adrch-surf')) && await p.isDisabled('#adrok'));
-    await p.check('#adrch-surf'); await pause(60); v.push(await p.evaluate(() => document.activeElement.id === 'adrch-surf' && !document.getElementById('adrok').disabled && /kWh\/m²\/an → 112 kWh/.test(document.getElementById('adrv').innerText)) || await p.textContent('#adrv'));
+    await p.check('#adrch-surf'); await pause(60); v.push(await p.evaluate(() => document.activeElement.id === 'adrch-surf' && !document.getElementById('adrok').disabled && /kWh\/m²\/an → 103 kWh/.test(document.getElementById('adrv').innerText)) || await p.textContent('#adrv'));
     await p.click('#adrc'); v.push(await p.evaluate(() => /Façade principale/.test(document.getElementById('adrv').innerText) && !/→ Sud-ouest/.test(document.getElementById('adrv').innerText)));
     await p.selectOption('#adrb', 'BATIMENT40'); await pause(250); v.push(/40 × 14 m/.test(await p.textContent('#adrv')) && await p.evaluate(() => document.querySelector('#adrm path.on').dataset.adrb === 'BATIMENT40'));
     await p.keyboard.press('Escape'); await pause(80); v.push(await G(`!$('adr').open&&ui.adr===null&&cur().surf===1500&&cur().L===44`));
     await p.evaluate(() => document.querySelector('#fid [data-adrm]').click()); await pause(400); await p.check('#adrch-surf'); await p.click('#adrok'); await pause(300);
-    v.push(await G(`(ui.newB=null,drawFiche(),cur().surf===1340)&&cur().con===112&&/Abords protégés/.test($('fid').innerHTML)&&/7,9 m de haut/.test($('fid').innerHTML)&&/Fiche complétée/.test(cur().hist[cur().hist.length-1].txt)&&S.parc.length===${n0}+1||JSON.stringify([cur().surf,cur().con,cur().hist])`));
+    v.push(await G(`(ui.newB=null,drawFiche(),cur().surf===1340)&&cur().con===103&&/Abords protégés/.test($('fid').innerHTML)&&/7,9 m de haut/.test($('fid').innerHTML)&&/Fiche complétée/.test(cur().hist[cur().hist.length-1].txt)&&S.parc.length===${n0}+1||JSON.stringify([cur().surf,cur().con,cur().hist])`));
     results.push(['Adresse : fiche existante complétée, avec le choix des valeurs, de la façade et du bâtiment', v.every(x => x === true) ? true : JSON.stringify(v)]); v.length = 0;
     await p.evaluate(() => window.__G(`S.parc=S.parc.filter(x=>x.id!==cur().id);ui.sel=S.parc[0].id;changed()`)); await pause(200);
     // pannes : chaque service peut manquer
@@ -1471,6 +1514,31 @@ const Q = require('./quartier');
     v.push(await G(`(async()=>{const b=cur();b.lat=50.31;drawSite(b);const h=$('fsite').innerText;return /1,9 km de la position/.test(h)||h})()`));
     v.push(await G(`(()=>{const L=[{adr:'4 rue des Lilas 62000 Arras',dist:31,e:'B'}];return dpePris({adresse:'2 rue X, 62000 Arras'},L)===null&&dpePris({adresse:'2 rue X, 62000 Arras'},[{...L[0],dist:30}]).e==='B'&&dpePris({adresse:'4 Rue des Lilas, 62000 ARRAS'},L).e==='B'&&dpePris({adresse:''},[])===null})()`));
     results.push(['Contexte du site : Géorisques fermé, DPE de la même adresse et réseaux de chaleur lus, risques déjà connus gardés avec leur date', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
+    await ctx.close();
+  }
+  // Consommations : saisie à l'écran, lecture seule, puis aller-retour Excel et fichier rempli à la main
+  {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), v = [];
+    const ouvre = (id, adm) => G(`(()=>{const x=S.parc.find(b=>b.id==='${id}');ui.admin=${adm};ui.dossier=x.dossier;select(x.id,true);ui.tab='suivi';render()})()`), ecrit = async (k, t) => { await p.fill(`[data-cons="${k}"]`, t); await p.keyboard.press('Tab'); await p.waitForTimeout(80); };
+    await ouvre('b8', false); v.push(await p.evaluate(() => !document.querySelector('#consc input,#consc [data-consdel],#consc [data-consadd]') && !!document.querySelector('#consc svg') && document.querySelectorAll('#consc table tbody tr').length === 8));
+    await ouvre('b11', true); const an = await G('consY()');
+    await p.click('[data-consadd]'); await p.waitForTimeout(80); v.push(await p.evaluate(a => document.activeElement.dataset.cons === a + ':e', an));
+    await ecrit(an + ':e', '3,2 MWh'); await ecrit(an + ':x', '2 400 L'); v.push(await G(`(()=>{const c=cur().cons[0];return cur().cons.length===1&&c.a===${an}&&c.e===3200&&c.x===23928})()`));
+    await ecrit(an + ':e', 'beaucoup'); v.push(await G(`cur().cons[0].e===3200`) && /non compris/.test(await p.$eval('#toast', e => e.textContent)) && (await p.inputValue(`[data-cons="${an}:e"]`)).replace(/\D/g, '') === '3200');
+    await p.click('[data-constk]'); await p.waitForTimeout(80); v.push(await G(`cur().con===Math.round(consAn(cur())[0].c)`));
+    await ecrit(an + ':x', '30000'); v.push(await G(`cur().con===Math.round(33200/cur().surf)`));
+    await p.waitForTimeout(850); await p.click(`[data-consdel="${an}"]`); await p.waitForTimeout(80); v.push(await G(`!cur().cons.length`) && !await p.$('#consc svg'));
+    await p.waitForTimeout(850); await p.click('#undobtn'); await p.waitForTimeout(120); v.push(await G(`cur().cons.length===1&&cur().cons[0].x===30000`));
+    await G(`(()=>{const x=S.parc.find(b=>b.id==='b8');ui.dossier=x.dossier;select('b8',true);ui.tab='trav';render()})()`); await p.selectOption('[data-consrefs]', '2019'); await p.waitForTimeout(80);
+    v.push(await G(`(()=>{const r=consAn(cur()).find(x=>x.a===2019);return cur().conRef===Math.round(r.cc||r.c)&&refDe(cur()).a===2019})()`));
+    results.push(['Consommations à l\'écran : ajout d\'une année, unités, refus d\'un texte, valeur de la fiche qui suit, suppression annulable, année de référence, lecture seule', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
+    const w = [], [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.evaluate(() => { window.__G('exportXlsx()'); })]), x64 = require('fs').readFileSync(await d.path()).toString('base64');
+    const r = await p.evaluate(async b64 => { window.__f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'export.xlsx'); return window.__G(`(async()=>{const o={},B=id=>S.parc.find(x=>x.id===id),t0=JSON.stringify(S.parc.map(b=>b.cons));
+      S.parc.forEach(b=>{b.cons=[]});await readImport(window.__f);o.pv=$('ximpprev').innerText;applyImport();o.rt=JSON.stringify(S.parc.map(b=>b.cons))===t0;
+      const k=XLSX.utils.book_new();XLSX.utils.book_append_sheet(k,XLSX.utils.aoa_to_sheet([['ref_batiment','annee','electricite_kWh','gaz_kWh_PCS','reseau_chaleur_kWh','autre_combustible_kWh'],['b1',2025,58000,'700 MWh','',''],['b11',2024,3200,'','','2400 L'],['b11',2023,'','','','abc'],['zz',2024,1,'','',''],['b1',2099,1,'','','']]),'Conso énergie');
+      await readImport(new File([XLSX.write(k,{type:'array',bookType:'xlsx'})],'main.xlsx'));o.pv2=$('ximpprev').innerText;const n=B('b1').cons.length;applyImport();o.n=B('b1').cons.length===n;o.g=B('b1').cons.find(x=>x.a===2025).g;o.x=(B('b11').cons.find(x=>x.a===2024)||{}).x;return o})()`); }, x64);
+    w.push(r.rt, /36 années de consommation|37 années de consommation/.test(r.pv), r.n, r.g === 700000, r.x === 23928, /« zz » introuvable/.test(r.pv2), /année « 2099 »/.test(r.pv2), /« abc » non compris/.test(r.pv2));
+    results.push(['Consommations dans Excel : aller-retour sans perte, unités et erreurs d\'un fichier rempli à la main', w.every(x => x === true) && !e2.length ? true : JSON.stringify([w, r, e2])]);
     await ctx.close();
   }
   // Partir de zéro : dossiers supprimés un à un, page de départ, annulation, premier import, exemple
