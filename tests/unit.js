@@ -285,7 +285,7 @@ const { chromium, open } = require('./lib');
       const b = clone(S.parc.find(x => scnSets(x).length === 3)), I = x => ppiItems([x]).map(y => y.t.id).sort().join(), sets = scnSets(b), base = I(b), R = {};
       sets.forEach(x => { const c = clone(b); c.scn = x.k; R[x.k] = I(c) === effIds(x.ids).filter(id => costTot(costLines(c, [id])).ttc > 0).sort().join(); });
       const n = normB({ ...clone(b), scn: 'glo' }), n2 = normB({ ...clone(b), scn: 'tout' }), d = clone(b); d.scn = 'glo'; d.dpe = 'A'; d.con = 40;
-      return (sets.every(x => R[x.k]) && base === I({ ...clone(b), scn: '' }) && n.scn === 'glo' && n2.scn === '' && (scnSets(d).some(x => x.k === 'glo') || I(d) === I({ ...d, scn: '' })) && BAT_COLS.some(([h, k]) => h === 'scenario_travaux' && k === 'scn') && Object.keys(SCN_X).join() === 'min,cib,glo')
+      return (sets.every(x => R[x.k]) && base === I({ ...clone(b), scn: '' }) && n.scn === 'glo' && n2.scn === '' && (scnSets(d).some(x => x.k === 'glo') || I(d) === I({ ...d, scn: '' })) && BAT_COLS.some(([h, k]) => h === 'scenario_travaux' && k === 'scn') && Object.keys(SCN_X).join() === 'min,cib,glo,hors')
         || JSON.stringify([R, base, n.scn, n2.scn, I(d)]);
     });
     t('comparateur de scénarios : cartes, barres du coût sur 30 ans, bouton « Simuler » qui coche les travaux', () => {
@@ -294,6 +294,41 @@ const { chromium, open } = require('./lib');
       document.querySelector('[data-scn="cib"]').click(); const ids = ui.sim[b.id].slice().sort().join(), on = document.querySelector('#scn li.on')?.dataset.k, sim = !!document.getElementById('simres'), ck = [...document.querySelectorAll('[data-tv]')].filter(x => x.checked).length;
       ui.sim[b.id] = sv || []; ui.tab = t0; select(b0); drawFiche();
       return (n === 4 && br === 4 && w && ids === scnSets(b).find(x => x.k === 'cib').ids.sort().join() && on === 'cib' && sim && ck === ids.split(',').length) || JSON.stringify([n, br, w, ids, on, sim, ck]);
+    });
+    t('bâtiment hors du plan (vente, démolition) : aucun travail programmé, gardé à la sauvegarde, signalé dans le calendrier', () => {
+      const B = inDos(), b = B.find(x => ppiItems([x]).length), sv = b.scn, a0 = ui.admin, n0 = ppiItems(B).length; b.scn = 'hors';
+      const n1 = ppiItems(B).length, nb = normB(clone(b)).scn; ui.admin = true; drawPPI(); const r = [...document.querySelectorAll('#ppi .fr tbody tr')].find(x => x.querySelector(`[data-pb="${b.id}"]`)), sel = r && r.querySelector('select').value, tx = r ? r.textContent : '';
+      ui.admin = false; drawPPI(); const cl = $('ppi').textContent, noSel = !document.querySelector('#ppi [data-ps]'); b.scn = sv; ui.admin = a0; drawPPI();
+      return (n0 > n1 && nb === 'hors' && sel === 'hors' && /hors du plan/.test(tx) && cl.includes(`Hors du plan : ${b.nom}.`) && noSel) || JSON.stringify([n0, n1, nb, sel, tx, noSel]);
+    });
+    t('calendrier des travaux : chaque opération du plan une fois par année, famille de travaux, montant dans la bulle, total par année', () => {
+      const B = inDos(), cfg = { budget: 700000, n: 4, an0: 2027 }, P = ppiPlan(B, cfg.budget, cfg.n), x = document.createElement('div'); x.innerHTML = friseHTML(B, P, cfg);
+      const n = P.Y.reduce((a, y) => a + y.items.length, 0) + P.hors.length, op = [...x.querySelectorAll('.op')], N = s => s.replace(/\u00a0/g, ' ');
+      const th = [...x.querySelectorAll('thead th')].slice(1).map(e => e.firstChild.textContent).join(), x2 = document.createElement('div'); x2.innerHTML = friseHTML(B, ppiPlan(B, 1600000, 4), { budget: 1600000, n: 4, an0: 2027 }); const tr = [...x2.querySelectorAll('.op')].find(o => / 2\/\d$/.test(N(o.textContent)));
+      const col = P.Y.every((y, i) => [...x.querySelectorAll('tbody tr')].reduce((a, r) => a + r.children[i + 1].querySelectorAll('.op').length, 0) === y.items.length);
+      return (P.hors.length > 0 && op.length === n && col && th === '2027,2028,2029,2030,Après' && op.every(o => /k[sea]$/.test(o.className) && /€ TTC/.test(o.dataset.tip)) && !!tr && /tranche 2\/\d sur/.test(tr.dataset.tip) && typT({ ind: 'gc' }) === 's' && typT({ ind: 'inf' }) === 'a' && typT({ ind: 'dep' }) === 'e') || JSON.stringify([n, op.length, col, th, !!tr]);
+    });
+    t('effet du plan : courbes CO₂, facture et indice, repère national 2030 (56 à 37 Mt, −34 %), tonnes évitées cumulées', () => {
+      const B = inDos(), cfg = { budget: 1600000, n: 4, an0: 2027 }, P = ppiPlan(B, cfg.budget, cfg.n), E = ppiEffect(B, P), x = document.createElement('div'), N = s => s.replace(/[\u00a0\u202f]/g, ' '); x.innerHTML = courbesHTML(B, E, cfg);
+      const c = [...x.querySelectorAll('.crv>div')], h = c.map(d => d.querySelector('h4').textContent).join(), t0 = N(c[0].textContent), L = E.rows.length, cu = E.rows.slice(0, -1).reduce((a, r) => a + E.e0.co2 - r.co2, 0);
+      const dots = c.every(d => d.querySelectorAll('circle').length === L + 1 && d.querySelectorAll('rect[data-tip]').length === L + 1 && d.querySelector('svg').getAttribute('aria-label').includes('2030'));
+      const txt = t0.includes(N(`${fmt(E.e0.co2)} → ${fmt(E.rows[L - 1].co2)} t`)) && t0.includes(N(`${fmt(cu)} t évitées d'ici fin 2030`)) && /Repère national 2030 \(−34 %\) atteint après les travaux de 20(27|28|29|30)/.test(t0);
+      const y = document.createElement('div'); y.innerHTML = courbesHTML(B, ppiEffect(B, ppiPlan(B, 1, 3)), { budget: 1, n: 3, an0: 2027 });
+      return (c.length === 3 && h === "CO₂ émis par an,Facture d'énergie par an,Indice de priorité moyen" && dots && txt && /2026-636/.test(x.textContent) && /non atteint par ce plan/.test(y.textContent)) || JSON.stringify([h, dots, txt, t0]);
+    });
+    t('plan de travaux : vue par bâtiment ou par année, scénario choisi dans le calendrier, nom du bâtiment vers sa fiche', () => {
+      const B = inDos(), b = B.find(x => scnSets(x).some(y => !y.pre)), a0 = ui.admin, sv = [ui.sel, ui.tab, ui.page, b.scn, ui.ppiV]; ui.admin = true; ui.ppiV = ''; drawPPI(); const V = () => [...document.querySelectorAll('#ppi .ppv')].map(x => x.hidden).join();
+      const v0 = V(); document.querySelector('#ppi [data-pv="an"]').click(); const v1 = V(), pr = document.querySelector('#ppi [data-pv="an"]').getAttribute('aria-pressed'); document.querySelector('#ppi [data-pv="bat"]').click(); const v2 = V();
+      const s0 = document.querySelector(`#ppi [data-ps="${b.id}"]`), k = scnSets(b).find(y => !y.pre).k; s0.value = k; s0.dispatchEvent(new Event('change', { bubbles: true })); const ok = b.scn === k; b.scn = sv[3]; drawPPI();
+      document.querySelector(`#ppi [data-pb="${b.id}"]`).click(); const f = ui.sel === b.id && ui.tab === 'trav'; ui.admin = a0; ui.ppiV = sv[4]; ui.tab = sv[1]; select(sv[0]); showPage(sv[2]); changed();
+      return (v0 === 'false,true' && v1 === 'true,false' && v2 === v0 && pr === 'true' && ok && f) || JSON.stringify([v0, v1, v2, pr, ok, f]);
+    });
+    t('obligations et échéances du dossier : un point par bâtiment concerné (ordinateur, 14 bâtiments au plus), sinon les noms repliés', () => {
+      const B = inDos(), big = matchMedia('(min-width:901px)').matches, L = oblParc(B), n = L.reduce((a, x) => a + x[1].length, 0), d0 = S.parc.length; drawObl(); drawEch();
+      const m = document.querySelectorAll('#obl [data-obl]').length, pts = document.querySelectorAll('#obl .pt').length, e = document.querySelectorAll('#ech [data-ech]').length, ge = echGroups(B).reduce((a, g) => a + g.L.length, 0);
+      const t0 = L[0][0], b = L[0][1][0], sv = clone(b.oblOk || {}); b.oblOk = { ...sv, [t0]: '2026-12-01' }; drawObl(); const ok = document.querySelector(`#obl tr[data-t="${CSS.escape(t0)}"] .pt.ok`); const okB = !big || (ok && ok.dataset.obl === b.id && /fait ou sans objet/.test(ok.getAttribute('aria-label'))); b.oblOk = sv;
+      const add = Array.from({ length: 15 }, (_, i) => normB({ nom: 'Essai ' + i, type: 'École', dossier: ui.dossier, surf: 900, an: 1970, niv: 2 })); S.parc.push(...add); drawObl(); const big2 = document.querySelectorAll('#obl .pt').length, fold = document.querySelectorAll('#obl tbody details').length; S.parc.length = d0; drawObl();
+      return (m === n && e === ge && pts === (big ? n : 0) && okB && big2 === 0 && fold > 0) || JSON.stringify([n, m, pts, ge, e, okB, big2, fold]);
     });
     t('effets des travaux lisibles : « con*0.7 » devient « consommation −30 % »', () => {
       const N = s => s.replace(/\u00a0/g, ' '), a = N(effTxt('th=5; con*0.7')), b = N(effTxt('con*0.45; dpe=1')), c = effTxt('');

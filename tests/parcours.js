@@ -95,6 +95,14 @@ async function journey(browser, vp, tag) {
     const v = await page.inputValue('#ppib'); return v === '300000' || `budget ${v} au lieu de 300000`;
   });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
+  await step('télécharger la note de décision (PDF, 2 pages)', async () => {
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#ppid')]), b = fs.readFileSync(await d.path(), 'latin1'), n = (b.match(/\/Type\s*\/Page\b/g) || []).length;
+    return (/^NOTE_DECISION_.+_\d{4}_\d{4}\.pdf$/.test(d.suggestedFilename()) && n >= 2 && n <= 3) || `${d.suggestedFilename()}, ${n} page(s)`;
+  });
+  await step('simuler un scénario depuis le comparateur de la fiche', async () => {
+    await page.click('#ppi [data-pb]'); await page.waitForTimeout(500); await page.click('#scn [data-scn="cib"]'); await page.waitForTimeout(400);
+    const on = await page.$('#scn li.on[data-k="cib"]'), sim = await page.$('#simres'); await page.click('#nl-ppi'); await page.waitForTimeout(300); return (!!on && !!sim) || 'scénario non simulé';
+  });
   await step('ajouter les inspections à son agenda (.ics)', () => download('#icsbtn'));
   await step('depuis le calendrier des inspections, ouvrir la fiche d’un bâtiment', async () => {
     const nom = await text('#insp [data-insp]:visible'); await page.click('#insp [data-insp]:visible'); await page.waitForTimeout(700);
