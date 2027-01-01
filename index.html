@@ -119,6 +119,12 @@ input[type=range]{width:100%;accent-color:var(--mag);height:44px;border:0;paddin
 .sc{text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
 .meter{display:block;height:6px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}.meter i{display:block;height:100%;border-radius:3px}
 .kpi{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 14px}.kpi div{font-size:13px;color:var(--mute)}.kpi b{display:block;font-size:26px;color:var(--ink);line-height:1.1;white-space:nowrap}
+.kpib{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,46%),1fr));gap:10px;margin:0 0 24px}.kpib>div{background:var(--panel);border-radius:12px;padding:12px 14px;line-height:1.35}.kpib b{font-size:24px;margin-bottom:3px}
+@media(max-width:600px){.kpib>div:last-child:nth-child(odd){grid-column:1/-1}}
+/* ordinateur : le plan et la pondération restent visibles pendant qu'on parcourt le classement */
+@media(min-width:901px){.pgrid>div:first-child{position:sticky;top:calc(var(--navh,62px) + 14px)}}
+.todo{list-style:none;margin:0 0 6px;padding:0;border-top:1px solid var(--line)}.todo li{padding:10px 6px;border-bottom:1px solid var(--line);line-height:1.35}.todo b{font-weight:600}.todo small{display:block;color:var(--mute);font-size:13px;margin-top:1px}.todo .tb{display:block;font-size:14px}.todo .tb .link{min-height:24px;padding:0;text-align:left}
+.tg{display:inline-block;font-size:12px;font-weight:700;line-height:20px;border-radius:99px;padding:0 9px;margin:0 8px 2px 0;border:1px solid currentColor;white-space:nowrap}.tg0{background:var(--u);color:#fff;border-color:var(--u)}.tg1{color:var(--u-tx)}.tg2{color:var(--p-tx)}.tg3{color:var(--s-tx)}
 .box{background:var(--panel);border-radius:14px;padding:18px;margin-top:22px}
 .w{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:12px;align-items:center;margin:4px 0}
 .w output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
@@ -234,7 +240,7 @@ footer{font-size:13px;color:var(--mute)}
 </div></section>
 <div class="dosw"><div class="wrap"><div class="dosbar" id="dosbar"></div></div></div>
 
-<section class="band" style="padding-top:0" id="parcband"><div class="wrap grid pgrid">
+<section class="band" id="parcband"><div class="wrap"><div class="kpi kpib" id="kpi"></div></div><div class="wrap grid pgrid">
   <div>
     <div class="map" id="map"></div>
     <div class="bar"><button class="main" id="fly">Rejouer le relevé drone</button><button id="synthbtn">Rapport de synthèse du dossier (PDF)</button><span id="status" class="mute" aria-live="polite"></span></div>
@@ -250,7 +256,7 @@ footer{font-size:13px;color:var(--mute)}
     </div>
   </div>
   <div>
-    <div class="kpi" id="kpi"></div>
+    <div id="todo"></div>
     <h2>Classement du parc</h2>
     <div class="bar adm-only" style="margin:-4px 0 10px"><button class="sm" id="addb2">+ Ajouter un bâtiment</button></div>
     <input type="search" id="rankq" class="hide" placeholder="Rechercher un bâtiment, une adresse, un type…" aria-label="Rechercher dans le classement" aria-controls="rank" style="width:100%;margin:0 0 10px">
@@ -496,6 +502,11 @@ function score(b,m=meas(b)){
 const txc=c=>String(c).replace(/var\(--(s|p|a|u|mag)\)/,'var(--$1-tx)');
 const alTxt=m=>m.ouv>=num(S.config.alerte.ouv)?`fissure de ${fmt(m.ouv,1)} mm`:m.def>=num(S.config.alerte.def)?`flèche de ${fmt(m.def)} mm`:`${m.gc>1?m.gc+" garde-corps absents ou trop bas":"garde-corps absent ou trop bas"} (risque de chute)`;
 const cls=g=>g>=70?["Urgent","var(--u)","#d7263d"]:g>=50?["Prioritaire","var(--p)","#ee8a1f"]:g>=30?["À programmer","var(--a)","#e2bd12"]:["Surveillance","var(--s)","#2b9a5a"];
+/* défauts mesurés qui pèsent le plus dans l'indice (poids du bloc × poids de l'indicateur × note) ; la cause d'une alerte passe en tête ; l'usage du bâtiment n'est pas un défaut */
+const MOT={ouv:m=>`fissures (${fmt(m.ouv,1)} mm)`,def:m=>`déformation (${fmt(m.def)} mm)`,th:m=>`pertes de chaleur (${fmt(m.th)} % des façades)`,inf:()=>"infiltrations",gc:m=>m.gc>1?"garde-corps absents ou trop bas":"garde-corps absent ou trop bas",tdev:m=>`température intérieure (${fmt(m.temp,1)} °C)`,hum:m=>`humidité (${fmt(m.hum)} %)`,co2:m=>`air peu renouvelé (CO₂ ${fmt(m.co2)} ppm)`,cov:()=>"polluants de l'air (COV)",pm25:()=>"particules fines",con:m=>`consommation (${fmt(m.con)} kWh/m²/an)`,dpe:m=>`classe DPE ${DPEL[dpeIdxOf(m)]}`,ale:()=>"aléas naturels"};
+function motifs(b,s,n=2){const C=S.config,ws={P:0,F:0,E:0},A=C.alerte,m=s.m;C.ind.forEach(i=>{if(s.n[i.id]!=null)ws[i.blk]+=num(i.w)});const W={P:num(C.W.p),F:num(C.W.f),E:num(C.W.e)},hot={ouv:m.ouv>=num(A.ouv),def:m.def>=num(A.def),gc:m.gc>0};
+ return C.ind.filter(i=>MOT[i.id]&&s.n[i.id]>=(hot[i.id]?0:5)&&ws[i.blk]).map(i=>({i,c:W[i.blk]*num(i.w)*s.n[i.id]/ws[i.blk]+(s.alerte&&hot[i.id]?1e6:0)})).sort((x,y)=>y.c-x.c).slice(0,n).map(x=>MOT[x.i.id](m))}
+const capit=t=>{t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1)};
 const ranked=()=>inDos().map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G);
 const RAWK=["ouv","def","th","inf","gc","temp","hum","co2","con","cov","pm25"];
 const trig=(t,m,b)=>{const v=RAWK.includes(t.ind)?m[t.ind]:val(t.ind,m,b);if(v==null)return false;return t.op==="<"?v<num(t.seuil):v>=num(t.seuil)};
@@ -546,13 +557,44 @@ $('rankq').addEventListener('input',()=>drawRank());$('addb2').addEventListener(
 function drawRank(){
  const R=ranked().sort((x,y)=>ui.scanned.has(y.b.id)-ui.scanned.has(x.b.id)),done=R.filter(x=>ui.scanned.has(x.b.id));
  const P_=inDos(),urg=done.filter(x=>x.s.G>=70).length,surf=P_.reduce((a,b)=>a+num(b.surf),0),mwh=P_.reduce((a,b)=>a+num(b.con)*num(b.surf),0)/1000,dtN=P_.filter(dtSoumis).length;
- $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u-tx)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div>${(G_=>G_.length?`<div title="${G_.length<P_.length?`Émissions de ${nb(G_.length,'bâtiment','bâtiments')} sur ${P_.length} : énergie de chauffage non renseignée pour les autres`:`Émissions estimées d'après la consommation et l'énergie de chauffage (facteurs du DPE)`}"><b>${fmt(G_.reduce((a,x)=>a+x,0))} t CO₂e</b>émises par an${G_.length<P_.length?` (${G_.length}/${P_.length})`:''}</div>`:'')(P_.map(b=>gesT(b,meas(b))).filter(x=>x!=null))}${(F_=>F_.length?`<div title="Facture estimée d'après la consommation et le prix TTC du kWh de l'énergie de chauffage (Paramètres), hors abonnement${F_.length<P_.length?` ; ${F_.length} bâtiments sur ${P_.length}, énergie ou prix non renseigné pour les autres`:''}"><b>${fmt(Math.round(F_.reduce((a,x)=>a+x,0)/1000))} k€</b>de facture énergétique par an${F_.length<P_.length?` (${F_.length}/${P_.length})`:''}</div>`:'')(P_.map(b=>factOf(b,meas(b))).filter(x=>x!=null))}${(S9=>{if(!S9.length)return '';const e=S9.reduce((a,x)=>a+(x.eco||0),0);return `<div title="Température moyenne mesurée en hiver au-dessus de la limite de 19 °C (code de l'énergie, art. R. 241-26) : ${esc(S9.map(x=>x.b.nom+' '+fmt(x.t,1)+' °C').join(' ; '))}. Économie estimée à 7 % de la facture par degré en moins.">${e>0?`<b>${fmt(Math.round(e/1000))} k€</b>par an sans travaux en chauffant à 19 °C (${S9.length} bât.)`:`<b>${S9.length}</b>${S9.length>1?"bâtiments chauffés":"bâtiment chauffé"} au-dessus de 19 °C`}</div>`})(P_.map(b=>sob19(b)).filter(Boolean))}<div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>${(X=>(X.vr.length?`<div title="${esc(X.vr.join(' ; '))}"><b style="color:var(--u-tx)">${X.vr.length}</b>${X.vr.length>1?"vérifications":"vérification"} en retard</div>`:'')+(X.dx.length?`<div title="${esc(X.dx.join(' ; '))}"><b style="color:var(--u-tx)">${X.dx.length}</b>DPE à refaire</div>`:''))(retards(P_))}`;
+ $('kpi').innerHTML=`<div><b>${done.length}/${P_.length}</b>bâtiments relevés</div><div><b style="color:var(--u-tx)">${urg}</b>en urgence</div><div><b>${fmt(surf)} m²</b>surface du parc</div><div><b>${fmt(mwh)} MWh</b>consommés par an</div>${(G_=>G_.length?`<div title="${G_.length<P_.length?`Émissions de ${nb(G_.length,'bâtiment','bâtiments')} sur ${P_.length} : énergie de chauffage non renseignée pour les autres`:`Émissions estimées d'après la consommation et l'énergie de chauffage (facteurs du DPE)`}"><b>${fmt(G_.reduce((a,x)=>a+x,0))} t CO₂e</b>émises par an${G_.length<P_.length?` (${G_.length}/${P_.length})`:''}</div>`:'')(P_.map(b=>gesT(b,meas(b))).filter(x=>x!=null))}${(F_=>F_.length?`<div title="Facture estimée d'après la consommation et le prix TTC du kWh de l'énergie de chauffage (Paramètres), hors abonnement${F_.length<P_.length?` ; ${F_.length} bâtiments sur ${P_.length}, énergie ou prix non renseigné pour les autres`:''}"><b>${fmt(Math.round(F_.reduce((a,x)=>a+x,0)/1000))} k€</b>de facture énergétique par an${F_.length<P_.length?` (${F_.length}/${P_.length})`:''}</div>`:'')(P_.map(b=>factOf(b,meas(b))).filter(x=>x!=null))}<div title="Bâtiments tertiaires de 1 000 m² ou plus : objectif −40 % de consommation en 2030"><b>${dtN}</b>soumis au décret tertiaire</div>`;
  const sq=$('rankq'),q=deacc((sq&&!sq.classList.toggle('hide',P_.length<8)?sq.value:'').trim()),vis=x=>!q||deacc([x.b.nom,x.b.adresse,x.b.type,x.b.client].join(' ')).includes(q),nv=R.filter(vis).length;
  $('rankn').textContent=q?(nv?nb(nv,'bâtiment trouvé','bâtiments trouvés'):'Aucun bâtiment ne correspond à « '+sq.value.trim()+' »'):'';
- const IF=iforest();$('rank').innerHTML=R.map((x,i)=>{if(!vis(x))return '';const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?(alertCov(x.b,x.s.m).ok?' · alerte traitée, contrôle à faire':' · alerte sécurité'):''}${ok&&!lastDrone(x.b)?' · sans relevé drone':''}${ok&&(IF[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small><span class="meter"><i style="width:${ok?x.s.G:0}%;background:${c}"></i></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
+ const IF=iforest(),MO=R.map(x=>capit(motifs(x.b,x.s).join(', ')));$('rank').innerHTML=R.map((x,i)=>{if(!vis(x))return '';const ok=ui.scanned.has(x.b.id),[l,c]=cls(x.s.G);return `<li class="row ${x.b.id===ui.sel?'sel':''}" data-id="${esc(x.b.id)}" tabindex="0"><span class="num" style="background:${ok?c:'var(--bat)'}${ok?(c==='var(--u)'?';color:#fff':''):';color:var(--ink)'}">${i+1}</span><span class="nm">${esc(x.b.nom)}<small>${esc(x.b.type)} · ${ok?l:'en attente du relevé'}${x.s.alerte&&ok?(alertCov(x.b,x.s.m).ok?' · alerte traitée, contrôle à faire':' · alerte sécurité'):''}${ok&&!lastDrone(x.b)?' · sans relevé drone':''}${ok&&(IF[x.b.id]||0)>0.6?'<span class="atyp" title="Profil inhabituel dans le parc (Isolation Forest)">atypique</span>':''}</small>${ok?`<small>${esc(MO[i]||"Aucun défaut marqué")}</small>`:''}<span class="meter"><i style="width:${ok?x.s.G:0}%;background:${c}"></i></span></span><span class="sc">${ok?fmt(x.s.G):'–'}</span></li>`}).join('');
  $('rank').querySelectorAll('.row').forEach(r=>{r.onclick=()=>select(r.dataset.id,true);r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r.dataset.id,true);$('fnom')?.focus({preventScroll:true})}}});
 }
 
+/* « À traiter en priorité » (page Parc et rapport de synthèse) : ce qui presse dans le dossier, d'après les alertes, les dates de vérification saisies, les DPE, les échéances et les températures mesurées.
+   lv : 0 danger ; 1 en retard ou déjà obligatoire ; 2 à prévoir dans les 6 mois ; 3 économie sans travaux ou relevé manquant. go : où mène le clic */
+function todoList(B,td=today()){const out=[],plus=n=>isoD(addMo(new Date(td+"T12:00:00"),n)),s6=plus(6),s3=plus(3),low=t=>t.charAt(0).toLowerCase()+t.slice(1),
+  add=(lv,tg,d,t,x,L,go,sec)=>out.push({lv,tg,d,t,x,L,go,sec});
+ const R=B.map(b=>({b,s:score(b)})).sort((x,y)=>y.s.G-x.s.G),G=(f,...a)=>{const L=R.filter(f).map(x=>x.b);if(L.length)add(a[0],a[1],a[2],a[3],typeof a[4]==="function"?a[4](L):a[4],L,a[5],a[6])};
+ R.forEach(({b,s})=>{if(s.alerte){const cv=alertCov(b,s.m);cv.ok?add(1,"À contrôler","","Vérifier la mise en sécurité",`travaux réalisés le ${frDate(cv.d)}, à confirmer par un relevé de contrôle`,[b],"top"):add(0,"Danger","","Mettre en sécurité",`${alTxt(s.m)} ; avis d'alerte à remettre au propriétaire : dans la fiche`,[b],"top")}
+  const v=verifList(b).filter(x=>x.d&&x.nx<=td).sort((x,y)=>x.nx.localeCompare(y.nx));
+  if(v.length)add(1,"En retard",v[0].nx,v.length>1?`${v.length} vérifications périodiques en retard`:v[0].lab,v.length>1?v.map(x=>`${low(x.lab)} (${frDate(x.nx)})`).join(", "):`prévue le ${frDate(v[0].nx)}`,[b],"verif")});
+ G(({b})=>(v=>v&&v.exp)(dpeVal(b,td)),1,"Expiré","","DPE à refaire","avant une vente ou une nouvelle location","dpe","ech");
+ G(({b,s})=>(c=>c&&c.past)(decence(b,dpeIdxOf(s.m),td)),1,"Obligatoire","","Logement classé G : plus de nouveau bail sans travaux","non décent depuis le 1er janvier 2025 s'il est loué","trav","ech");
+ G(({b})=>(x=>x&&x.k==="oui")(bacs(b,td))&&!doneIds(b).includes("t14"),1,"Obligatoire","","Pilotage automatique du chauffage (décret BACS)",`obligatoire depuis le 1er janvier ${td>="2030-01-01"?"2030 au-delà de 70":"2025 au-delà de 290"}\u00a0kW`,"trav","ech");
+ const M=new Map();echeances(B,td).forEach(x=>{if(x.d>s6)return;const k=x.d+"|"+x.t;if(!M.has(k))M.set(k,[]);M.get(k).push(x)});
+ M.forEach(L=>add(2,`Avant le ${frDate(L[0].d)}`,L[0].d,L[0].t,L.length===1?L[0].txt:"",L.map(x=>x.b),"ech","ech"));
+ {const I=R.filter(x=>!x.s.alerte&&lastDrone(x.b)).map(x=>({b:x.b,n:nextInsp(x.b,x.s)})).filter(x=>x.n.d<=s3).sort((x,y)=>x.n.d.localeCompare(y.n.d));
+  if(I.length)add(2,I[0].n.d<=td?"Maintenant":`Avant le ${frDate(I[0].n.d)}`,I[0].n.d,"Prochain relevé drone","date conseillée selon la classe du bâtiment",I.map(x=>x.b),"top","insp")}
+ {const S9=R.map(x=>sob19(x.b,x.s.m)).filter(Boolean),e=S9.reduce((a,x)=>a+(x.eco||0),0);
+  if(S9.length)add(3,"Sans travaux","",e>=100?`Chauffer à 19\u00a0°C : environ ${eurR(e)} économisés par an`:"Ramener le chauffage à 19\u00a0°C",S9.map(x=>fmt(x.t,1)+"\u00a0°C").join(", ")+" mesurés en hiver",S9.map(x=>x.b),"t19","obl")}
+ G(({b})=>!lastDrone(b),3,"À programmer","","Premier relevé drone","indice calculé sur des valeurs saisies, pas encore mesurées","top","insp");
+ return out.sort((x,y)=>x.lv-y.lv||(x.d||"9").localeCompare(y.d||"9"))}
+function goTodo(x,id){if(!id){showPage('ppiband');const h=$(x.sec)?.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});h.scrollIntoView({block:'start'})}return}
+ if(x.go==="ech"){goEch(id,x.t);return}if(x.go==="t19"){goObl(id,"Température de chauffage limitée à 19\u00a0°C");return}
+ ui.tab=x.go==="verif"||x.go==="trav"?'trav':'syn';select(id,true);
+ const f=x.go==="verif"?$('verifc'):x.go==="dpe"?document.querySelector('#fleft [data-f="dpe"]'):null;if(x.go==="verif"&&$('verifd'))$('verifd').open=true;
+ if(f){f.scrollIntoView({block:x.go==="dpe"?'center':'start'});const t=x.go==="dpe"?f:f.querySelector('summary');t&&t.focus({preventScroll:true})}else $('fnom')?.focus({preventScroll:true})}
+const TODO_N=5;
+function drawTodo(){const el=$('todo');if(!el)return;const B=inDos();if(B.length<2){el.innerHTML='';return}
+ const L=todoList(B.filter(b=>ui.scanned.has(b.id))),all=ui.todoAll===ui.dossier,X=all?L:L.slice(0,TODO_N);
+ const bl=(x,i)=>x.L.length>3?`<button class="link" data-todo="${i}" title="${esc(x.L.map(b=>b.nom).join(', '))}">${x.L.length===B.length?"Tous les bâtiments":x.L.length+" bâtiments"}</button>`:x.L.map(b=>`<button class="link" data-todo="${i}" data-tb="${esc(b.id)}">${esc(b.nom)}</button>`).join(', ');
+ el.innerHTML=`<h2>À traiter en priorité${L.length?` <span class="mute" style="font-size:17px;font-weight:600">(${L.length})</span>`:''}</h2>${L.length?`<ol class="todo">${X.map((x,i)=>`<li><span class="tg tg${x.lv}">${esc(x.tg)}</span><b>${esc(x.t)}</b><span class="tb">${bl(x,i)}</span>${x.x?`<small>${esc(capit(x.x))}</small>`:''}</li>`).join('')}</ol>${L.length>TODO_N?`<button class="link" id="todomore" aria-expanded="${all}">${all?'Réduire la liste':`Voir les ${L.length-TODO_N} autres`}</button>`:''}`:'<p class="mute">Aucune alerte, aucune vérification en retard et aucune échéance dans les 6 mois.</p>'}<div style="height:22px"></div>`;
+ el.querySelectorAll('[data-todo]').forEach(t=>t.onclick=()=>goTodo(X[+t.dataset.todo],t.dataset.tb));
+ if($('todomore'))$('todomore').onclick=()=>{ui.todoAll=all?null:ui.dossier;drawTodo();$('todomore').focus({preventScroll:true})}}
 /* ---------- fiche ---------- */
 const inp=(f,v,type="text",extra="")=>`<input data-f="${f}" type="${type}" value="${esc(v)}" ${type==="number"?'step="any"':''} ${extra}>`;
 function drawFiche(){
@@ -1024,7 +1066,7 @@ function render0(){
  document.body.classList.toggle('client',!!ui.client);
  {const v=new Date(document.lastModified),C=S.config;$('foot').innerHTML=`<p style="margin:0 0 8px">${esc(C.societe)} · ${esc(C.sousTitre)}. Bâtiments et mesures d'exemple.${isNaN(v)?'':' Version du '+v.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.'}${C.contact?' Contact : '+esc(C.contact)+'.':''}</p>
  <details class="small"><summary style="cursor:pointer">Données personnelles et mentions</summary><p style="margin:6px 0 0">Ce site ne dépose aucun cookie et ne mesure pas l'audience. ${ui.mode==="shared"?"Les données sont enregistrées dans l'espace partagé de l'équipe.":ui.client?"Les données affichées viennent du lien reçu : elles ne sont enregistrées nulle part.":"Les données saisies restent dans ce navigateur ; une sauvegarde se télécharge dans « Paramètres »."} Les images du drone sont floutées (visages, plaques) avant diffusion, conformément au RGPD. Seules l'adresse et les coordonnées des bâtiments (jamais leur nom ni le client) sont envoyées aux services publics consultés (Base adresse nationale, Géorisques, ADEME, IGN, BRGM) et à Open-Meteo pour la météo du vol. Éditeur : ${esc(C.societe)}${C.contact?' ('+esc(C.contact)+')':''}. Hébergement : GitHub Pages (GitHub Inc.).</p></details>`}
- applyPage();syncW();drawMap();drawRank();drawPPI();drawInsp();drawObl();drawEch();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
+ applyPage();syncW();drawMap();drawRank();drawTodo();drawPPI();drawInsp();drawObl();drawEch();drawObj();drawFiche();drawAdmin();drawExplain();drawDocs();
  const b=cur(),sig=b?JSON.stringify([b.L,b.P,b.niv,b.des,S.config.alerte.ouv,b.fac,b.annee,b.type,!!b.site,planDoc(b)?.id]):'';if(b?.id!==lastB||sig!==lastSig){lastB=b?.id;lastSig=sig;build3D()}
 }
 
@@ -1054,13 +1096,13 @@ function doSave(){if(!docRef){try{localStorage.setItem(LSK,JSON.stringify(S));se
 let anim=null;
 function fly(){
  const order=inDos().map(b=>b.id).sort((a,b)=>{const A=center(S.parc.find(x=>x.id===a)),B=center(S.parc.find(x=>x.id===b)),ra=A[1]<240?0:1,rb=B[1]<240?0:1;return ra-rb||(ra?B[0]-A[0]:A[0]-B[0])});
- ui.scanned=new Set(S.parc.filter(b=>b.dossier!==ui.dossier).map(b=>b.id));drawMap();drawRank();
+ ui.scanned=new Set(S.parc.filter(b=>b.dossier!==ui.dossier).map(b=>b.id));drawMap();drawRank();drawTodo();
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ui.scanned=new Set(S.parc.map(b=>b.id));render();return}
  const pts=[[760,455],...order.map(id=>center(S.parc.find(x=>x.id===id))),[760,455]];let seg=0,t0=null;
  $('status').textContent="Relevé en cours : LiDAR + caméra thermique…";$('fly').disabled=true;
  const step=ts=>{const d=$('drone');if(!d){$('fly').disabled=false;return}d.style.display='';if(t0===null)t0=ts;const a=pts[seg],c=pts[seg+1],L=Math.hypot(c[0]-a[0],c[1]-a[1])||1,k=Math.min(1,(ts-t0)*0.3/L);
   d.setAttribute('transform',`translate(${a[0]+(c[0]-a[0])*k} ${a[1]+(c[1]-a[1])*k})`);
-  if(k>=1){if(seg<order.length){ui.scanned.add(order[seg]);drawMap();drawRank();$('status').textContent=`Relevé : ${inDos().filter(b=>ui.scanned.has(b.id)).length}/${inDos().length} bâtiments`}
+  if(k>=1){if(seg<order.length){ui.scanned.add(order[seg]);drawMap();drawRank();drawTodo();$('status').textContent=`Relevé : ${inDos().filter(b=>ui.scanned.has(b.id)).length}/${inDos().length} bâtiments`}
    seg++;t0=ts;if(seg>=pts.length-1){$('status').textContent="Relevé terminé : maquettes 3D et classement à jour.";$('fly').disabled=false;drawMap();return}}
   anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);
 }
@@ -1704,6 +1746,8 @@ async function makeSynth(){if(!await needLib('pdf'))return;const K=pdfKit(),doc=
  const sc=(W-2*M)*0.66/800,h=480*sc,y0=K.y,X=M+(W-2*M)*0.17;doc.setFillColor(238,240,234);doc.rect(X,y0,800*sc,h,'F');doc.setFillColor(214,216,210);doc.rect(X,y0+220*sc,800*sc,34*sc,'F');doc.rect(X+390*sc,y0,34*sc,h,'F');
  R.forEach((x,i)=>{const[rx,ry,rw,rh]=rectOf(x.b);doc.setFillColor(...K.rgb(cls(x.s.G)[2]));doc.rect(X+rx*sc,y0+ry*sc,rw*sc,rh*sc,'F');doc.setFillColor(255,255,255);doc.circle(X+(rx+16)*sc,y0+(ry+16)*sc,3,'F');doc.setTextColor(21,21,21);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(String(i+1),X+(rx+16)*sc,y0+(ry+16)*sc+1.1,{align:'center'})});K.y=y0+h+8;
  K.tbl(["Rang","Bâtiment","Type","Indice","Classe","Prochaine inspection","Travaux préconisés (TTC)"],R.map((x,i)=>[String(i+1),x.b.nom+(x.s.alerte?" (alerte)":""),x.b.type,String(Math.round(x.s.G)),cls(x.s.G)[0],nextInsp(x.b,x.s).txt,eur(costs[i])]).concat([["","Total","","","","",eur(tot)]]),{columnStyles:{0:{halign:'right',cellWidth:12},3:{halign:'right'},5:{halign:'right'},6:{halign:'right'}},didParseCell:d=>{if(d.section==='body'&&d.row.index===R.length)d.cell.styles.fontStyle='bold'}});
+ {const TD=todoList(R.map(x=>x.b));if(TD.length){K.title("À traiter en priorité");K.para("Ce qui presse dans le dossier : alertes, retards, obligations déjà en vigueur, échéances des 6 prochains mois et économies possibles sans travaux.",9.5);K.y+=1;
+  K.tbl(["Quand","Action","Bâtiments","Précision"],TD.map(x=>[x.tg,x.t,x.L.length===R.length?"tous les bâtiments":x.L.map(b=>b.nom).join(", "),x.go==="top"&&x.lv===0?alTxt(score(x.L[0]).m):x.x]),{columnStyles:{0:{cellWidth:30,fontStyle:'bold'},1:{cellWidth:52},2:{cellWidth:45}}})}}
  {const AL=R.filter(x=>x.s.alerte);if(AL.length){K.title("Alertes sécurité");K.para(`${nb(AL.length,"bâtiment")} au-delà des seuils de sécurité : mesures conservatoires à prendre sans attendre les travaux (balisage, interdiction d'accès, protection provisoire, avis d'un bureau d'études). Un avis d'une page par bâtiment peut être remis au propriétaire depuis sa fiche.`,9.5);K.y+=1;
   K.tbl(["Bâtiment","Motif","Désordres en cause"],AL.map(x=>[x.b.nom,alTxt(x.s.m)+((cv=>cv.ok?` (traitée par travaux le ${frDate(cv.d)}, contrôle à faire)`:"")(alertCov(x.b,x.s.m))),alertDes(x.b).map(d=>(d.t==="fissure"?`fissure ${fmt(d.ouv,1)} mm`:d.t==="deformation"?`flèche ${fmt(d.def)} mm`:`garde-corps ${num(d.h)>0?fmt(d.h,2)+" m":"absent"}`)+" ("+locTxt(x.b,d)+")").join("\n")]),{columnStyles:{0:{cellWidth:45,fontStyle:'bold'},1:{cellWidth:55}}})}}
  {const OL=oblParc(R.map(x=>x.b));if(OL.length){K.title("Obligations réglementaires à vérifier");K.para(`Diagnostics et démarches imposés par un texte, selon l'usage des bâtiments et les travaux préconisés ; le détail et les références sont dans le rapport de chaque bâtiment. Textes vérifiés au ${frDate(REG_DATE)}.`,9.5);K.y+=1;

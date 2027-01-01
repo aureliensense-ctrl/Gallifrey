@@ -741,10 +741,30 @@ const { chromium, open } = require('./lib');
     t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
       const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
       const c = clone(b); c.verif = {}; c.dpeD = '2024-02-01'; const X = retards([b, c], '2026-12-26');
-      const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}), od = [e.dpe, e.dpeD]; ui.dossier = e.dossier; const k0 = (drawRank(), $('kpi').textContent);
-      e.verif = { elec: '2025-01-10' }; e.dpe = 'C'; e.dpeD = '2017-03-02'; drawRank(); const k1 = $('kpi').textContent; e.verif = ov; e.dpe = od[0]; e.dpeD = od[1]; drawRank();
-      if (/en retard|DPE à refaire/.test(k0) || !/1vérification en retard/.test(k1) || !/1DPE à refaire/.test(k1)) return JSON.stringify([k0, k1]);
+      const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}), od = [e.dpe, e.dpeD]; ui.dossier = e.dossier; const k0 = (drawTodo(), $('todo').textContent);
+      e.verif = { elec: '2025-01-10' }; e.dpe = 'C'; e.dpeD = '2017-03-02'; drawTodo(); const k1 = $('todo').textContent; e.verif = ov; e.dpe = od[0]; e.dpeD = od[1]; drawTodo();
+      if (/En retard|DPE à refaire/.test(k0) || !/En retardVérification des installations électriques/.test(k1) || !/ExpiréDPE à refaire/.test(k1)) return JSON.stringify([k0, k1]);
       return (X.vr.length === 1 && /^vérification des installations électriques \(.+, prévue le 10\/01\/2026\)$/.test(X.vr[0]) && X.dx.length === 1 && /expiré depuis le 31\/12\/2022/.test(X.dx[0])) || JSON.stringify(X);
+    });
+    t('À traiter en priorité : dangers d\'abord, puis retards, échéances à 6 mois et gains sans travaux ; rien d\'inutile', () => {
+      const L0 = B => todoList(B, '2027-01-01').map(x => [x.lv, x.tg, x.t, x.L.length]);
+      const a = clone(S.parc.find(b => b.nom === 'Résidence Pasteur')), c = clone(S.parc.find(b => b.type === 'Bureaux')); [a, c].forEach(b => { b.pch = null; b.pk = null; b.verif = {} });
+      c.verif = { elec: '2025-06-01', vent: '2025-06-01', ext: '2026-03-10' }; c.temp = 21; const r = L0([c, a]);
+      const ok1 = r[0][0] === 0 && r[0][2] === 'Mettre en sécurité' && r[1][0] === 1 && /^2 vérifications périodiques en retard$/.test(r[1][2]) && r.some(x => x[1] === 'Avant le 10/03/2027' && /extincteurs/.test(x[2])) && r[r.length - 1][0] === 3 && /^Chauffer à 19/.test(r[r.length - 1][2]);
+      const e = clone(c); e.verif = {}; e.temp = 19; e.surf = 400; e.hist = [{ id: 'h', d: '2026-12-01', t: 'Inspection drone', txt: '' }]; e.des = []; const r2 = L0([e]);
+      const g = clone(e); g.hist = []; const r3 = L0([g]);
+      return (ok1 && r.every((x, i) => !i || x[0] >= r[i - 1][0]) && !r2.length && r3.length === 1 && r3[0][2] === 'Premier relevé drone') || JSON.stringify([r, r2, r3]);
+    });
+    t('À traiter en priorité : un clic ouvre la fiche au bon endroit, un groupe ouvre le plan de travaux', () => {
+      const e = S.parc.find(x => x.type === 'École'), ov = clone(e.verif || {}); ui.dossier = e.dossier; e.verif = { elec: '2025-01-10' }; drawTodo();
+      const b = [...document.querySelectorAll('#todo [data-tb]')].find(x => /installations électriques/.test(x.closest('li').textContent)); b.click();
+      const ok1 = ui.sel === e.id && ui.tab === 'trav' && $('verifd').open; e.verif = ov; goTodo({ sec: 'obl' }); const ok2 = ui.page === 'ppiband'; ui.tab = 'syn'; drawFiche(); drawTodo(); showPage('parcband');
+      return (ok1 && ok2) || JSON.stringify([ok1, ok2, ui.sel, ui.tab]);
+    });
+    t('Classement : défauts qui pèsent le plus, cause de l\'alerte en tête, jamais le seul usage du bâtiment', () => {
+      const M = n => { const b = S.parc.find(x => x.nom === n); return motifs(b, score(b)) }, p = M('Résidence Pasteur'), v = M('Collège Van Gogh');
+      const b = clone(S.parc.find(x => x.type === 'Bureaux')); b.des = []; Object.assign(b, { temp: 20, hum: 50, co2: 600, cov: 50, pm25: 5, con: 60, dpe: 'B', site: null });
+      return (/^fissures \(5,6 mm\)$/.test(p[0]) && /^garde-corps/.test(v[0]) && v.length === 2 && !motifs(b, score(b)).length) || JSON.stringify([p, v, motifs(b, score(b))]);
     });
     t('Parking extérieur (loi APER) : ombrières au-delà de 1 500 m², échéances 2027-2028 ou report 2028 pour 10 000 m², champ et colonne Excel', () => {
       const g = clone(S.parc.find(x => x.type === 'Gymnase')), R = b => invSplit(investig(b, score(b)))[1].find(r => /^Ombrières/.test(r[0])), Ed = b => echeances([b], '2026-12-26').filter(x => /Ombrières/.test(x.t)).map(x => x.d).join();
@@ -911,7 +931,7 @@ const { chromium, open } = require('./lib');
     t('Chauffage au-dessus de 19 °C (code de l\'énergie R. 241-26) : rappel et économie estimée ; rien sous 19,5 °C ni pour une crèche', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Température de chauffage/.test(r[0])), P = k => clone(S.parc.find(x => x.type === k));
       const md = P('Médiathèque'); md.temp = 21; const r = R(md); const f = factOf(md, meas(md)); const lo = clone(md); lo.temp = 19.4; const c = P('Crèche'); c.temp = 22;
-      return (r && /R\. 241-26/.test(r[1]) && /R\. 241-30/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && /chauffant à 19|chauffés? au-dessus de 19/.test(document.body.textContent)) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
+      return (r && /R\. 241-26/.test(r[1]) && /R\. 241-30/.test(r[1]) && /21,0/.test(r[1]) && (f == null || /de l'ordre de/.test(r[1])) && oblKind(r[0]) === 1 && !R(lo) && !R(c) && sob19(md).t === 21 && (f == null || Math.abs(sob19(md).eco - f * .14) < 1) && !sob19(c) && S.parc.some(b => sob19(b)) && (ui.dossier = S.parc.find(b => sob19(b)).dossier, drawTodo(), /Chauffer à 19/.test($('todo').textContent))) || JSON.stringify([!!r, r && r[1].slice(0, 120), !!R(lo), !!R(c)]);
     });
     t('Obligations faites ou sans objet en bas de leur section : tableau du dossier (partout) et fiche du bâtiment', () => {
       const B = inDos(), L = oblParc(B).filter(x => oblKind(x[0]) === 1), [t, bs] = L[0], sv = bs.map(b => clone(b.oblOk || {}));
