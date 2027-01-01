@@ -736,7 +736,7 @@ const { chromium, open } = require('./lib');
       const m0 = clone(S.parc.find(x => x.type === 'Maison individuelle')), F = (b, sl) => { const s = score(b); return finList(b, s.m, sl ? simulate(b, sl) : null).find(x => /rénovation d'ampleur/.test(x[0])) };
       const T = S.config.travaux.filter(t => trig(t, score(m0).m, m0)).map(t => t.id), r = F(m0, T), c1 = dpeIdxOf(score(m0).m), c2 = dpeIdxOf(simulate(m0, T));
       const ok = c1 >= 4 && c1 - c2 >= 2;
-      return (r && /Logement classé E, F ou G/.test(r[1]) && /9 décembre 2026/.test(r[1]) && new RegExp('condition ' + (ok ? 'remplie' : 'non remplie')).test(r[1]) && /18 décembre 2026/.test(FIN_INTRO)) || JSON.stringify([r && r[1], c1, c2, T]);
+      return (r && /Logement classé E, F ou G/.test(r[1]) && /9 décembre 2026/.test(r[1]) && new RegExp('condition ' + (ok ? 'remplie' : 'non remplie')).test(r[1]) && /30 décembre 2026/.test(FIN_INTRO)) || JSON.stringify([r && r[1], c1, c2, T]);
     });
     t('Retards du dossier : vérifications dépassées et DPE expirés (page Plan de travaux et rapport de synthèse)', () => {
       const b = clone(S.parc.find(x => x.type === 'École')); b.verif = { elec: '2025-01-10', ext: '2026-11-01' }; b.dpe = 'C'; b.dpeD = '2017-03-02';
@@ -869,8 +869,23 @@ const { chromium, open } = require('./lib');
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Frais de chauffage individualisés/.test(r[0]));
       const c = S.parc.find(b => /logement social/i.test(b.type || '') && b.en !== 'elec'), m = S.parc.find(b => /maison/i.test(b.type || '')), o = S.parc.find(b => /bureaux/i.test(b.type || ''));
       const r = c && R(c), e = c && R({ ...c, en: 'elec' });
-      return (MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'repart'))) && r && /1er janvier 2027/.test(r[0]) && /R\. 174-1/.test(r[1]) && /1\u00a0500\u00a0€/.test(r[1]) && oblKind(r[0]) === 1 && !e && (!m || !R(m)) && (!o || !R(o))) || JSON.stringify([!!c, !!r, !!e, m && !!R(m), o && !!R(o)]);
+      return (MOP.some(x => x[3].some(g => g[1].some(([k]) => k === 'repart'))) && r && /Depuis le 1er janvier 2027/.test(r[1]) && /R\. 174-1/.test(r[1]) && /1\u00a0500\u00a0€/.test(r[1]) && oblKind(r[0]) === 1 && !e && (!m || !R(m)) && (!o || !R(o))) || JSON.stringify([!!c, !!r, !!e, m && !!R(m), o && !!R(o)]);
     });
+    t('Frais de chauffage individualisés : la marque « fait » notée sous l\'ancien titre est gardée', () => {
+      const b = normB({ ...clone(S.parc[0]), oblOk: { 'Frais de chauffage individualisés : appareils relevables à distance au 1er janvier 2027': '2026-12-20' } });
+      return b.oblOk['Frais de chauffage individualisés : appareils relevables à distance'] === '2026-12-20' || JSON.stringify(b.oblOk);
+    });
+    t('Accords : aucun pluriel fautif dans les obligations, investigations et financements du parc', () => {
+      const X = S.parc.flatMap(b => { const s = score(b); return [...investig(b, s), ...finList(b, s.m, simulate(b, recoT(b, s.m).map(t => t.id)), 120000)].map(r => r[0] + ' ' + r[1]) });
+      const bad = X.map(x => (x.match(/[^ ]* ?(travauxs|\blots des\b|\bdess\b|\bauxs\b|\b1 [a-zé]+s préconisés).{0,30}/) || [])[0]).filter(Boolean);
+      return !bad.length || JSON.stringify(bad.slice(0, 3));
+    });
+    t('FCTVA (loi de finances 2027, art. 107) : deux taux pour un bâtiment public, montant d\'après les travaux simulés, rien pour une maison', () => {
+      const e = S.parc.find(b => b.type === 'École'), h = S.parc.find(b => b.type === 'Maison individuelle'), F = (b, c) => finList(b, meas(b), c ? meas(b) : null, c).find(x => /^FCTVA/.test(x[0]));
+      const a = F(e, 0), c = F(e, 100000);
+      return (a && /16,404/.test(a[1]) && /11,404/.test(a[1]) && !/Travaux simulés/.test(a[1]) && /11.400 € à 16.400 €/.test(c[1]) && !F(h, 100000)) || JSON.stringify([a && a[1], c && c[1], !!F(h, 1)]);
+    });
+    t('Plan pluriannuel : première année proposée = année en cours jusqu\'au 15 avril, la suivante après', () => ppiAn0('2027-01-01') === 2027 && ppiAn0('2027-04-15') === 2027 && ppiAn0('2027-04-16') === 2028 && ppiAn0('2026-12-31') === 2027);
     t('DT-DICT (code de l\'environnement R. 554-21) : avec une reprise en sous-œuvre, un drainage ou une étude géotechnique préconisés, pas sans', () => {
       const R = b => invSplit(investig(b, score(b)))[1].find(r => /^Déclaration de projet de travaux/.test(r[0])), has = b => S.config.travaux.some(t => ['t2', 't6', 't12'].includes(t.id) && trig(t, meas(b), b));
       const w = S.parc.find(has), o = S.parc.find(b => !has(b)), r = w && R(w);

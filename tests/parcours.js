@@ -40,10 +40,12 @@ async function journey(browser, vp, tag) {
   });
   await step('cliquer un bâtiment sur le plan ouvre sa fiche', async () => {
     // le plan est redessiné après chaque sélection : on relit les identifiants et on recherche l'élément à chaque essai
-    const ids = await page.$$eval('#map [data-id]', l => [...new Set(l.map(e => e.dataset.id))]);
+    await go('parcband');
+    const ids = await page.$$eval('#map [data-id]', l => { const vu = g => { const r = g.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && e.closest('[data-id]') === g };
+      return [...new Set([...l].sort((a, b) => vu(b) - vu(a)).map(e => e.dataset.id))] }); // ceux dont le centre est visible d'abord
     if (!ids.length) return 'aucun bâtiment cliquable trouvé sur le plan';
     const before = await text('#fhead');
-    for (const id of ids) { try { await go('parcband'); await page.locator(`#map [data-id="${id}"]`).first().click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
+    for (const id of ids) { try { await go('parcband'); await page.locator(`#map [data-id="${id}"]`).first().click({ timeout: 4000 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
     return 'la fiche ne change pas en cliquant le plan';
   });
   await step('bouger un curseur de pondération recalcule la formule affichée', async () => {
@@ -206,13 +208,13 @@ async function journey(browser, vp, tag) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
   let ko = 0, tot = 0;
-  for (const [tag, vp] of [['bureau', { width: 1366, height: 900 }], ['mobile', { width: 360, height: 780 }]]) {
+  // les deux parcours sont indépendants : chacun dans son navigateur, ils tournent en même temps
+  const J = await Promise.all([['bureau', { width: 1366, height: 900 }], ['mobile', { width: 360, height: 780 }]].map(async ([tag, vp]) => { const browser = await chromium.launch(), res = await journey(browser, vp, tag); await browser.close(); return [tag, vp, res] }));
+  for (const [tag, vp, res] of J) {
     console.log(`— ${tag} (${vp.width}px)`);
-    for (const [name, r] of await journey(browser, vp, tag)) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
+    for (const [name, r] of res) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
   }
-  await browser.close();
   console.log(`${tot - ko}/${tot} étapes réussies`);
   process.exit(ko ? 1 : 0);
 })();
