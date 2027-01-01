@@ -40,10 +40,12 @@ async function journey(browser, vp, tag) {
   });
   await step('cliquer un bâtiment sur le plan ouvre sa fiche', async () => {
     // le plan est redessiné après chaque sélection : on relit les identifiants et on recherche l'élément à chaque essai
-    const ids = await page.$$eval('#map [data-id]', l => [...new Set(l.map(e => e.dataset.id))]);
+    await go('parcband');
+    const ids = await page.$$eval('#map [data-id]', l => { const vu = g => { const r = g.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && e.closest('[data-id]') === g };
+      return [...new Set([...l].sort((a, b) => vu(b) - vu(a)).map(e => e.dataset.id))] }); // ceux dont le centre est visible d'abord
     if (!ids.length) return 'aucun bâtiment cliquable trouvé sur le plan';
     const before = await text('#fhead');
-    for (const id of ids) { try { await go('parcband'); await page.locator(`#map [data-id="${id}"]`).first().click({ timeout: 800 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
+    for (const id of ids) { try { await go('parcband'); await page.locator(`#map [data-id="${id}"]`).first().click({ timeout: 4000 }); await page.waitForTimeout(300); if ((await text('#fhead')) !== before) return true; } catch (e) {} }
     return 'la fiche ne change pas en cliquant le plan';
   });
   await step('bouger un curseur de pondération recalcule la formule affichée', async () => {
@@ -60,6 +62,12 @@ async function journey(browser, vp, tag) {
   await step('l\'onglet « Travaux et coût » montre des travaux chiffrés', async () => {
     await go('fiche-band'); await page.click('#ftabs >> text=Travaux'); await page.waitForTimeout(400);
     const t = await text('#fbottom'); return /Travaux préconisés/.test(t) && (await page.locator('#fbottom input[type=checkbox]').count()) > 0 || 'aucun travail proposé';
+  });
+  await step('l\'onglet « Obligations » : échéances datées, liste repliée, un titre s\'ouvre', async () => {
+    await page.click('#tb-obl'); await page.waitForTimeout(300); const t = await text('#fobl');
+    if (!/Échéances/.test(t) || !/Obligations réglementaires à vérifier \(\d+\)/.test(t)) return 'échéances ou obligations absentes';
+    const d = page.locator('#fobl details.inv').first(); if (await d.evaluate(e => e.open)) return 'liste dépliée d\'office';
+    await d.locator('summary').click(); const ok = await d.evaluate(e => e.open && e.querySelector('small').getBoundingClientRect().height > 10); await d.locator('summary').click(); await page.click('#tb-trav'); await page.waitForTimeout(200); return ok || 'détail non affiché';
   });
   await step('cocher un travail met à jour le résultat simulé', async () => {
     const before = await text('#fbottom');
@@ -93,6 +101,14 @@ async function journey(browser, vp, tag) {
     const v = await page.inputValue('#ppib'); return v === '300000' || `budget ${v} au lieu de 300000`;
   });
   await step('exporter le plan pluriannuel en Excel', () => download('#ppix'));
+  await step('télécharger la note de décision (PDF, 2 pages)', async () => {
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#ppid')]), b = fs.readFileSync(await d.path(), 'latin1'), n = (b.match(/\/Type\s*\/Page\b/g) || []).length;
+    return (/^NOTE_DECISION_.+_\d{4}_\d{4}\.pdf$/.test(d.suggestedFilename()) && n >= 2 && n <= 3) || `${d.suggestedFilename()}, ${n} page(s)`;
+  });
+  await step('simuler un scénario depuis le comparateur de la fiche', async () => {
+    await page.click('#ppi [data-pb]'); await page.waitForTimeout(500); await page.click('#scn [data-scn="cib"]'); await page.waitForTimeout(400);
+    const on = await page.$('#scn li.on[data-k="cib"]'), sim = await page.$('#simres'); await page.click('#nl-ppi'); await page.waitForTimeout(300); return (!!on && !!sim) || 'scénario non simulé';
+  });
   await step('ajouter les inspections à son agenda (.ics)', () => download('#icsbtn'));
   await step('depuis le calendrier des inspections, ouvrir la fiche d’un bâtiment', async () => {
     const nom = await text('#insp [data-insp]:visible'); await page.click('#insp [data-insp]:visible'); await page.waitForTimeout(700);
@@ -144,7 +160,7 @@ async function journey(browser, vp, tag) {
     const p = await page.evaluate(() => [document.getElementById('rank').getBoundingClientRect().top, document.getElementById('wp').getBoundingClientRect().top]);
     if (!(p[0] < p[1])) return 'pondération avant le classement';
     await go('fiche-band'); await page.waitForTimeout(300);
-    const f = await page.evaluate(() => { const t = e => e.getBoundingClientRect().top, L = document.getElementById('fleft').children; return [t(L[1]), t(document.getElementById('v3d')), t(L[0])]; });
+    const f = await page.evaluate(() => { const t = k => document.getElementById(k).getBoundingClientRect().top; return [t('fnot'), t('v3d'), t('fid')]; });
     const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (sw > 2) return 'fiche : défilement horizontal de ' + sw + ' px';
     return (f[0] < f[1] && f[1] < f[2]) || 'ordre ' + f.join(' / ');
@@ -173,6 +189,15 @@ async function journey(browser, vp, tag) {
     const t = await text('#ximpprev'); await page.click('#ximpno');
     return /\d+ travaux réalisés/.test(t) || 'aperçu : ' + t.slice(0, 120);
   });
+  await step('un désordre de la liste se voit sur la maquette 3D, puis « Dans la liste » ramène à sa ligne', async () => {
+    await go('fiche-band'); await page.click('#tb-syn'); await page.waitForTimeout(300);
+    if (vp.width < 900) { const D = page.locator('#fdes details.desd:not([open]) > summary'); if (await D.count()) await D.click(); const R = page.locator('#fdes [data-deso]'); if (await R.count() && await R.first().isVisible()) { await R.first().click(); if (!await page.locator('#fdes tr.op [data-desloc]').isVisible()) return 'la ligne ne s\'ouvre pas'; } }
+    await page.locator('#fdes [data-desloc]:visible').first().click(); await page.waitForTimeout(900);
+    const lab = page.locator('#dlab'); if (!await lab.isVisible()) return 'pas d\'étiquette sur la maquette'; const t = await lab.innerText(); if (!/de la gauche/.test(t)) return 'étiquette sans position : ' + t;
+    const top = await page.evaluate(() => { const a = document.getElementById('dlab').getBoundingClientRect(), b = document.getElementById('ftabs').getBoundingClientRect(); return a.top - b.bottom; }); if (top < 0) return 'étiquette cachée sous les onglets';
+    await lab.locator('[data-desback]').click(); await page.waitForTimeout(200); const v = await page.evaluate(() => { const r = document.querySelector('#fdes tr.sel').getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight; }); await page.evaluate(() => document.querySelector('#dlab [data-desx]').click());
+    return v || 'la ligne n\'est pas à l\'écran';
+  });
   if (vp.width > 900) await step('admin : importer une semaine de sondes CO₂ donne l\'indice ICONE', async () => {
     await go('parcband');
     await page.locator('#rank > li', { hasText: 'Groupe scolaire' }).click(); await page.waitForTimeout(300);
@@ -180,7 +205,7 @@ async function journey(browser, vp, tag) {
     await page.setInputFiles('#sondefile', await d.path()); await page.waitForTimeout(800);
     if (!/ICONE : \d/.test(await text('#sondeprev'))) return 'pas d\'indice ICONE dans l\'aperçu';
     await page.click('#sondeok'); await page.waitForTimeout(400);
-    return /indice ICONE[^\n]*\d \/ 5/.test(await text('#fleft')) || 'ICONE absent de la fiche';
+    return /indice ICONE \(CSTB\)\s+\d \/ 5/.test(await text('#find')) || 'ICONE absent de la fiche';
   });
   await step('visite guidée : le reste de la page est flouté, la bulle ne cache pas la zone expliquée', async () => {
     await go('parcband'); await page.click('#tourbtn'); await page.waitForTimeout(900);
@@ -206,13 +231,13 @@ async function journey(browser, vp, tag) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
   let ko = 0, tot = 0;
-  for (const [tag, vp] of [['bureau', { width: 1366, height: 900 }], ['mobile', { width: 360, height: 780 }]]) {
+  // les deux parcours sont indépendants : chacun dans son navigateur, ils tournent en même temps
+  const J = await Promise.all([['bureau', { width: 1366, height: 900 }], ['mobile', { width: 360, height: 780 }]].map(async ([tag, vp]) => { const browser = await chromium.launch(), res = await journey(browser, vp, tag); await browser.close(); return [tag, vp, res] }));
+  for (const [tag, vp, res] of J) {
     console.log(`— ${tag} (${vp.width}px)`);
-    for (const [name, r] of await journey(browser, vp, tag)) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
+    for (const [name, r] of res) { tot++; if (r === true) console.log('  ok   ' + name); else { ko++; console.log('  ÉCHEC ' + name + ' → ' + r); } }
   }
-  await browser.close();
   console.log(`${tot - ko}/${tot} étapes réussies`);
   process.exit(ko ? 1 : 0);
 })();
