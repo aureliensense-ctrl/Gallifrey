@@ -167,6 +167,10 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Rapport PDF du bâtiment : page « L'essentiel » en tête (indice, travaux conseillés, à faire, démarches, aides), sections dans l'ordre de lecture, mesures et indicateurs sur une page, désordres numérotés comme sur les plans, obligations résumées puis détaillées en annexe, façades et toiture sur une page (PR 97).
 - [x] Rapport de synthèse : 16 pages au lieu de 101 pour 10 bâtiments (ce qui presse, échéances, plan de travaux, obligations, une page par bâtiment) ; l'ancien contenu reste dans « Rapport complet (PDF) » (PR 97).
 - [x] Fiche : carte « En bref » en tête de la vue d'ensemble, notes par bloc comprises ; fiche d'identité en bas, rappelée dans l'en-tête (PR 97).
+- [x] Cas extrêmes relus à l'écran et en PDF (bâtiment neuf, noms très longs, dossier d'un seul ou de 30 bâtiments) : noms jamais coupés, tableaux vides remplacés par une phrase, listes longues repliées, en-tête de tableau gardé avec la première ligne (PR 98).
+- [x] Parc vide : page de départ (un bâtiment, un fichier Excel ou CSV, une sauvegarde, l'exemple) ; suppression d'un dossier entier ; recherche d'adresse passée sur la Géoplateforme de l'IGN, l'ancienne API Adresse n'étant maintenue que jusqu'en janvier 2026 (PR 98).
+- [ ] Créer un bâtiment depuis son adresse : contours et hauteurs de la BD TOPO (service WFS de la Géoplateforme, `BDTOPO_V3:batiment`), puis année, niveaux, énergie et DPE de la base nationale des bâtiments (API BDNB Open, sans clé, 10 000 appels par mois : `batiment_construction?rnb_id=eq.…` donne `batiment_groupe_id`, puis `batiment_groupe_complet`). Ces adresses ne répondent pas depuis les sessions : tester avec des réponses simulées, puis vérifier sur le site publié.
+- [ ] Recherche d'adresse : vérifier sur le site publié que « Localiser depuis l'adresse » répond bien avec le nouveau service.
 - [ ] Prix du carbone sur le gaz et le fioul (ETS2) : reporté à 2028 (règlement (UE) 2026/667) ; à ajouter au coût sur 30 ans quand un niveau de prix officiel pour les ménages et le tertiaire sera publié.
 
 ## Questions pour l'utilisateur
@@ -180,11 +184,15 @@ Choix faits le 01/01/2027 (PR 96), à annuler sur simple demande :
 - Fiche (PR 97) : les notes par bloc sont dans la carte « En bref » ; la fiche d'identité est passée du haut au bas de la vue d'ensemble (type, année, surface, occupants et chauffage rappelés dans l'en-tête, avec un lien pour la modifier).
 - Rapport de synthèse (PR 97) : une page par bâtiment au lieu de toutes les sections ; l'ancien rapport reste disponible avec le bouton « Rapport complet (PDF) ». Les indicateurs de réussite et la validation sont en dernière page.
 
+- PR 98 : dans un dossier de plus de 15 bâtiments, le calendrier des travaux et celui des inspections s'arrêtent à 12 lignes, avec un bouton pour afficher le reste (classement du parc : 20). Chaque dossier a un bouton « Supprimer le dossier » dans les paramètres.
+
 Le groupe n'a pas encore trié ce qu'il garde, améliore ou retire (message d'Aurélien du 01/01/2027) : rien n'est figé.
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 01/01/2027 (soir, suite, PR 98) : cas extrêmes et démarrage avec ses propres bâtiments. PDF régénérés pour un bâtiment neuf, des noms de 90 caractères, un dossier d'un bâtiment et un dossier de 30 : titres sur une ou deux lignes au lieu d'être coupés, plan et classement sur la même page quand ils tiennent, numéros du classement au lieu de longues listes de noms au-delà de 12 bâtiments (30 bâtiments : 38 pages au lieu de 41). Écran vérifié à 1 366 et 390 px dans les mêmes cas, sans débordement. Un bâtiment sans relevé drone n'est plus compté comme « relevé ». Parc vide : page de départ. Recherche d'adresse : nouvelle adresse du service, `data.geopf.fr/geocodage/search` (data.gouv.fr, « L'API Adresse de la Base Adresse Nationale est transférée à l'IGN » ; geoservices.ign.fr, documentation du géocodage).
 
 - 01/01/2027 (fin d'après-midi, suite, PR 97) : rapports PDF et vue d'ensemble de la fiche. Rapport d'un bâtiment relu page par page : l'essentiel sur une page, mesures et indicateurs sur une page, titres de groupe jamais seuls en bas de page, nombres entiers sans décimale, espaces insécables conservés, symboles ² ³ µ corrects, obligations en annexe. Rapport de synthèse de 101 à 16 pages pour 10 bâtiments, une page par bâtiment (test : chaque fiche tient sur une page). Carte « En bref » en haut de la fiche, avec les mêmes données que les rapports ; noms courts des démarches et des aides, repris dans la note de décision. Visite guidée : l'étape de la fiche montre cette carte, et la bulle passe dessous quand la zone occupe toute la largeur. Présentation seule : aucun texte réglementaire ni calcul modifié.
 

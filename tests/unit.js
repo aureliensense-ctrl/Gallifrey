@@ -1276,6 +1276,19 @@ const { chromium, open } = require('./lib');
       const w = JSON.stringify([v, q]);
       return w === JSON.stringify([['1 650', '2,8', 'aucune', '1 zone', '2 zones ou plus', 'aucun', '2'], ['tous les bâtiments', '5, tous sauf A', '2 : A, B', 'A']]) || w;
     });
+    t('Grand dossier : listes de bâtiments par numéro du classement dans la synthèse, 12 lignes à l\'écran puis le reste sur demande', () => {
+      const B = Array.from({ length: 20 }, (_, i) => ({ nom: 'B' + (i + 1) })), q = quiB(B.filter((_, i) => i < 6 || i === 9 || i === 12 || i === 13), B), sv = JSON.stringify(S.parc), d0 = ui.dossier, s0 = ui.sel;
+      try { const P = S.parc.filter(b => b.dossier === inDos()[0].dossier); for (let k = 0; k < 2; k++) for (const b of P) S.parc.push(normB({ ...JSON.parse(JSON.stringify(b)), id: b.id + '_' + k, nom: b.nom + ' ' + (k + 2) })); S.parc.forEach(b => ui.scanned.add(b.id)); render();
+        const vis = x => [...x].filter(r => !r.hidden).length, lit = () => [vis(document.querySelector('#ppi table.fr').tBodies[0].rows), vis(document.querySelector('#insp table.ins').tBodies[0].rows), vis($('rank').children)], a = lit(); ['fr', 'ins', 'rank'].forEach(k => document.querySelector(`[data-plus="${k}"]`).click());
+        const b = lit(), n = inDos().length; document.querySelector('[data-plus="ins"]').click(); const c = lit();
+        return (q === '9 : n° 1 à 6, 10, 13, 14' && a.join() === '12,12,20' && b[1] === n && b[2] === n && b[0] > 20 && c[1] === 12) || JSON.stringify([q, a, b, c, n]); }
+      finally { ui.tout = {}; S.parc = JSON.parse(sv); ui.dossier = d0; ui.sel = s0; render(); }
+    });
+    t('Parc : un bâtiment sans relevé drone n\'est pas compté parmi les bâtiments relevés', () => {
+      const sv = JSON.stringify(S.parc), d0 = ui.dossier, s0 = ui.sel, k = () => $('kpi').querySelector('b').textContent; render(); const a = k();
+      try { newBuilding(ui.dossier); render(); const n = inDos().length; return (a === `${n - 1}/${n - 1}` && k() === `${n - 1}/${n}` && perfRows(inDos())[3][2].startsWith(`${n - 1}/${n} `)) || JSON.stringify([a, k(), perfRows(inDos())[3][2]]); }
+      finally { S.parc = JSON.parse(sv); ui.dossier = d0; ui.sel = s0; render(); }
+    });
     return R;
   };
   const results = await page.evaluate(src => window.__G(src), `(${suite.toString()})()`);
@@ -1284,6 +1297,13 @@ const { chromium, open } = require('./lib');
     const r = await page.evaluate(src => window.__G(src), `(async () => { if (!await needLib('pdf')) return 'jsPDF absent'; const c = document.createElement('canvas'); c.width = 160; c.height = 100; const url = c.toDataURL('image/jpeg'), f0 = snapFor; snapFor = () => ({ url, ar: 1.6 });
       try { const ko = S.parc.map(b => { const K = pdfKit(); ficheCourte(K, b, 1); return [b.nom, K.doc.getNumberOfPages()]; }).filter(x => x[1] !== 1); return !ko.length || JSON.stringify(ko); } finally { snapFor = f0; } })()`);
     results.push(['Rapport de synthèse : la fiche de chaque bâtiment tient sur une page', r]);
+    // mise en page : textes lus dans le PDF avec leur position
+    const r2 = await page.evaluate(src => window.__G(src), `(async () => { const long = 'Groupe scolaire intercommunal Antoine de Saint-Exupéry et restaurant municipal des Tilleuls argentés du quartier nord, bâtiments A, B et C, annexe comprise';
+      const K = pdfKit(), d = K.doc, w = K.W - 2 * K.M; d.setFont('helvetica', 'bold'); const y0 = K.y; K.nom(long, 17); const h = K.y - y0, z = d.getFontSize(), c = K.cut(long, 60), lc = d.getTextWidth(c); K.nom('École', 17);
+      const page = () => d.getNumberOfPages(); K.y = 268; const p0 = page(); K.tbl(['Obligation', 'Bâtiments'], [[Array(30).fill('mot long').join(' '), 'A'], ['x', 'B']]); const suivi = page() === p0 + 1 && d.internal.pages[p0].every(l => !/Obligation/.test(l));
+      const b = S.parc.find(x => !x.des.length) || { ...S.parc[0], des: [], hist: [], releves: [] }, q = pdfKit(), f0 = snapFor; snapFor = () => null; try { writeBuilding(q, { ...b, des: [], hist: [] }, { single: true }); } finally { snapFor = f0; }
+      const tx = q.doc.internal.pages.flat().join(' '); return (h > 10 && h < 16 && z < 17 && c.endsWith('…') && lc <= 60 && suivi && /Aucun d.sordre relev/.test(tx) && /Aucune inspection/.test(tx)) || JSON.stringify([h, z, c, lc, suivi, /Aucun d.sordre relev/.test(tx), /Aucune inspection/.test(tx)]); })()`);
+    results.push(['Rapports PDF : nom très long sur deux lignes, en-tête de tableau gardé avec sa première ligne, sections vides en une phrase', r2]);
   }
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
   {
@@ -1325,6 +1345,32 @@ const { chromium, open } = require('./lib');
       const ok = c ? e.includes('Géorisques est fermé du ' + frDate(c[0])) && e.includes('inclus') : e.includes('fermé temporairement');
       return (ok && b.site === avant && !geoClos('2026-12-30') && geoClos('2027-01-02')[1] === '2027-01-04' && !!geoClos('2026-12-24') && !geoClos('2027-01-05')) || JSON.stringify([e, c]); })()`);
     results.push(['Contexte du site : Géorisques fermé (page de maintenance) → message clair avec les dates de fermeture des fêtes, contexte conservé', r]);
+  }
+  // Recherche d'adresse : service de la Géoplateforme de l'IGN (réponses simulées)
+  {
+    const urls = [];
+    await page.route(/data\.geopf\.fr\/geocodage/, r => { const u = r.request().url(); urls.push(u);
+      r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: /inconnue/.test(u) ? [] : [{ type: 'Feature', geometry: { type: 'Point', coordinates: [2.7773, 50.2931] }, properties: { label: '12 Rue des Tilleuls 62000 Arras', score: 0.93, id: '62041_0001_00012', type: 'housenumber' } }] }) }); });
+    const r = await page.evaluate(src => window.__G(src), `(async () => { const b = cur(), k = [b.adresse, b.lat, b.lon], T = () => $('toast').textContent;
+      b.adresse = ADR0; await geocode(b); const t0 = T(); b.adresse = 'rue inconnue'; await geocode(b); const t1 = T(), pareil = b.lat === k[1]; b.adresse = '12 rue des Tilleuls, 62000 Arras'; await geocode(b);
+      const ok = /Saisissez/.test(t0) && /introuvable/.test(t1) && pareil && b.lat === 50.2931 && b.lon === 2.7773 && /Arras/.test(T()), v = [t0, t1, pareil, b.lat, b.lon, T()]; [b.adresse, b.lat, b.lon] = k; changed(); return ok || JSON.stringify(v) })()`);
+    results.push(['Recherche d\'adresse : nouveau service de l\'IGN, adresse non saisie ou introuvable signalée', r === true && urls.length === 2 && urls[1].startsWith('https://data.geopf.fr/geocodage/search?q=12%20rue') ? true : JSON.stringify([r, urls])]);
+  }
+  // Partir de zéro : dossiers supprimés un à un, page de départ, annulation, premier import, exemple
+  {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), v = [];
+    const vider = async () => { await p.click('#navlinks a[href="#adminpanel"]'); for (let i = 0; i < 5 && await p.$('[data-deld]'); i++) { await p.click('[data-deld]'); await p.click('#cyes'); await p.waitForTimeout(150); } };
+    await vider();
+    v.push(await p.evaluate(() => [...document.querySelectorAll('#navlinks a')].filter(a => a.offsetParent).map(a => a.textContent.trim()).join() === 'Commencer,Paramètres,Méthode' && /Commencer avec vos bâtiments/.test(document.getElementById('fhead').innerText) && !document.getElementById('dosbar').offsetParent && !document.getElementById('v3d').offsetParent));
+    await p.click('#undobtn'); await p.waitForTimeout(150); v.push(await G(`S.parc.length>0&&!document.body.classList.contains('vide')`));
+    await vider();
+    await p.setInputFiles('[data-deb="xl"]', { name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from('nom;adresse;type;annee;surface_m2\nÉcole Jules Ferry;1 rue des Écoles, 62000 Arras;École;1968;1450\nMairie;2 place de la Mairie, 62000 Arras;Mairie;1905;620\n') });
+    await p.waitForSelector('#ximpok'); await p.click('#ximpok'); await p.waitForTimeout(250);
+    v.push(await G(`S.parc.length===2&&ui.page==='parcband'&&$('rank').children.length===2&&!/exemple/.test($('foot').textContent.split('Version')[0])`));
+    await vider(); await p.click('[data-deb="demo"]'); await p.waitForTimeout(250); v.push(await G(`S.parc.length>5&&ui.page==='parcband'&&/mesures d'exemple/.test($('foot').textContent)`));
+    await vider(); await p.click('[data-deb="un"]'); await p.waitForTimeout(250); v.push(await G(`S.parc.length===1&&ui.page==='fiche-band'&&cur().dossier==='Mon parc'&&!document.body.classList.contains('vide')&&!!$('fnom')`));
+    results.push(['Parc vide : dossiers supprimés (et remis par « Annuler »), page de départ, premier import, exemple, premier bâtiment', v.every(x => x === true) && !e2.length ? true : JSON.stringify([v, e2])]);
+    await ctx.close();
   }
   await browser.close();
   let ko = 0;
