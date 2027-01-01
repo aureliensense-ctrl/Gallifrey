@@ -6,7 +6,7 @@ Ce fichier est sa feuille de route : elle le lit en premier et le tient à jour.
 ## Règles (à respecter à chaque session)
 
 1. Travailler sur une branche `claude/hebdo-…` (jamais de commit direct sur `main`, jamais de push forcé). Quand les 4 suites de tests réussissent,
-   fusionner soi-même la pull request (autorisé par l'utilisateur le 05/12/2026), puis créer une nouvelle branche `claude/hebdo-<mmjjhhmm>` depuis `main` à jour.
+   fusionner soi-même la pull request (autorisé par l'utilisateur le 05/12/2026, confirmé le 01/01/2027 : « Fusionne par défaut »), puis créer une nouvelle branche `claude/hebdo-<mmjjhhmm>` depuis `main` à jour.
    Pour reprendre : la branche de travail est celle de la PR ouverte la plus récente, sinon une nouvelle depuis `main`.
    Après chaque fusion, publier le même `index.html` sur l'artefact claude.ai (le site GitHub Pages et l'artefact restent identiques).
 2. Le site reste un seul fichier `index.html`, sans étape de build (seuls `sw.js`, `manifest.webmanifest` et `icons/` (dont `apercu.png`, image de partage) l'accompagnent pour l'installation hors ligne ; `index.html` fonctionne sans eux). Les données de démonstration restent fictives.
@@ -164,8 +164,9 @@ Ces demandes passent avant le reste du backlog et lèvent la règle 5 pour ce qu
 - [x] Fiche, onglet Travaux : comparateur de quatre scénarios (indice, coût, facture, émissions, décret tertiaire ou décence, coût sur 30 ans) ; une simulation ne dégrade plus jamais une mesure.
 - [x] Plan de travaux : courbes du CO₂, de la facture et de l'indice, calendrier par bâtiment ou par année, scénario au choix par bâtiment, note de décision de 2 pages en PDF, grille des obligations.
 - [x] Fiche : onglet « Obligations », vue d'ensemble réduite d'un tiers, désordres en mètres et montrés sur la maquette 3D.
-- [ ] Rapport PDF du bâtiment (17 pages pour l'école) : synthèse d'une page en tête, tableau des indicateurs mieux proportionné, tableau des scénarios sur une seule page, obligations résumées puis détaillées en annexe.
-- [ ] Rapport de synthèse : 101 pages pour 10 bâtiments ; proposer une version courte.
+- [x] Rapport PDF du bâtiment : page « L'essentiel » en tête (indice, travaux conseillés, à faire, démarches, aides), sections dans l'ordre de lecture, mesures et indicateurs sur une page, désordres numérotés comme sur les plans, obligations résumées puis détaillées en annexe, façades et toiture sur une page (PR 97).
+- [x] Rapport de synthèse : 16 pages au lieu de 101 pour 10 bâtiments (ce qui presse, échéances, plan de travaux, obligations, une page par bâtiment) ; l'ancien contenu reste dans « Rapport complet (PDF) » (PR 97).
+- [x] Fiche : carte « En bref » en tête de la vue d'ensemble, notes par bloc comprises ; fiche d'identité en bas, rappelée dans l'en-tête (PR 97).
 - [ ] Prix du carbone sur le gaz et le fioul (ETS2) : reporté à 2028 (règlement (UE) 2026/667) ; à ajouter au coût sur 30 ans quand un niveau de prix officiel pour les ménages et le tertiaire sera publié.
 
 ## Questions pour l'utilisateur
@@ -176,10 +177,16 @@ Choix faits le 01/01/2027 (PR 96), à annuler sur simple demande :
 - Classe de priorité calculée sur l'indice affiché (49,6 s'écrit 50, donc « Prioritaire ») : quelques bâtiments peuvent changer de classe.
 - Plan de travaux : les chiffres CO₂, facture et indice sont devenus des courbes ; sur ordinateur, les noms des bâtiments sous chaque obligation sont remplacés par une grille de points.
 - Fiche : obligations, échéances et vérifications dans leur propre onglet ; fiche d'identité, équipements et dimensions repliés par défaut ; légende de la maquette raccourcie.
+- Fiche (PR 97) : les notes par bloc sont dans la carte « En bref » ; la fiche d'identité est passée du haut au bas de la vue d'ensemble (type, année, surface, occupants et chauffage rappelés dans l'en-tête, avec un lien pour la modifier).
+- Rapport de synthèse (PR 97) : une page par bâtiment au lieu de toutes les sections ; l'ancien rapport reste disponible avec le bouton « Rapport complet (PDF) ». Les indicateurs de réussite et la validation sont en dernière page.
+
+Le groupe n'a pas encore trié ce qu'il garde, améliore ou retire (message d'Aurélien du 01/01/2027) : rien n'est figé.
 
 - (Répondu le 06/12) STS-02 : corriger le texte (STS-01 en zone habitée, STS-02 seulement hors zone peuplée). Garde-corps : oui, ajouter le type de désordre.
 
 ## Journal
+
+- 01/01/2027 (fin d'après-midi, suite, PR 97) : rapports PDF et vue d'ensemble de la fiche. Rapport d'un bâtiment relu page par page : l'essentiel sur une page, mesures et indicateurs sur une page, titres de groupe jamais seuls en bas de page, nombres entiers sans décimale, espaces insécables conservés, symboles ² ³ µ corrects, obligations en annexe. Rapport de synthèse de 101 à 16 pages pour 10 bâtiments, une page par bâtiment (test : chaque fiche tient sur une page). Carte « En bref » en haut de la fiche, avec les mêmes données que les rapports ; noms courts des démarches et des aides, repris dans la note de décision. Visite guidée : l'étape de la fiche montre cette carte, et la bulle passe dessous quand la zone occupe toute la largeur. Présentation seule : aucun texte réglementaire ni calcul modifié.
 
 - 01/01/2027 (après-midi, à la demande de l'utilisateur, PR 96) : textes au 1er janvier 2027 ; « À traiter en priorité » ; comparateur de scénarios et coût sur 30 ans ; plan de travaux en courbes et calendrier par bâtiment, note de décision ; onglet « Obligations », vue d'ensemble plus courte, désordres en mètres et montrés sur la maquette. Relecture écran par écran sur ordinateur, téléphone et en thème sombre. Sources : loi n° 2026-1330 du 30 décembre 2026 (blog.landot-avocats.net, 31/12/2026) ; FCTVA (FNCCR, Banque des Territoires, communesrurales.fr) ; Fonds chaleur, réouverture annoncée fin janvier 2027 (AFP, 22/12/2026) ; période de calcul de 30 ans : règlement délégué (UE) 2025/2273, annexe I (eur-lex.europa.eu) ; durées de vie des fiches CEE BAT-EN-102 (30 ans) et BAT-TH-163 (22 ans) ; consommation des rénovations performantes : synthèse PREBAT, Cerema (batiactu.com) ; valeur de l'action pour le climat, 256 €/t en 2025 et 300 €/t en 2030 (France Stratégie) ; stratégie nationale bas-carbone, décret n° 2026-636 du 16 juillet 2026 : bâtiments, 56 Mt CO₂e en 2024, 37 Mt en 2030, 3 Mt en 2050 (ecologie.gouv.fr) ; ETS2 reporté à 2028, règlement (UE) 2026/667 (localtis.banquedesterritoires.fr). 230 tests unitaires, 78 étapes de parcours, axe-core sans erreur.
 
