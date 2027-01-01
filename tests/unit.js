@@ -20,8 +20,8 @@ const { chromium, open } = require('./lib');
     t('esc : null et undefined donnent une chaîne vide', () => esc(null) === '' && esc(undefined) === '');
 
     // Classes de priorité
-    t('cls : seuils 70 / 50 / 30', () => cls(70)[0] === 'Urgent' && cls(69.9)[0] === 'Prioritaire' && cls(50)[0] === 'Prioritaire'
-      && cls(49.9)[0] === 'À programmer' && cls(30)[0] === 'À programmer' && cls(29.9)[0] === 'Surveillance');
+    t('cls : seuils 70 / 50 / 30 sur l\'indice affiché, arrondi', () => cls(70)[0] === 'Urgent' && cls(69.5)[0] === 'Urgent' && cls(69.4)[0] === 'Prioritaire' && cls(49.6)[0] === 'Prioritaire'
+      && cls(49.4)[0] === 'À programmer' && cls(30)[0] === 'À programmer' && cls(29.4)[0] === 'Surveillance' && urgG(69.6) && !urgG(69.4));
     t('fisCls : classes NF P 10-202', () => fisCls(0.1) === 'microfissure' && fisCls(1) === 'fissure' && fisCls(2) === 'fissure' && fisCls(2.1) === 'lézarde');
     t('dpeEst : A à G selon la consommation', () => dpeEst(50) === 0 && dpeEst(70) === 0 && dpeEst(71) === 1 && dpeEst(500) === 6);
     // Énergie de chauffage, émissions et double étiquette du DPE
@@ -64,7 +64,7 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 9) : remplacement du chauffage passé à la pompe à chaleur, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 9; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.75; temp=20'; t11.eff = 'con*0.4; dpe=1';
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't8'), c = n.config.travaux.find(t => t.id === 't11');
-      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 14) || JSON.stringify([a.eff, c.eff, n.config.ver]);
+      return (/en=pac/.test(a.eff) && c.eff === 'con*0.4; dpe=1' && n.config.ver === 15) || JSON.stringify([a.eff, c.eff, n.config.ver]);
     });
     t('ancienne sauvegarde (version 11) : pompe à chaleur ×0,4 et rénovation globale ×0,15, effet modifié conservé', () => {
       const o = clone(S); o.config.ver = 11; const t8 = o.config.travaux.find(t => t.id === 't8'), t11 = o.config.travaux.find(t => t.id === 't11'); t8.eff = 'con*0.5; en=pac; temp=20'; t11.eff = 'con*0.5; en=pac; dpe=1';
@@ -72,7 +72,7 @@ const { chromium, open } = require('./lib');
       const o2 = clone(S); o2.config.ver = 11; Object.assign(o2.config.travaux.find(t => t.id === 't11'), { eff: 'con*0.45; en=pac; dpe=1', nom: 'Rénovation énergétique globale (objectif niveau RE2020)' }); o2.config.ind.find(i => i.id === 'dpe').lab = 'Classe DPE et écart au niveau RE2020';
       const n2 = normState(o2), c2 = n2.config.travaux.find(t => t.id === 't11');
       if (/RE2020/.test(c2.nom + n2.config.ind.find(i => i.id === 'dpe').lab)) return 'RE2020 encore cité : ' + c2.nom;
-      return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === 'con*0.15; en=pac; dpe=1' && n.config.ver === 14) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
+      return (a.eff === 'con*0.4; en=pac; temp=20' && c.eff === 'con*0.5; en=pac; dpe=1' && c2.eff === defaultConfig().travaux.find(x => x.id === 't11').eff && /th=5/.test(c2.eff) && n.config.ver === 15) || JSON.stringify([a.eff, c.eff, c2.eff, n.config.ver]);
     });
     t('isolation par l\'extérieur : chiffrée sur les murs (80 % des façades), gain de 20 %, ancienne sauvegarde migrée', () => {
       const b = clone(inDos().find(x => x.en === 'gaz')), L = costLines(b, ['t4'])[0], m = meas(b), m2 = applyEff(m, S.config.travaux.find(t => t.id === 't4').eff);
@@ -80,7 +80,7 @@ const { chromium, open } = require('./lib');
       const n = normState(o), t4 = n.config.travaux.find(t => t.id === 't4');
       const o2 = clone(S); o2.config.ver = 12; Object.assign(o2.config.travaux.find(t => t.id === 't4'), { base: 'dep_m2', pu: 200 });
       const k = normState(o2).config.travaux.find(t => t.id === 't4');
-      return (near(L.q, Math.round(facArea(b) * 0.8 * 10) / 10) && near(m2.con, m.con * 0.8) && t4.eff === 'th=5; con*0.8' && t4.base === 'mur_m2' && /façades repérées/.test(t4.desc) && k.base === 'dep_m2' && k.pu === 200 && n.config.ver === 14)
+      return (near(L.q, Math.round(facArea(b) * 0.8 * 10) / 10) && near(m2.con, m.con * 0.8) && t4.eff === 'th=5; con*0.8' && t4.base === 'mur_m2' && /façades repérées/.test(t4.desc) && k.base === 'dep_m2' && k.pu === 200 && n.config.ver === 15)
         || JSON.stringify([L.q, facArea(b), m2.con, t4, k]);
     });
     t('simulation : la rénovation globale donne une consommation cohérente avec la classe A ou B annoncée', () => {
@@ -138,12 +138,12 @@ const { chromium, open } = require('./lib');
     t('ancienne sauvegarde (version 13) : prix du fioul par défaut d\'octobre (0,195) remplacé par celui de novembre 2026 (0,166), prix modifié conservé', () => {
       const o = clone(S); o.config.ver = 13; o.config.prix.fioul = 0.195; const p = clone(S); p.config.ver = 13; p.config.prix.fioul = 0.21;
       const n = normState(o), q = normState(p);
-      return (n.config.prix.fioul === 0.166 && q.config.prix.fioul === 0.21 && n.config.ver === 14 && defaultConfig().prix.fioul === 0.166) || JSON.stringify([n.config.prix.fioul, q.config.prix.fioul]);
+      return (n.config.prix.fioul === 0.166 && q.config.prix.fioul === 0.21 && n.config.ver === 15 && defaultConfig().prix.fioul === 0.166) || JSON.stringify([n.config.prix.fioul, q.config.prix.fioul]);
     });
     t('ancienne sauvegarde (version 10) : GTB ajoutée au catalogue avant l\'étude géotechnique, prix de l\'énergie par défaut', () => {
       const o = clone(S); o.config.ver = 10; o.config.travaux = o.config.travaux.filter(t => t.id !== 't14'); delete o.config.prix;
       const n = normState(o), T = n.config.travaux, i = T.findIndex(t => t.id === 't14');
-      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 14) || JSON.stringify([i, n.config.prix, n.config.ver]);
+      return (i >= 0 && T[i + 1].id === 't12' && T[i].pu === 25 && T[i].base === 'surf' && n.config.prix.gaz > 0 && n.config.ver === 15) || JSON.stringify([i, n.config.prix, n.config.ver]);
     });
     t('prix de l\'énergie partiels dans une sauvegarde : complétés par les valeurs par défaut', () => { const o = clone(S); o.config.prix = { gaz: 0.12 }; const n = normState(o); return (n.config.prix.gaz === 0.12 && n.config.prix.elec > 0) || JSON.stringify(n.config.prix); });
     t('toiture solaire ou végétalisée (CCH L. 171-4) : signalée pour des travaux de structure sur un bâtiment scolaire de plus de 500 m² d\'emprise, pas pour un logement', () => {
@@ -259,6 +259,42 @@ const { chromium, open } = require('./lib');
       ui.ppi = {}; const x = ppiCfg('X', 1e6), y = ppiCfg('Y', 1e6); localStorage.removeItem('gallifrey_ppi'); ui.ppi = {};
       return (x.n === 4 && x.budget >= 50000 && y.n === 5 && y.an0 === 2030 && y.budget === 250000) || JSON.stringify([x, y]);
     });
+    t('simulation : un travail n\'aggrave jamais une mesure, et la consommation s\'arrête à 50 kWh/m²/an', () => {
+      const o = applyEff({ co2: 650, th: 2, temp: 21.5, hum: 32, con: 120, en: 'gaz' }, 'co2=800; th=5; temp=20; hum-3; con*0.15'), q = applyEff({ co2: 1400, th: 30, temp: 16, hum: 25, con: 40 }, 'co2=800; th=5; temp=20; hum-3; con*0.5');
+      return (o.co2 === 650 && o.th === 2 && o.temp === 21.5 && o.hum === 30 && o.con === 50 && q.co2 === 800 && q.th === 5 && q.temp === 20 && q.hum === 25 && q.con === 40) || JSON.stringify([o, q]);
+    });
+    t('rénovation globale : isolation, ventilation et chauffage comptés ; jamais moins bonne que les travaux ciblés', () => {
+      const bad = S.parc.flatMap(b => { const X = scnCalc(b).X, c = X.find(x => x.k === 'cib'), g = X.find(x => x.k === 'glo'); return c && g && (g.s.G > c.s.G + 1e-6 || g.m.con > c.m.con + 1e-6) ? [[b.nom, c.s.G, g.s.G, c.m.con, g.m.con]] : []; });
+      const r = S.parc.find(b => scnSets(b).some(x => x.k === 'glo')), m = simulate(r, ['t11']);
+      return (!bad.length && m.th <= 5 && m.co2 <= 800 && m.dpe <= 1) || JSON.stringify([bad, m]);
+    });
+    t('scénarios : sécurité seule, ciblés sans la rénovation globale, globale sans ce qu\'elle comprend ; ni vide, ni doublon, ni déjà fait', () => {
+      const b = clone(S.parc.find(x => recoT(x, meas(x)).some(t => t.id === 't11') && recoT(x, meas(x)).some(t => SCN_MIN.includes(t.ind)))); b.faits = []; const Q = x => Object.fromEntries(scnSets(x).map(x => [x.k, x]));
+      const A = Q(b), B = clone(b); B.dpe = 'B'; const C = clone(b); C.faits = [{ id: 'z', tid: 't11', d: today(), c: null }]; const D = clone(b); Object.assign(D, { des: [], con: 60, dpe: 'B', temp: 20, hum: 50, co2: 600, cov: null, pm25: null, pch: null, site: null });
+      const ids = new Set(A.cib.ids), E = scnSets(D);
+      return (A.min.L.every(t => SCN_MIN.includes(t.ind)) && !ids.has('t11') && A.glo.ids.includes('t11') && !['t4', 't7', 't8'].some(k => A.glo.ids.includes(k)) && A.glo.pre && !A.cib.pre && A.min.ids.every(k => ids.has(k) && A.glo.ids.includes(k))
+        && !Q(B).glo && !Q(C).glo && new Set(E.map(x => effIds(x.ids).sort().join())).size === E.length && !E.some(x => !x.ids.length)) || JSON.stringify([A, !!Q(B).glo, !!Q(C).glo, E.map(x => x.ids)]);
+    });
+    t('scénarios : coût sur 30 ans, tonne de CO₂ évitée, décret tertiaire et location', () => {
+      const b = S.parc.find(x => x.type === 'École'), { X, best } = scnCalc(b), o = X[0], c = X.find(x => x.k === 'cib'), L = costLines(b, c.ids), ce = costTot(L.filter(l => ['t4', 't8', 't9', 't11', 't14'].includes(l.t.id) && /con|en\s*=/.test(l.t.eff))).ttc;
+      const ab = (ce - 30 * (o.f - c.f)) / (30 * (o.g - c.g)), lo = S.parc.find(x => x.type === 'Logement social' && dpeIdxOf(meas(x)) >= 4), T = lo && scnT(scnCalc(lo).X[0], score(lo)).map(x => x[1]).join('|'), T2 = scnT(c, score(b)).map(x => x[1]).join('|');
+      return (o.k === '0' && o.c === 0 && near(o.cg, 30 * factOf(b, meas(b))) && near(c.cg, costTot(L).ttc + 30 * c.f) && near(c.ab, ab) && best === X.reduce((a, x) => x.cg < a.cg ? x : a).k && /Décret tertiaire : 2030/.test(T2) && (!lo || /Nouveau bail interdit en 20(28|34)/.test(T)))
+        || JSON.stringify([o.cg, c.cg, c.ab, ab, best, T, T2]);
+    });
+    t('scénario retenu : suivi par le plan de travaux, gardé à la sauvegarde, valeur inconnue ignorée, colonne Excel', () => {
+      const b = clone(S.parc.find(x => scnSets(x).length === 3)), I = x => ppiItems([x]).map(y => y.t.id).sort().join(), sets = scnSets(b), base = I(b), R = {};
+      sets.forEach(x => { const c = clone(b); c.scn = x.k; R[x.k] = I(c) === effIds(x.ids).filter(id => costTot(costLines(c, [id])).ttc > 0).sort().join(); });
+      const n = normB({ ...clone(b), scn: 'glo' }), n2 = normB({ ...clone(b), scn: 'tout' }), d = clone(b); d.scn = 'glo'; d.dpe = 'A'; d.con = 40;
+      return (sets.every(x => R[x.k]) && base === I({ ...clone(b), scn: '' }) && n.scn === 'glo' && n2.scn === '' && (scnSets(d).some(x => x.k === 'glo') || I(d) === I({ ...d, scn: '' })) && BAT_COLS.some(([h, k]) => h === 'scenario_travaux' && k === 'scn') && Object.keys(SCN_X).join() === 'min,cib,glo')
+        || JSON.stringify([R, base, n.scn, n2.scn, I(d)]);
+    });
+    t('comparateur de scénarios : cartes, barres du coût sur 30 ans, bouton « Simuler » qui coche les travaux', () => {
+      const b0 = ui.sel, t0 = ui.tab, b = S.parc.find(x => scnSets(x).length === 3 && inDos().includes(x)), sv = ui.sim[b.id]; ui.sim[b.id] = []; select(b.id); ui.tab = 'trav'; drawFiche();
+      const n = document.querySelectorAll('#scn .scnl>li').length, br = document.querySelectorAll('#scn .cgb').length, w = [...document.querySelectorAll('#scn .cgb')].every(x => x.dataset.tip && x.getAttribute('aria-label') === x.dataset.tip);
+      document.querySelector('[data-scn="cib"]').click(); const ids = ui.sim[b.id].slice().sort().join(), on = document.querySelector('#scn li.on')?.dataset.k, sim = !!document.getElementById('simres'), ck = [...document.querySelectorAll('[data-tv]')].filter(x => x.checked).length;
+      ui.sim[b.id] = sv || []; ui.tab = t0; select(b0); drawFiche();
+      return (n === 4 && br === 4 && w && ids === scnSets(b).find(x => x.k === 'cib').ids.sort().join() && on === 'cib' && sim && ck === ids.split(',').length) || JSON.stringify([n, br, w, ids, on, sim, ck]);
+    });
     t('effets des travaux lisibles : « con*0.7 » devient « consommation −30 % »', () => {
       const N = s => s.replace(/\u00a0/g, ' '), a = N(effTxt('th=5; con*0.7')), b = N(effTxt('con*0.45; dpe=1')), c = effTxt('');
       return (a === 'surface en déperdition → 5 % ; consommation −30 %' && b === 'consommation −55 % ; classe DPE B' && c === '') || JSON.stringify([a, b, c]);
@@ -268,7 +304,7 @@ const { chromium, open } = require('./lib');
       const t6 = o.config.travaux.find(t => t.id === 't6'); Object.assign(t6, { base: 'fac_m2', unite: 'm²', pu: 35 });
       const t7 = o.config.travaux.find(t => t.id === 't7'); t7.pu = 52; // prix modifié par l'utilisateur : conservé
       const n = normState(o), a = n.config.travaux.find(t => t.id === 't6'), v = n.config.travaux.find(t => t.id === 't7');
-      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 14) || JSON.stringify([a, v.pu, n.config.ver]);
+      return (a.base === 'per_ml' && a.pu === 180 && v.pu === 52 && n.config.ver === 15) || JSON.stringify([a, v.pu, n.config.ver]);
     });
     t('chiffrage : traitement de l\'humidité d\'un immeuble de 48 × 14 m entre 20 et 60 k€ TTC', () => {
       const b = all.find(x => x.nom === 'Résidence Pasteur'), c = costTot(costLines(b, ['t6'])).ttc;
@@ -331,7 +367,7 @@ const { chromium, open } = require('./lib');
     t('garde-corps : ancienne sauvegarde (version 8) reçoit l\'indicateur et le travail', () => {
       const o = JSON.parse(JSON.stringify(S)); o.config.ver = 8; o.config.ind = o.config.ind.filter(i => i.id !== 'gc'); o.config.travaux = o.config.travaux.filter(t => t.id !== 't13');
       const n = normState(o);
-      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 14) || 'migration absente';
+      return (n.config.ind.some(i => i.id === 'gc') && n.config.travaux.some(t => t.id === 't13' && t.pu === 320) && n.config.ver === 15) || 'migration absente';
     });
     t('scénario de vol : STS-01 en zone habitée pour un dossier de plusieurs bâtiments', () => {
       drawObj(); const x = document.getElementById('obj').textContent;
