@@ -1,7 +1,8 @@
 // Audit d'accessibilité automatique (axe-core, règles WCAG 2.1 A et AA, base du RGAA 4.1).
-// Parcourt l'accueil, la fiche (3 onglets), le plan de travaux et le mode admin, sur bureau et téléphone.
+// Parcourt l'accueil, l'ajout d'un bâtiment par son adresse, la fiche (3 onglets), le plan de travaux et le mode admin, sur bureau et téléphone.
 // Usage : node tests/accessibilite.js [--detail]
 const { chromium, open } = require('./lib');
+const Q = require('./quartier');
 const path = require('path');
 const AXE = path.join(__dirname, 'node_modules', 'axe-core', 'axe.min.js');
 const detail = process.argv.includes('--detail');
@@ -20,6 +21,9 @@ const detail = process.argv.includes('--detail');
       }
     };
     await audit('accueil');
+    // fenêtre « Ajouter un bâtiment » : vide, puis avec le plan et les valeurs proposées (services simulés)
+    await Q.routes(page); await page.evaluate(() => document.getElementById('addb2').click()); await page.waitForTimeout(150); await audit('fenêtre adresse');
+    await page.fill('#adrq', '12 rue jules ferry arras'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); await audit('fenêtre adresse, résultat'); await page.keyboard.press('Escape');
     const go = async id => { await page.click(`#navlinks a[href="#${id}"]`); await page.waitForTimeout(300); };
     for (const id of ['ppiband', 'objband', 'docband', 'explain']) { await go(id); await audit(id); }
     await go('fiche-band');
