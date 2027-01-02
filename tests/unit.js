@@ -2,6 +2,7 @@
 // Usage : node tests/unit.js
 const { chromium, open } = require('./lib');
 const Q = require('./quartier');
+const LISTES = require('./listes');
 (async () => {
   const browser = await chromium.launch();
   const { page, errors } = await open(browser, { query: '?test' });
@@ -1363,7 +1364,7 @@ const Q = require('./quartier');
       const K = pdfKit(), d = K.doc, w = K.W - 2 * K.M; d.setFont('helvetica', 'bold'); const y0 = K.y; K.nom(long, 17); const h = K.y - y0, z = d.getFontSize(), c = K.cut(long, 60), lc = d.getTextWidth(c); K.nom('École', 17);
       const page = () => d.getNumberOfPages(); K.y = 268; const p0 = page(); K.tbl(['Obligation', 'Bâtiments'], [[Array(30).fill('mot long').join(' '), 'A'], ['x', 'B']]); const suivi = page() === p0 + 1 && d.internal.pages[p0].every(l => !/Obligation/.test(l));
       const b = S.parc.find(x => !x.des.length) || { ...S.parc[0], des: [], hist: [], releves: [] }, q = pdfKit(), f0 = snapFor; snapFor = () => null; try { writeBuilding(q, { ...b, des: [], hist: [] }, { single: true }); } finally { snapFor = f0; }
-      const tx = q.doc.internal.pages.flat().join(' '); return (h > 10 && h < 16 && z < 17 && c.endsWith('…') && lc <= 60 && suivi && /Aucun d.sordre relev/.test(tx) && /Aucune inspection/.test(tx)) || JSON.stringify([h, z, c, lc, suivi, /Aucun d.sordre relev/.test(tx), /Aucune inspection/.test(tx)]); })()`);
+      const tx = q.doc.internal.pages.flat().join(' '); return (h > 10 && h < 16 && z < 17 && c.endsWith('…') && lc <= 60 && suivi && /aucun d.sordre saisi/.test(tx) && /Aucune inspection/.test(tx)) || JSON.stringify([h, z, c, lc, suivi, /aucun d.sordre saisi/.test(tx), /Aucune inspection/.test(tx)]); })()`);
     results.push(['Rapports PDF : nom très long sur deux lignes, en-tête de tableau gardé avec sa première ligne, sections vides en une phrase', r2]);
   }
   // Ajout d'un bâtiment : champ « Nom » sélectionné, fiche d'identité en tête sur téléphone
@@ -1541,6 +1542,136 @@ const Q = require('./quartier');
     results.push(['Consommations dans Excel : aller-retour sans perte, unités et erreurs d\'un fichier rempli à la main', w.every(x => x === true) && !e2.length ? true : JSON.stringify([w, r, e2])]);
     await ctx.close();
   }
+  // Listes importées telles quelles, valeurs jamais renseignées, fiches complétées en série : trois pages en parallèle
+  const suite2 = (nom, v, e) => results.push([nom, v.every(x => x === true) && !e.length ? true : JSON.stringify([v, e])]);
+  const listes = async () => {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), v = [];
+    // à l'écran, à côté du parc d'exemple : dossier et commune saisis, puis clic direct sur le bouton ; le nouveau dossier s'ouvre
+    await p.click('#navlinks a[href="#adminpanel"]'); await p.setInputFiles('#ximp', { name: 'batiments_municipaux.csv', mimeType: 'text/csv', buffer: Buffer.from(LISTES.soissons.t, 'latin1') }); await p.waitForSelector('#ximpcom'); v.push(await p.inputValue('#ximpdos') === 'Batiments municipaux' || await p.inputValue('#ximpdos'));
+    await p.fill('#ximpdos', 'Ville de Soissons'); await p.keyboard.press('Tab'); v.push(await p.evaluate(() => document.activeElement.id === 'ximpcom' || document.activeElement.id)); await p.keyboard.type('02200 Soissons'); await p.click('#ximpok'); await p.waitForTimeout(250);
+    v.push(await p.evaluate(() => window.__G(`ui.dossier==='Ville de Soissons'&&ui.page==='parcband'&&inDos().length===8&&S.parc.length===19&&inDos().every(b=>/, 02200 Soissons$/.test(b.adresse))||JSON.stringify([ui.dossier,ui.page,S.parc.length,S.parc.slice(-1)[0].adresse])`)));
+    suite2('Import d\'une liste à l\'écran : dossier et commune saisis, un seul clic suffit, le nouveau dossier s\'ouvre', v, e2); v.length = 0;
+    await p.evaluate(L => { window.__L = L; }, LISTES);
+    // fiche importée en une ligne : nom|adresse|type|année|surface|niveaux|emprise|chauffage|consommation|DPE|date|occupants|client|latitude|longitude|note, vide si la valeur est inconnue
+    await p.evaluate(src => window.__G(src), `(async()=>{await needLib('xlsx');ui.admin=true;
+      window.__lire=async(n,x)=>{let d;if(x.t)d=x.enc==='latin1'?Uint8Array.from([...x.t].map(c=>c.charCodeAt(0))):new TextEncoder().encode(x.t);else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(x.A),'Feuil1');d=XLSX.write(wb,{type:'array',bookType:'xlsx'})}await readImport(new File([d],n+'.'+x.ext));return $('ximpprev').innerText};
+      window.__fic=b=>{const u=k=>estDef(b,k)?'':b[k]??'';return[b.nom,u('adresse'),u('type'),u('annee'),u('surf'),u('niv'),estDef(b,'L')?'':b.L+'x'+b.P,b.en??'',u('con'),b.dpe||'',b.dpeD||'',u('occ'),u('client'),u('lat'),u('lon'),b.note||''].join('|').replace(/\\|+$/,'')}})()`);
+    const importe = (n, avant = '') => p.evaluate(src => window.__G(src), `(async()=>{S.parc=[];ui.dossier='';const pv=await window.__lire('${n}',window.__L['${n}']);${avant}applyImport();return{pv,L:S.parc.map(window.__fic),d:[...new Set(S.parc.map(b=>b.dossier))].join()}})()`);
+    const attendu = {
+      soissons: ['HOTEL DE VILLE|1 PLACE DES ESSAIS|Mairie|||||||||||49.38411|3.32867', 'ECOLE DU TEST|12 RUE DES TILLEULS|École|||||||||||49.381|3.321', "IMMEUBLE (13 et 15 RUE DE L'EXEMPLE)|13 et 15 RUE DE L'EXEMPLE|Logement|||||||||||49.38|3.32", 'IMMEUBLE (1bis RUE DU MODELE)|1bis RUE DU MODELE|Logement|||||||||||49.3801|3.3201',
+        'IMMEUBLE (20 BLD DE LA DEMO)|20 BLD DE LA DEMO|Logement|||||||||||49.3802|3.3202', 'TENNIS COUVERTS|AVENUE DU STADE|Gymnase|||||||||||49.37|3.31', 'CHAPELLE SAINT-ESSAI|4 RUE HAUTE|Lieu de culte|||||||||||49.371|3.311', '30 ROUTE DE SOISSONS|30 ROUTE DE SOISSONS|Centre technique|||||||||||49.372|3.312'],
+      suresnes: ['Groupe scolaire Essai|3 rue du Test, 92150|École|||||||||||48.8698|2.2201', "Gymnase du Test|5 avenue de l'Exemple, 92150|Gymnase|||||||||||48.87|2.221", 'Espace Démo|8 place du Modèle, 92150|Salle polyvalente|||||||||||48.871|2.222', 'Cimetière des Essais|1 rue Haute, 92150||||||||||||48.872|2.223'],
+      boulogne: ['Crèche des Essais|26 rue du Test, 92100 BOULOGNE-BILLANCOURT|Crèche|||||||||||||Travaux en 2023', 'Médiathèque Démo|8 avenue du Modèle, 92100 BOULOGNE-BILLANCOURT|Médiathèque', 'Halle Exemple|place Haute, 92100 BOULOGNE-BILLANCOURT|Commerce'],
+      chassieu: ['MAIRIE|60 RUE DE LA REPUBLIQUE|Mairie|1975|1040|2|40x13|||||||||Toiture refaite', 'GYMNASE ESSAI|2 CHEMIN DU TEST|Gymnase|1948|1250.5|1|44x26', 'ECOLE EXEMPLE|5 RUE DU MODELE|École|1960|900|3|34.6x17.3', 'LOCAL DEMO|RUE HAUTE|Centre technique||40||8x5'],
+      cd76: ['Collège des Essais|4 rue du Test, 76000 ROUEN|Collège|||||||||||49.4431|1.0993', 'CMS Démo|12 avenue du Modèle, 76600 LE HAVRE|Centre de santé|||||||||||49.4944|0.1079', 'Centre de secours Exemple|1 route de Dieppe, 76200 DIEPPE|Centre de secours|||||||||||49.9229|1.0789'],
+      gestion: ['Résidence du Test|3 rue de la Paix, 01000 Bourg-en-Bresse|Logement|1974|2450|5||gaz|231|E|2022-05-12|96|SDC Résidence du Test', 'Immeuble de bureaux Exemple|12 quai du Modèle, 01000 Bourg-en-Bresse|Bureaux|2000|1000|3||pac|98|C|2021-04-03|50|SCI Exemple', 'Pavillon Démo|7 impasse Haute, 01000 Bourg-en-Bresse|Maison individuelle|1850|140|2||fioul||||4']
+    }, vu = {};
+    for (const n of Object.keys(attendu)) { const r = vu[n] = await importe(n), a = attendu[n]; v.push(r.L.length === a.length && r.L.every((l, i) => l === a[i]) || JSON.stringify([n, r.L.filter((l, i) => l !== a[i])])); }
+    suite2('Import : listes de bâtiments de cinq collectivités et d\'un gestionnaire lues telles quelles, cases vides laissées inconnues', v, e2); v.length = 0;
+    // aperçu : colonnes reprises ou non, usage inconnu signalé, ligne de total ignorée ; dossier et commune demandés avant l'import
+    v.push(/Non reprises : Geo Shape, Accessibilité, Catégorie d'ERP\./.test(vu.suresnes.pv) && /1 bâtiment sans usage reconnu/.test(vu.suresnes.pv) || vu.suresnes.pv, !/Commune/.test(vu.suresnes.pv) && /Commune de ces adresses/.test(vu.soissons.pv), /3 bâtiments nouveaux/.test(vu.gestion.pv), vu.gestion.d === 'Mon parc' || vu.gestion.d);
+    const r = await importe('soissons', `const f=(id,t)=>{$(id).value=t;$(id).dispatchEvent(new Event('change',{bubbles:true}))};f('ximpcom','02200 Soissons');f('ximpdos','Ville de Soissons');`);
+    v.push(r.d === 'Ville de Soissons' && r.L[0].startsWith('HOTEL DE VILLE|1 PLACE DES ESSAIS, 02200 Soissons|') && r.L[2].startsWith("IMMEUBLE (13 et 15 RUE DE L'EXEMPLE)|") || JSON.stringify(r));
+    // même liste importée deux fois : fiches mises à jour, pas doublées, et les valeurs saisies entre-temps restent, commune comprise
+    v.push(await p.evaluate(src => window.__G(src), `(async()=>{const b=S.parc[1];b.surf=640;vuDef(b,'surf');ui.dossier=b.dossier;await window.__lire('soissons',window.__L.soissons);$('ximpdos').value=b.dossier;$('ximpdos').dispatchEvent(new Event('change',{bubbles:true}));const pv=$('ximpprev').innerText;applyImport();return/0 bâtiment nouveau, 8 mis à jour/.test(pv)&&S.parc.length===8&&S.parc[1].surf===640&&!estDef(S.parc[1],'surf')&&S.parc[0].adresse==='1 PLACE DES ESSAIS, 02200 Soissons'||JSON.stringify([pv.slice(0,200),S.parc.length,S.parc[0].adresse])})()`));
+    suite2('Import d\'une liste : aperçu, dossier et commune demandés, seconde lecture du même fichier sans doublon', v, e2); v.length = 0;
+    // export Excel du modèle : les valeurs inconnues sortent vides et restent inconnues au retour
+    const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.evaluate(() => { window.__G('exportXlsx()'); })]), x64 = require('fs').readFileSync(await d.path()).toString('base64');
+    v.push(await p.evaluate(async b64 => { window.__f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'export.xlsx'); return window.__G(`(async()=>{const a=S.parc.map(b=>window.__fic(b)),df=S.parc.map(b=>b.def.join());await readImport(window.__f);applyImport();const maj=S.parc.map(b=>window.__fic(b)).join()===a.join()&&S.parc.map(b=>b.def.join()).join('/')===df.join('/');
+      S.parc=[];await readImport(window.__f);applyImport();const b=S.parc.map(x=>window.__fic(x));return maj&&b.join()===a.join()&&S.parc.every(x=>estDef(x,'annee')&&estDef(x,'con')&&!estDef(x,'lat'))||JSON.stringify([maj,a.filter((x,i)=>x!==b[i]),b.filter((x,i)=>x!==a[i])])})()`); }, x64));
+    suite2('Import et export Excel : position gardée, valeurs inconnues exportées vides et toujours inconnues au retour', v, e2);
+    await ctx.close();
+  };
+  const fiches = async () => {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c);
+    const calc = () => {
+      const R = [], t = (name, fn) => { try { const r = fn(); R.push([name, r === true ? true : typeof r === 'string' ? r : JSON.stringify(r)]); } catch (e) { R.push([name, 'exception : ' + e.message]); } };
+      const near = (a, b, e = 1e-6) => Math.abs(a - b) < e, AJ = '2027-01-02';
+      t('Valeurs inconnues : aucune fiche de l\'exemple n\'est concernée, toutes gardent leur classe', () => S.parc.every(b => !b.def && !sansRel(b) && clsB(score(b))[0] === cls(score(b).G)[0] && !defTxt(b) && !idMiss(b)) && $('lgev').hidden || S.parc.filter(b => b.def || sansRel(b)).map(b => b.nom));
+      const F = [{ t: 'fissure', face: 'S', u: .2, v: .5, l: 3, ouv: 1.2 }, { t: 'infiltration', face: 'T', u: .3, v: .4, w: 2, h: 2 }, { t: 'deperdition', face: 'S', u: .5, v: .5, w: 25, h: 5 }, { t: 'deperdition', face: 'N', u: .5, v: .5, w: 25, h: 5 }];
+      ui.admin = true; const mk = (nom, o, des) => { const b = newBuilding('Fiches incomplètes'); b.nom = nom; Object.assign(b, o); vuDef(b, ...Object.keys(o)); dimTyp(b); b.des = (des || []).map(d => ({ id: uid(), ...d })); return normB(b); };
+      const vide = mk('Bâtiment sans rien', {}), ssSurf = mk('École sans surface', { type: 'École', annee: 1965, en: 'gaz' }, F), ssCon = mk('École sans consommation', { type: 'École', annee: 1965, surf: 2500, en: 'gaz' }, F), ssType = mk('Salle sans usage', { annee: 1938, surf: 1400, en: 'fioul', con: 210 }, F), imp = mk('École importée', { type: 'École', annee: 1975, surf: 1800, en: 'gaz' }), B = [vide, ssSurf, ssCon, ssType, imp];
+      t('Fiche vide : ni indice, ni obligation, ni échéance, ni montant', () => { const s = score(vide), m = s.m, r = [gVu(s), gTx(s), clsB(s)[0], invSplit(investig(vide, s))[1].length, echeances([vide], AJ).length, dtSoumis(vide), bacs(vide), factOf(vide, m), gesT(vide, m), dpeIdxOf(m), a0Of(vide, m)]; return JSON.stringify(r) === JSON.stringify([false, '–', 'À évaluer', 0, 0, false, null, null, null, null, null]) || r; });
+      t('Surface inconnue : seuil du décret tertiaire, facture et travaux au m² non calculés, puis calculés dès qu\'elle est saisie', () => {
+        const ids = recoT(ssSurf, meas(ssSurf)).map(x => x.id), x = costTot(costLines(ssSurf, ids)), a = [dtSoumis(ssSurf), dtInc(ssSurf), factOf(ssSurf, meas(ssSurf), 1), x.mq, echeances([ssSurf], AJ).some(e => /tertiaire/.test(e.t)), ppiMq(B).includes(ssSurf), idMiss(ssSurf)], c = JSON.parse(JSON.stringify(ssSurf)); c.surf = 1200; vuDef(c, 'surf'); dimTyp(c); const y = costTot(costLines(c, ids));
+        return !a[0] && a[1] && a[2] === null && a[3] && !a[4] && a[5] && /surface/.test(a[6]) && dtSoumis(c) && !dtInc(c) && !y.mq && y.ttc > x.ttc && factOf(c, meas(c), 1) > 0 && echeances([c], AJ).some(e => /tertiaire/.test(e.t)) && !ppiMq([c]).length || [a, x, y, c.def]; });
+      t('Type inconnu : soumis au décret tertiaire seulement peut-être (au-delà de 1 000 m²), ni étiquette DPE ni 19 °C', () => { const g = mk('Petit', { surf: 400 }), r = [dtSoumis(ssType), dtInc(ssType), dtInc(g), dtInc(mk('Logement', { type: 'Logement social' })), idMiss(ssType)]; S.parc = S.parc.filter(b => B.includes(b) || b.dossier !== 'Fiches incomplètes'); return r.slice(0, 4).join() === 'false,true,false,false' && /type/.test(r[4]) || r; });
+      t('Consommation inconnue : indice, décret tertiaire et totaux sans elle, scénarios chiffrés avec la consommation type de l\'usage et sans « le moins cher »', () => {
+        const s = score(ssCon), m = s.m, c = scnCalc(ssCon, s), h = hypTxt(ssCon, m), e = ppiEffect(B, ppiPlan(B, 1e5, 3)).e0, a = [m.cd, m.con, s.n.con, dtCalc(ssCon, m), factOf(ssCon, m), dpeIdxOf(m), c.best, e.nmwh], b = JSON.parse(JSON.stringify(ssCon)); b.con = 180; vuDef(b, 'con'); const c2 = scnCalc(b);
+        return !!a[0] && a[1] === 97 && a[2] == null && a[3] === null && a[4] === null && a[5] === null && a[6] === null && a[7] === 1 && factOf(ssCon, m, 1) > 0 && c.X.length > 1 && /consommation type \(97.kWh\/m²\/an, médiane des écoles\), deux niveaux et des façades estimées/.test(h) && c2.best !== null && !/consommation type/.test(hypTxt(b, meas(b))) && dtCalc(b, meas(b)) !== null || [a, h, c2.best]; });
+      t('Consommation type selon l\'usage (médianes OPERAT 2024, moyennes pour les piscines et les logements)', () => {
+        const r = ['Résidence de tourisme', 'EHPAD', 'Logement social', 'Copropriété', 'Crèche', 'Collège', 'École', 'Université', 'Piscine', 'Gymnase', 'Médiathèque', 'Salle polyvalente', 'Centre de santé', 'Mairie', 'Bureaux', 'Restaurant scolaire', 'Hôtel', 'Hôtel de ville', 'Commerce', 'Centre technique', 'Lieu de culte'].map(type => conTyp({ type })).join();
+        return r === '137,161,155,155,114,91,97,100,626,100,97,99,91,97,97,97,168,97,101,57,130' && /130.kWh\/m²\/an, moyenne des bâtiments tertiaires/.test(conTypT({ type: 'École', def: ['type'] })) && /moyenne des logements/.test(conTypT({ type: 'Logement' })) || [r, conTypT({ type: 'École', def: ['type'] })]; });
+      t('Dimensions inconnues : rectangle deux fois plus long que large d\'après la surface et les niveaux ; celles qui sont saisies ne bougent pas', () => {
+        const d = o => { const b = { niv: 2, L: 30, P: 15, ...o }; dimTyp(b); return [b.L, b.P]; }, a = d({ surf: 1800, def: ['L', 'P'] }), b = d({ surf: 1800, L: 50, def: ['P'] }), c = d({ surf: 1800, L: 41, P: 12, def: [] }), e = d({ surf: 1000, def: ['surf', 'L', 'P'] });
+        return near(a[0] * a[1], 1000, 15) && near(a[0] / a[1], 2, .02) && b[0] === 50 && b[1] === 20 && c.join() === '41,12' && e.join() === '30,15' || [a, b, c, e]; });
+      t('Consommation reprise de la dernière année complète du tableau quand la fiche n\'en a pas', () => { const b = JSON.parse(JSON.stringify(ssCon)), an = consY(); b.cons = consNorm([{ a: an, e: 50000, g: 250000 }, { a: an - 1, e: 52000, g: 260000 }]); const r = consAuto(b); return r === true && b.con === Math.round(consAn(b).find(x => x.a === an).c) && !estDef(b, 'con') && !consAuto(b) || [r, b.con, b.def]; });
+      t('Totaux du dossier : nombre de bâtiments pris en compte quand une surface manque', () => /1.400 m² \(surface connue pour 1 bâtiment sur 2\)/.test(sfTot([ssType, ssSurf])) && sfTot([ssSurf, vide]) === 'surfaces à renseigner' && /^3.200 m²$/.test(sfTot([ssType, imp])) || [sfTot([ssType, ssSurf]), sfTot([ssSurf, vide]), sfTot([ssType, imp])]);
+      t('« À évaluer » : bâtiment jamais inspecté, sauf relevé, désordre saisi ou usage déjà préoccupant', () => {
+        const k = f => { const b = JSON.parse(JSON.stringify(imp)); f(b); return [sansRel(b), clsB(score(b))[0]].join(); }, h = t => b => b.hist.push({ id: uid(), d: '2026-05-04', t, txt: 'x' });
+        const r = [k(() => {}), k(h('Étude documentaire')), k(h('Inspection drone')), k(h('Inspection visuelle')), k(b => b.des.push({ id: uid(), t: 'fissure', face: 'S', u: .5, v: .5, l: 1, ouv: .1 })), k(b => { b.con = 600; b.dpe = 'G'; b.occ = 400; vuDef(b, 'con', 'occ'); })];
+        return r.slice(0, 5).join('|') === 'true,À évaluer|true,À évaluer|false,Surveillance|false,Surveillance|false,Surveillance' && /^true,(À programmer|Prioritaire)$/.test(r[5]) || r; });
+      return R;
+    };
+    results.push(...await p.evaluate(src => window.__G(src), `(${calc.toString()})()`));
+    // à l'écran : champ vidé puis rempli, position en deux temps, travaux réalisés sans montant, tuiles et légende du parc
+    const v = [], pause = n => p.waitForTimeout(n), champ = async (k, t) => { await p.fill(`#fid [data-f="${k}"]`, t); await p.keyboard.press('Tab'); await pause(90); };
+    await G(`(()=>{const b=S.parc.find(x=>x.nom==='École importée');ui.dossier=b.dossier;ui.ix={id:true,geo:true};changed();select(b.id,true);return 1})()`); await pause(250);
+    v.push(await G(`/À évaluer/.test($('fhead').innerText)&&/d'après la fiche/.test($('maqh').textContent)&&!/Surveillance/.test($('fiche-band').innerText)||$('fhead').innerText`));
+    await champ('surf', ''); v.push(await G(`estDef(cur(),'surf')&&!dtSoumis(cur())&&document.querySelector('#fid [data-f="surf"]').value===''||JSON.stringify(cur().def)`));
+    await champ('surf', '2400'); v.push(await G(`!estDef(cur(),'surf')&&cur().surf===2400&&dtSoumis(cur())&&Math.abs(cur().L*cur().P-2400/.9/2)<20||JSON.stringify([cur().surf,cur().L,cur().P])`));
+    await champ('lat', '50.29'); v.push(await G(`estDef(cur(),'lat')&&document.querySelector('#fid [data-f="lat"]').value==='50.29'||document.querySelector('#fid [data-f="lat"]').value`));
+    await champ('lon', '2.78'); v.push(await G(`!estDef(cur(),'lat')&&cur().lat===50.29&&cur().lon===2.78||JSON.stringify([cur().lat,cur().lon,cur().def])`));
+    await G(`(()=>{const b=S.parc.find(x=>x.nom==='École sans surface');select(b.id,true);ui.tab='trav';drawTabs(b,score(b));return 1})()`); await pause(200); await p.locator('#fbottom [data-fait]:visible').first().click(); await pause(150);
+    v.push(await G(`(()=>{const b=cur(),t=b.hist[b.hist.length-1].txt;return b.faits.length===1&&b.faits[0].c===null&&/travaux réalisés\\.$/.test(t)&&document.querySelector('[data-fc]').value===''||JSON.stringify([b.faits,t])})()`));
+    await G(`(showPage('parcband'),1)`); await pause(200); v.push(await p.evaluate(() => /6.300 m²\s+surface du parc \(3\/5\)[^]*\(3 à vérifier\)/.test(document.getElementById('kpi').innerText) && !document.getElementById('lgev').hidden && /À évaluer/.test(document.getElementById('rank').innerText) && /–/.test([...document.querySelectorAll('#rank .row')].find(r => /sans rien/.test(r.innerText)).querySelector('.sc').textContent)) || await p.evaluate(() => document.getElementById('kpi').innerText));
+    suite2('Fiche incomplète à l\'écran : champ vidé de nouveau inconnu, position en deux temps, travaux réalisés sans montant inventé, totaux du parc', v, e2); v.length = 0;
+    // rapport PDF d'un bâtiment jamais inspecté : pas de classe « Surveillance », pas de plan de désordres ; sans aucune obligation, l'annexe de méthode garde sa propre page après les plans
+    await G(`(()=>{const b=newBuilding('Fiches incomplètes');b.nom='Une fissure';b.des=[{id:uid(),t:'fissure',face:'S',u:.4,v:.5,l:1,ouv:.3}];return 1})()`);
+    const pdf = nom => p.evaluate(src => window.__G(src), `(async()=>{await needLib('pdf');const f0=snapFor,k0=pdfKit,s0=saveFile;let K;snapFor=()=>null;pdfKit=()=>{const k=k0();K=K||k;return k};saveFile=async()=>{};try{await makePDF(S.parc.find(x=>x.nom===${JSON.stringify(nom)}))}finally{snapFor=f0;pdfKit=k0;saveFile=s0}
+      return K.doc.internal.pages.slice(1).map(q=>q.filter(l=>/ Tj/.test(l)).map(l=>(l.match(/\\((.*)\\) Tj/)||['',''])[1]))})()`);
+    const A = await pdf('École importée'), D = await pdf('Une fissure'), tit = D.map(q => q[0].replace(/\u00a0/g, ' '));
+    v.push(A.flat().includes('À évaluer') && !A.flat().includes('Surveillance') && !A.some(q => q[0] === 'Façades et toiture') && A.length <= 8 || JSON.stringify(A.map(q => q[0])), tit.includes('Façades et toiture') && tit.includes('Annexe : méthode') && !tit.some(x => /^Annexe : détail/.test(x)) || JSON.stringify(tit));
+    suite2('Rapport PDF d\'un bâtiment jamais inspecté : « À évaluer » et non « Surveillance », annexe sur sa propre page', v, e2);
+    await ctx.close();
+  };
+  const serie = async () => {
+    const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), v = [], pause = n => p.waitForTimeout(n), REG = /data\.geopf\.fr|api\.bdnb\.io|georisques|data\.ademe\.fr|france-chaleur/;
+    const J = (r, o) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) }), dit = u => decodeURIComponent(u).replace(/\+/g, ' ');
+    // quatre adresses connues : l'école, l'immeuble d'à côté, une place où un lieu porte le nom de la fiche, une place sans rien
+    const lilas = Q.adresse('4 Rue des Lilas 62000 Arras', '4 Rue des Lilas'); lilas.geometry = { type: 'Point', coordinates: [Q.LO + .000732, Q.LA] }; lilas.properties.id = '62041_9999_00004';
+    const ban = (r, u) => { const q = dit(u); return J(r, Q.FC(/Ferry/.test(q) ? [Q.adresse('12 Rue Jules Ferry 62000 Arras', '12 Rue Jules Ferry')] : /Lilas/.test(q) ? [lilas] : /place/.test(q) ? [Q.adresse('Place de la Mairie 62000 Arras', 'Place de la Mairie', 'street')] : [])); }, BG = { batiment_groupe_id: 'bdnb-bg-TEST-0001' };
+    const services = { ban, rnb: [{ rnb_id: 'QBAAG16VCJWA', ...BG }], parAdresse: [], elec: Q.R.elec.map(x => ({ ...x, ...BG })), gaz: Q.R.gaz.map(x => ({ ...x, ...BG })) };
+    const parc = (com, L = [['École Jules Ferry', '12 rue Jules Ferry'], ['Résidence des Lilas', '4 rue des Lilas'], ['Groupe scolaire Jules Ferry', 'place Victor Hugo'], ['Salle des fêtes', 'place de la Mairie'], ['Ancien dépôt', 'chemin inconnu']]) => G(`(()=>{ui.admin=true;S.parc=[];ui.dossier="Ville d'essai";${JSON.stringify(L)}.forEach(([n,a])=>{const b=newBuilding(ui.dossier);b.nom=n;b.adresse=a+${JSON.stringify(com)};vuDef(b,'adresse')});changed();showPage('parcband');render();return 1})()`);
+    const lance = async () => { await p.click('#lotb [data-lot]'); await G('ui.lot.pause=10,1'); }, fini = () => p.waitForFunction(() => window.__G('!!ui.lot&&ui.lot.et==="fin"'), null, { timeout: 15000 }), texte = s => p.locator(s).innerText();
+    const vus = await Q.routes(p, services); await parc(', 62000 Arras'); await pause(150);
+    v.push(/5 fiches sont incomplètes/.test(await texte('#lotb'))); await lance(); v.push(!(await p.$('#lotcom')) && /Chercher 5 bâtiments/.test(await texte('#lotok'))); await p.click('#lotok'); await fini(); await pause(60);
+    v.push(/^1 fiche prête, 2 à vérifier, 2 sans résultat\.$/.test((await texte('#lotr > p')).trim()) || await texte('#lotr > p'));
+    v.push(await G(`(()=>{const r=n=>ui.lot.R[S.parc.find(b=>b.nom===n).id],a=r('École Jules Ferry'),b=r('Résidence des Lilas'),c=r('Groupe scolaire Jules Ferry'),d=r('Salle des fêtes'),e=r('Ancien dépôt');
+      return a.x.k==='BATIMENT1'&&!a.coch&&/même bâtiment que la fiche « Groupe scolaire Jules Ferry »/.test(a.dt.join())&&b.x.k==='BATIMENT40'&&b.coch&&!b.dt.length&&c.x.k==='BATIMENT1'&&/trouvé par son nom/.test(c.dt.join())&&/à choisir sur le plan/.test(d.pb)&&e.pb==='adresse introuvable'||JSON.stringify([a.dt,b.dt,b.x&&b.x.k,c.dt,d.pb,e.pb])})()`));
+    // deux bâtiments différents lus en une seule demande à la base nationale ; l'immeuble, sans correspondance, garde les valeurs de l'IGN
+    v.push(vus.filter(u => /batiment_groupe_complet/.test(u)).length === 1 && vus.some(u => /rnb_id=in\.\("QBAAG16VCJWA"/.test(dit(u))) || JSON.stringify(vus.map(dit).filter(u => /bdnb/.test(u))));
+    await p.click('#lotok'); await pause(200); v.push(await G(`(()=>{const b=S.parc.find(x=>x.nom==='Résidence des Lilas'),o=S.parc.find(x=>x.nom==='École Jules Ferry');return b.niv===5&&b.L===40&&b.P===14&&/Logement/.test(b.type)&&!estDef(b,'surf')&&/Fiche complétée/.test(b.hist[0].txt)&&b.hist[0].t==='Étude documentaire'&&estDef(o,'surf')&&!o.orig&&$('lot').open||JSON.stringify([b,o.def])})()`));
+    // l'autre fiche est validée à la main, puis « Annuler » la remet comme avant
+    await p.locator('#lotr input[data-lotc]').first().check(); v.push(/Compléter 1 fiche/.test(await texte('#lotok'))); await pause(850); await p.click('#lotok'); await pause(200);
+    v.push(await G(`(()=>{const o=S.parc.find(x=>x.nom==='École Jules Ferry');return o.type==='École'&&o.annee===1964&&o.surf===1340&&o.con===103&&o.en==='gaz'&&o.cons.length===7&&o.client==="Commune d'Arras"&&o.def.join()==='occ,temp,hum,co2'||JSON.stringify(o)})()`));
+    await p.click('#lotno'); await pause(60); await p.click('#undobtn'); await pause(150); v.push(await G(`(()=>{const o=S.parc.find(x=>x.nom==='École Jules Ferry');return estDef(o,'surf')&&!o.orig&&!estDef(S.parc.find(x=>x.nom==='Résidence des Lilas'),'niv')&&ui.lot===null||JSON.stringify(o)})()`));
+    suite2('Compléter une liste depuis les adresses : fiches prêtes, à vérifier ou sans résultat, validation puis annulation', v, e2); v.length = 0;
+    // commune demandée quand la liste n'en a pas ; surface déjà connue très différente : à vérifier
+    await p.unroute(REG); const vus2 = await Q.routes(p, services); await parc('', [['École Jules Ferry', '12 rue Jules Ferry'], ['Résidence des Lilas', '4 rue des Lilas']]); await G(`(()=>{const b=S.parc[1];b.surf=300;vuDef(b,'surf');changed();return 1})()`); await pause(150); await lance(); await p.fill('#lotcom', '62000 Arras'); await p.click('#lotok'); await fini(); await pause(60);
+    v.push(vus2.filter(u => /geocodage/.test(u)).every(u => /, 62000 Arras/.test(dit(u)))); v.push(await G(`(()=>{const[a,b]=S.parc.map(x=>ui.lot.R[x.id]);return a.coch&&!b.coch&&/surface de la fiche : 300 m², estimée à/.test(b.dt.join().replace(/\\u00a0/g,' '))||JSON.stringify([a.dt,b.dt])})()`));
+    await p.click('#lotok'); await pause(200); v.push(await G(`S.parc[0].adresse==='12 Rue Jules Ferry, 62000 Arras'&&S.parc[1].adresse==='4 rue des Lilas'||S.parc.map(b=>b.adresse).join('|')`)); await p.keyboard.press('Escape'); await pause(60);
+    // recherche arrêtée par la personne, puis service en panne : ce qui est trouvé reste proposé, le reste est dit
+    let libre; const porte = new Promise(r => { libre = r; }); await p.unroute(REG); await Q.routes(p, { ...services, ban: async (r, u) => { await porte; return ban(r, u); } }); await parc(', 62000 Arras'); await pause(150); await lance(); await p.click('#lotok'); await pause(80); await p.click('#lotst'); libre(); await fini(); await pause(60);
+    v.push(/1 non cherchée/.test(await texte('#lotr > p')) && !(await p.isVisible('#lotst')) || await texte('#lotr > p')); await p.click('#lotno'); await pause(60);
+    await p.unroute(REG); await Q.routes(p, { ban: null }); await parc(', 62000 Arras', Array.from({ length: 9 }, (_, i) => ['Bâtiment ' + i, i + 1 + ' rue Jules Ferry'])); await pause(150); await lance(); await p.click('#lotok'); await fini(); await pause(60);
+    v.push(/sans résultat/.test(await texte('#lotr > p')) && /non cherchées/.test(await texte('#lotr > p')) && await p.isDisabled('#lotok') || await texte('#lotr > p')); await p.click('#lotno');
+    await p.unroute(REG); await Q.routes(p, { ...services, rnb: null, parAdresse: null, bdnb: null }); await parc(', 62000 Arras'); await pause(150); await lance(); await p.click('#lotok'); await fini(); await pause(60);
+    v.push(/La base nationale des bâtiments n'a pas répondu/.test(await texte('#lotr > p')) && /1965/.test(await texte('#lotr')) || await texte('#lotr')); await p.click('#lotno');
+    suite2('Compléter une liste : commune demandée, surface incohérente signalée, arrêt à la demande, service en panne', v, e2);
+    await ctx.close();
+  };
+  await Promise.all([listes(), fiches(), serie()]);
   // Partir de zéro : dossiers supprimés un à un, page de départ, annulation, premier import, exemple
   {
     const { page: p, errors: e2, ctx } = await open(browser, { query: '?test' }), G = c => p.evaluate(x => window.__G(x), c), v = [];
